@@ -372,6 +372,32 @@ for _old, _new in _S03_REPLACE:
     assert SCHEMA_PROMPT_S03.count(_old) == 1, _old
     SCHEMA_PROMPT_S03 = SCHEMA_PROMPT_S03.replace(_old, _new)
 
+# ---------------------------------------------------------------- s04: s02 + s03 에서 효과가 있었던 부분만 (2026-11-30)
+# 근거: 검증 문서 100건(Qwen 원본, 후처리 적용) s02 송장 94.6 / 발주서 92.4%, s03 94.7 / 91.0%.
+#   s03 의 긴 무역 칸 대응표는 무역 칸 개선 효과가 없었고 프롬프트가 길어져 구조가 흔들렸으며(amount·tax_4%·P0),
+#   AI Hub 정답(Final Destination → other_fields)과도 충돌해 넣지 않는다. 무역 칸은 학습 데이터 정답이 가르친다.
+# s02 에 더한 것 (모두 v0.2 정답 규칙과 같은 '칸 정의'):
+#   1) other_fields 라벨 대응 (스키마 v0.2 에 정해 둔 키) — s03 에서 기타 칸 +25%p
+#   2) discount_rate: 할인 열이 없으면 null   3) 인쇄 안 된 합계 보조 칸 null
+#   4) details: 설명 줄이 없으면 null, 수량·단위 반복 금지   5) 예시 문장 복사 금지 한 줄
+_S04_REPLACE = _S03_REPLACE[:4] + [
+    ('- Do not put footer text (thank-you lines, website, e-mail, phone at the bottom of the page) in any field.\n',
+     '- Do not put footer text (thank-you lines, website, e-mail, phone at the bottom of the page) in any field.\n'
+     '- Quoted examples in this prompt only show the kind of value; never output one unless it is printed.\n'),
+    ('- other_fields: other printed "label: value" references. Use these names when they apply: order_id, order_date\n'
+     '  (YYYY-MM-DD), customer_id, po_number, salesperson, account_number (purchase order), approved_by.\n'
+     '  Leave out the ones not printed.\n',
+     '- other_fields: other printed "label: value" references, with these names when they apply:\n'
+     '  "Order No." / "Order ID" -> order_id, "Order Date" -> order_date (YYYY-MM-DD),\n'
+     '  "Customer ID" / "Customer No." -> customer_id, "PO Number" / "P/O No." on an invoice -> po_number,\n'
+     '  "Salesperson" / "Sales Rep" -> salesperson, "Account No." on a purchase order -> account_number,\n'
+     '  "Approved By" -> approved_by. Other labels: snake_case of the label. Leave out the ones not printed.\n'),
+]
+SCHEMA_PROMPT_S04 = SCHEMA_PROMPT_S02
+for _old, _new in _S04_REPLACE:
+    assert SCHEMA_PROMPT_S04.count(_old) == 1, _old
+    SCHEMA_PROMPT_S04 = SCHEMA_PROMPT_S04.replace(_old, _new)
+
 PROMPTS = {  # --prompt 이름 -> (버전 문자열, 스키마 프롬프트)
     "v1": (PROMPT_VERSION, SCHEMA_PROMPT),
     "v2": ("v2-20261127", SCHEMA_PROMPT_V2),
@@ -380,4 +406,5 @@ PROMPTS = {  # --prompt 이름 -> (버전 문자열, 스키마 프롬프트)
     "s01": ("s01-20261130 (schema v0.1)", SCHEMA_PROMPT_S01),
     "s02": ("s02-20261130 (schema v0.2)", SCHEMA_PROMPT_S02),
     "s03": ("s03-20261130 (schema v0.2)", SCHEMA_PROMPT_S03),
+    "s04": ("s04-20261130 (schema v0.2)", SCHEMA_PROMPT_S04),
 }
