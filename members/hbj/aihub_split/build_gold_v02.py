@@ -35,7 +35,7 @@ MON = {m: i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "ju
 Z = {
     "T1": dict(
         title="COMMERCIAL INVOICE", currency=None, mdy=False,
-        shipper=(9, 21, 53, 29.5), consignee=(9, 30, 53, 38), notify=(9, 39, 53, 47),
+        shipper=(9, 21, 53, 29.5), consignee=(9, 29.6, 53, 38.9), notify=(9, 38.9, 53, 47.5),
         no_date=(53, 21, 93, 25.8), lc=(53, 26, 93, 30.7), lc_bank=(53, 31.3, 93, 36), remarks=(53, 37, 93, 55.5),
         pol=(9, 48, 30.6, 52), final_dest=(30.6, 48, 53, 52), carrier=(9, 52.3, 30.6, 56), sailing=(30.6, 52.3, 53, 56),
         table=(9, 57.2, 93, 69), cols=dict(marks=(9, 30.6), desc=(30.6, 52.5), qty_unit=(52.5, 65.6), price=(65.6, 78.9), amount=(78.9, 93)),
@@ -54,7 +54,7 @@ Z = {
         title=None, currency="if_printed", mdy=False,
         shipper=(9, 12, 54, 22.5), consignee=(9, 23, 54, 33.6),
         number=(66.5, 12, 91, 15.4), issue_date=(66.5, 15.6, 91, 19), buyers_ref=(66.5, 19.2, 91, 22.6),
-        dispatch=(66.5, 23, 91, 26.6), dest_country=(66.5, 26.8, 91, 30.2), origin=(66.5, 30.4, 91, 33.6),
+        dispatch=(66.5, 22.7, 91, 26.7), dest_country=(66.5, 26.7, 91, 30.3), origin=(66.5, 30.3, 91, 33.8),
         vessel=(9, 36.6, 32.5, 40.6), sailing=(32.5, 36.6, 48, 40.6), pod=(48, 36.6, 66.5, 40.6),
         delivery_terms=(66.5, 36.6, 85.5, 40.6), pay_method=(85.5, 36.6, 91, 40.6),
         table=(9, 44, 91, 65), cols=dict(desc=(9, 44.3), hs=(44.3, 52.2), qty=(52.2, 57.9), unit=(57.9, 66.5), price=(66.5, 78.8), amount=(78.8, 91)),
@@ -66,7 +66,7 @@ Z = {
         number=(50, 12.4, 73.5, 14.6), bl=(73.5, 12.4, 97.5, 14.6), reference=(50, 15.3, 73.5, 17.4), buyers_ref=(73.5, 15.3, 97.5, 17.4),
         dispatch_method=(2, 27.4, 26, 29.6), shipment_type=(26, 27.4, 50, 29.6), origin=(50, 27.4, 73.5, 29.8), dest_country=(73.5, 27.4, 97.5, 29.8),
         vessel=(2, 30.4, 26, 32.6), voyage=(26, 30.4, 50, 32.6), pay=(50, 30.4, 97.5, 34.8),
-        pol=(2, 33.3, 26, 35.3), departure=(26, 33.3, 50, 35.3),
+        pol=(2, 32.7, 26, 35.6), departure=(26, 32.7, 50, 35.6),
         pod=(2, 36.3, 26, 38.4), final_dest=(26, 36.3, 50, 38.4), marine=(50, 36.3, 73.5, 38.4), lc_no=(73.5, 36.3, 97.5, 38.4),
         table=(2, 40, 97.5, 72.5), cols=dict(sku=(2, 14), desc=(14, 40.5), hs=(40.5, 50), qty=(50, 61.6), unit=(61.6, 73.5), price=(73.5, 85.4), amount=(85.4, 97.5)),
         total_page=(15, 72.8, 50, 74.6), consignment_total=(15, 74.8, 50, 76.6), total=(50, 76.6, 83, 78.6), currency_box=(83, 79.3, 100, 81.6),
@@ -81,8 +81,8 @@ Z = {
         pol=(7, 27, 29, 30), vessel=(29, 27, 50, 30), pod=(7, 31, 29, 34), voyage=(29, 31, 50, 34),
         sailing=(7, 35, 29, 38.5), final_dest=(29, 35, 50, 38.5),
         lc=(50, 27.3, 93, 30.2), origin=(50, 31, 93, 33), terms=(50, 34.3, 93, 38.8),
-        table=(7, 44, 93, 63.3), cols=dict(hs=(7, 20.6), desc=(20.6, 58.3), qty_unit=(58.3, 70.2), price=(70.2, 80.7), amount=(80.7, 93)),
-        total=(80.7, 63.4, 93, 67.3), signer=(55, 76, 85, 92),
+        table=(7, 44, 93, 63.3), cols=dict(hs=(7, 20.6), desc=(20.6, 56.5), qty_unit=(56.5, 67), price=(67, 78.5), amount=(78.5, 93)),
+        total=(78.5, 63.4, 93, 67.3), signer=(55, 76, 85, 92),
     ),
 }
 
@@ -320,11 +320,16 @@ def build(tname: str, j: dict) -> tuple[dict, dict]:
             g["trade"] = {}
         g["trade"][k] = v
 
-    def two(key):
-        """'번호 ... 날짜' 한 칸 (같은 줄이거나 두 줄)."""
+    def two(key, split_x=None):
+        """'번호 ... 날짜' 한 칸. split_x 가 있으면 왼쪽=번호, 오른쪽=날짜 (같은 줄에 나란히 인쇄된 양식).
+        없으면 위 줄=번호, 아래 줄=날짜 (T1)."""
         ws = sorted(pg.take(cfg[key]), key=lambda w: (round(w["y"]), w["x"]))
         if not ws:
             return None, None
+        if split_x is not None:
+            a = " ".join(w["t"] for w in sorted([w for w in ws if w["x"] < split_x], key=lambda w: w["x"])) or None
+            b = " ".join(w["t"] for w in sorted([w for w in ws if w["x"] >= split_x], key=lambda w: (w["x"]))) or None
+            return a, b
         ls = lines(ws)
         if len(ls) >= 2:
             return ls[0], " ".join(ls[1:])
@@ -366,8 +371,8 @@ def build(tname: str, j: dict) -> tuple[dict, dict]:
 
     elif tname == "T2":
         setp("issuer", "shipper"); setp("bill_to", "consignee")
-        no, dt_ = two("no_date"); g["number"] = no; g["issue_date"] = iso_date(dt_, mdy)
-        lc, lcd = two("lc")
+        no, dt_ = two("no_date", 70); g["number"] = no; g["issue_date"] = iso_date(dt_, mdy)
+        lc, lcd = two("lc", 70)
         if lc:
             of["lc_number"] = lc
         if lcd:
@@ -504,7 +509,7 @@ def build(tname: str, j: dict) -> tuple[dict, dict]:
         pi = T("pi_no")
         if pi:
             of["pi_number"] = pi
-        no, dt_ = two("no_date"); g["number"] = no; g["issue_date"] = iso_date(dt_, mdy)
+        no, dt_ = two("no_date", 67); g["number"] = no; g["issue_date"] = iso_date(dt_, mdy)
         for k, f in (("buyer_email", "buyer_email"), ("seller_email", "seller_email"), ("vessel", "vessel"), ("voyage", "voyage_no"),
                      ("final_dest", "final_destination"), ("origin", "country_of_origin")):
             v = T(k)
@@ -514,7 +519,7 @@ def build(tname: str, j: dict) -> tuple[dict, dict]:
         if s:
             of["sailing_on_or_about"] = s
         trade("port_of_loading", T("pol")); trade("port_of_discharge", T("pod"))
-        lc, lcd = two("lc")
+        lc, lcd = two("lc", 67)
         if lc:
             of["lc_number"] = lc
         if lcd:
@@ -541,7 +546,7 @@ def build(tname: str, j: dict) -> tuple[dict, dict]:
         t = g["trade"]
         g["trade"] = {k: t.get(k) for k in ("incoterms", "payment_method", "port_of_loading", "port_of_discharge",
                                              "latest_shipment_date", "partial_shipment", "transshipment")}
-    meta["unused_words"] = [w["t"] for w in pg.words if not w["used"]]
+    meta["unused_words"] = [w["t"] for w in pg.words if not w["used"] and w["t"]]
     meta["n_words"] = len(pg.words)
     # 자동 생성이 의심스러운 문서 → 사람 검수 대상 (채점에서 빼거나 고쳐서 씀)
     why = []
