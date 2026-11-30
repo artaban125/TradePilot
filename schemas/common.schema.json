@@ -1,128 +1,362 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "common.schema.json",
-  "title": "TradePilot 추출 JSON 공통 정의 (v0.1 초안)",
-  "description": "송장·발주서 스키마가 함께 쓰는 값 형식과 공통 블록. 문서에 인쇄되지 않은 값은 null로 둔다.",
+  "title": "TradePilot 추출 JSON 공통 정의 (v0.2)",
+  "description": "송장·발주서 스키마가 함께 쓰는 값 형식과 공통 블록. 문서에 인쇄되지 않은 값은 null로 둔다. VLM 출력은 tools/normalize_extraction.py로 형식을 맞춘 뒤 검사한다.",
   "$defs": {
     "money": {
       "description": "금액. 숫자와 점만 쓴 문자열 (통화 기호·천 단위 쉼표 없음). 예: \"12814.65\"",
-      "type": ["string", "null"],
+      "type": [
+        "string",
+        "null"
+      ],
       "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
     },
     "rate": {
       "description": "비율. 2% → \"0.02\", 없으면 \"0.00\" 또는 null",
-      "type": ["string", "null"],
+      "type": [
+        "string",
+        "null"
+      ],
       "pattern": "^[0-9]+(\\.[0-9]+)?$"
     },
     "date": {
       "description": "날짜. YYYY-MM-DD",
-      "type": ["string", "null"],
+      "type": [
+        "string",
+        "null"
+      ],
       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
     },
     "text": {
       "description": "문서에 인쇄된 그대로의 글자",
-      "type": ["string", "null"]
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "party": {
       "description": "회사·사람. city는 도시 이름만 (거리·우편번호 제외)",
-      "type": ["object", "null"],
+      "type": [
+        "object",
+        "null"
+      ],
       "properties": {
-        "name": {"$ref": "#/$defs/text"},
-        "city": {"$ref": "#/$defs/text"},
-        "country": {"$ref": "#/$defs/text"}
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "city": {
+          "$ref": "#/$defs/text"
+        },
+        "country": {
+          "$ref": "#/$defs/text"
+        },
+        "tax_id": {
+          "description": "회사의 세금 번호 (VAT·EIN 등, 인쇄된 그대로. 예: \"VAT GB656081621\")",
+          "$ref": "#/$defs/text"
+        }
       },
-      "required": ["name", "city", "country"],
+      "required": [
+        "name",
+        "city",
+        "country"
+      ],
       "additionalProperties": false
     },
     "item": {
       "type": "object",
       "properties": {
-        "sku": {"$ref": "#/$defs/text"},
-        "description": {"$ref": "#/$defs/text"},
-        "quantity": {"type": ["number", "null"]},
-        "unit": {"$ref": "#/$defs/text"},
-        "unit_price": {"$ref": "#/$defs/money"},
-        "discount_rate": {"$ref": "#/$defs/rate"},
-        "tax_rate": {"$ref": "#/$defs/rate"},
-        "line_total": {"$ref": "#/$defs/money"},
-        "hs_code": {"description": "무역 문서에만 있는 HS 코드", "$ref": "#/$defs/text"},
-        "country_of_origin": {"description": "무역 문서에만 있는 원산지", "$ref": "#/$defs/text"}
+        "sku": {
+          "$ref": "#/$defs/text"
+        },
+        "description": {
+          "description": "품목 이름 줄만 (아래 설명 줄은 details)",
+          "$ref": "#/$defs/text"
+        },
+        "details": {
+          "description": "품목 이름 아래에 인쇄된 설명 줄 (없으면 null)",
+          "$ref": "#/$defs/text"
+        },
+        "quantity": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "unit": {
+          "$ref": "#/$defs/text"
+        },
+        "unit_price": {
+          "$ref": "#/$defs/money"
+        },
+        "discount_rate": {
+          "$ref": "#/$defs/rate"
+        },
+        "tax_rate": {
+          "$ref": "#/$defs/rate"
+        },
+        "line_total": {
+          "$ref": "#/$defs/money"
+        },
+        "hs_code": {
+          "description": "무역 문서에만 있는 HS 코드",
+          "$ref": "#/$defs/text"
+        },
+        "country_of_origin": {
+          "description": "무역 문서에만 있는 원산지",
+          "$ref": "#/$defs/text"
+        }
       },
-      "required": ["sku", "description", "quantity", "unit_price", "line_total"],
+      "required": [
+        "sku",
+        "description",
+        "quantity",
+        "unit_price",
+        "line_total"
+      ],
       "additionalProperties": false
     },
     "tax_line": {
       "description": "세금 한 줄. 세금이 여러 줄이면 줄마다 따로 적고, 합산은 코드가 한다",
       "type": "object",
       "properties": {
-        "label": {"$ref": "#/$defs/text"},
-        "rate": {"$ref": "#/$defs/rate"},
-        "amount": {"$ref": "#/$defs/money"}
+        "label": {
+          "$ref": "#/$defs/text"
+        },
+        "rate": {
+          "description": "인쇄된 자릿수 그대로 (8.2%로 인쇄 → \"0.082\"). 계산해서 늘리지 않는다",
+          "$ref": "#/$defs/rate"
+        },
+        "amount": {
+          "$ref": "#/$defs/money"
+        }
       },
-      "required": ["amount"],
+      "required": [
+        "amount"
+      ],
       "additionalProperties": false
     },
     "totals": {
       "type": "object",
       "properties": {
-        "gross": {"description": "할인 전 합계", "$ref": "#/$defs/money"},
-        "discount_total": {"description": "할인 합계 (양수)", "$ref": "#/$defs/money"},
-        "subtotal": {"description": "소계 (할인 후 물건값)", "$ref": "#/$defs/money"},
-        "freight": {"description": "운송비", "$ref": "#/$defs/money"},
-        "taxes": {"type": "array", "items": {"$ref": "#/$defs/tax_line"}},
-        "tax_total": {"description": "문서에 인쇄된 세금 합계 (없으면 null)", "$ref": "#/$defs/money"},
-        "total": {"description": "문서 총액", "$ref": "#/$defs/money"}
+        "gross": {
+          "description": "할인 전 합계",
+          "$ref": "#/$defs/money"
+        },
+        "discount_total": {
+          "description": "할인 합계 (양수)",
+          "$ref": "#/$defs/money"
+        },
+        "subtotal": {
+          "description": "소계 (할인 후 물건값)",
+          "$ref": "#/$defs/money"
+        },
+        "freight": {
+          "description": "운송비",
+          "$ref": "#/$defs/money"
+        },
+        "taxes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/tax_line"
+          }
+        },
+        "tax_total": {
+          "description": "문서에 인쇄된 세금 합계 (없으면 null)",
+          "$ref": "#/$defs/money"
+        },
+        "total": {
+          "description": "문서 총액",
+          "$ref": "#/$defs/money"
+        }
       },
-      "required": ["subtotal", "total"],
+      "required": [
+        "subtotal",
+        "total"
+      ],
       "additionalProperties": false
     },
     "bank": {
-      "description": "송금받을 계좌 (문서에 인쇄된 경우)",
-      "type": ["object", "null"],
+      "description": "돈을 받을(또는 문서에 인쇄된) 은행 계좌. 송장·발주서 모두 인쇄된 경우에만 채운다",
+      "type": [
+        "object",
+        "null"
+      ],
       "properties": {
-        "bank_name": {"$ref": "#/$defs/text"},
-        "account_name": {"$ref": "#/$defs/text"},
-        "account_number": {"$ref": "#/$defs/text"},
-        "iban": {"$ref": "#/$defs/text"},
-        "swift": {"description": "SWIFT/BIC 코드", "$ref": "#/$defs/text"}
+        "bank_name": {
+          "$ref": "#/$defs/text"
+        },
+        "account_name": {
+          "$ref": "#/$defs/text"
+        },
+        "account_number": {
+          "$ref": "#/$defs/text"
+        },
+        "routing_number": {
+          "description": "미국 은행 라우팅 번호 (ABA)",
+          "$ref": "#/$defs/text"
+        },
+        "iban": {
+          "$ref": "#/$defs/text"
+        },
+        "swift": {
+          "description": "SWIFT/BIC 코드",
+          "$ref": "#/$defs/text"
+        }
       },
       "additionalProperties": false
     },
     "trade": {
       "description": "무역 조건 (무역 송장·발주서에만 있음, 없으면 null 또는 생략)",
-      "type": ["object", "null"],
+      "type": [
+        "object",
+        "null"
+      ],
       "properties": {
         "incoterms": {
-          "type": ["object", "null"],
+          "type": [
+            "object",
+            "null"
+          ],
           "properties": {
-            "rule": {"type": ["string", "null"], "enum": ["EXW", "FCA", "CPT", "CIP", "DAP", "DPU", "DDP", "FAS", "FOB", "CFR", "CIF", null]},
-            "place": {"$ref": "#/$defs/text"}
+            "rule": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "EXW",
+                "FCA",
+                "CPT",
+                "CIP",
+                "DAP",
+                "DPU",
+                "DDP",
+                "FAS",
+                "FOB",
+                "CFR",
+                "CIF",
+                null
+              ]
+            },
+            "place": {
+              "$ref": "#/$defs/text"
+            }
           },
           "additionalProperties": false
         },
-        "payment_method": {"description": "예: T/T, L/C, D/P", "$ref": "#/$defs/text"},
-        "port_of_loading": {"$ref": "#/$defs/text"},
-        "port_of_discharge": {"$ref": "#/$defs/text"},
-        "latest_shipment_date": {"$ref": "#/$defs/date"},
-        "partial_shipment": {"type": ["string", "null"], "enum": ["allowed", "not_allowed", null]},
-        "transshipment": {"type": ["string", "null"], "enum": ["allowed", "not_allowed", null]}
+        "payment_method": {
+          "description": "예: T/T, L/C, D/P",
+          "$ref": "#/$defs/text"
+        },
+        "port_of_loading": {
+          "$ref": "#/$defs/text"
+        },
+        "port_of_discharge": {
+          "$ref": "#/$defs/text"
+        },
+        "latest_shipment_date": {
+          "$ref": "#/$defs/date"
+        },
+        "partial_shipment": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "allowed",
+            "not_allowed",
+            null
+          ]
+        },
+        "transshipment": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "allowed",
+            "not_allowed",
+            null
+          ]
+        }
       },
       "additionalProperties": false
     }
   },
   "properties": {
-    "schema_version": {"const": "0.1"},
-    "doc_type": {"enum": ["invoice", "purchase_order"]},
-    "number": {"description": "문서 번호", "$ref": "#/$defs/text"},
-    "issue_date": {"$ref": "#/$defs/date"},
-    "currency": {"description": "ISO 4217 통화 코드 (USD, EUR, GBP …)", "type": ["string", "null"], "pattern": "^[A-Z]{3}$"},
-    "items": {"type": "array", "items": {"$ref": "#/$defs/item"}},
-    "totals": {"$ref": "#/$defs/totals"},
-    "payment_terms": {"description": "짧은 결제조건 줄 (예: \"Net 30 days\")", "$ref": "#/$defs/text"},
-    "notes": {"description": "\"Notes\" 칸의 글", "$ref": "#/$defs/text"},
-    "trade": {"$ref": "#/$defs/trade"},
-    "other_fields": {"description": "스키마에 없는 '이름: 값' 항목 (원문 그대로)", "type": "object", "additionalProperties": {"type": ["string", "null"]}},
-    "other_text": {"description": "스키마에 없는 문장 (원문 그대로)", "type": "array", "items": {"type": "string"}}
+    "schema_version": {
+      "const": "0.2"
+    },
+    "doc_type": {
+      "enum": [
+        "invoice",
+        "purchase_order"
+      ]
+    },
+    "number": {
+      "description": "문서 번호",
+      "$ref": "#/$defs/text"
+    },
+    "issue_date": {
+      "$ref": "#/$defs/date"
+    },
+    "currency": {
+      "description": "ISO 4217 통화 코드 (USD, EUR, GBP …)",
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[A-Z]{3}$"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/item"
+      }
+    },
+    "totals": {
+      "$ref": "#/$defs/totals"
+    },
+    "payment_terms": {
+      "description": "짧은 결제조건 줄 (예: \"Net 30 days\")",
+      "$ref": "#/$defs/text"
+    },
+    "bank": {
+      "$ref": "#/$defs/bank"
+    },
+    "notes": {
+      "description": "\"Notes\" 칸의 글",
+      "$ref": "#/$defs/text"
+    },
+    "trade": {
+      "$ref": "#/$defs/trade"
+    },
+    "other_fields": {
+      "description": "스키마에 없는 '이름: 값' 항목 (원문 그대로). 정해 둔 키: order_id, order_date, customer_id, po_number, salesperson, account_number(발주서의 거래처 번호), approved_by. 그 밖의 키는 문서 라벨을 snake_case로",
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "other_text": {
+      "description": "스키마에 없는 문장 (원문 그대로)",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
   },
-  "required": ["schema_version", "doc_type", "number", "issue_date", "currency", "items", "totals"]
+  "required": [
+    "schema_version",
+    "doc_type",
+    "number",
+    "issue_date",
+    "currency",
+    "items",
+    "totals"
+  ]
 }

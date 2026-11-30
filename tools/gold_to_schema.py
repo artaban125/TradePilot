@@ -1,4 +1,4 @@
-"""데이터셋 정답(gold.json)을 TradePilot 추출 스키마(v0.1) 형식으로 바꿉니다.
+"""데이터셋 정답(gold.json)을 TradePilot 추출 스키마(v0.2) 형식으로 바꿉니다.
 
 VLM 출력과 정답을 같은 형식으로 맞춰 두면 채점·검증 코드가 단순해집니다.
 
@@ -12,20 +12,34 @@ import argparse
 import json
 from pathlib import Path
 
-SCHEMA_VERSION = "0.1"
+SCHEMA_VERSION = "0.2"
+
+# 출력 칸 순서 (README "권장 출력 순서"와 같음). 발주서는 instructions가 notes보다 앞
+ORDER = {
+    "invoice": ["schema_version", "doc_type", "invoice_kind", "number", "issue_date", "due_date", "currency", "parties",
+                "items", "totals", "payment_terms", "payment_instructions", "bank", "notes", "trade", "other_fields", "other_text"],
+    "purchase_order": ["schema_version", "doc_type", "number", "issue_date", "delivery_date", "currency", "parties",
+                       "items", "totals", "payment_terms", "instructions", "carrier", "requested_by", "bank", "notes",
+                       "trade", "other_fields", "other_text"],
+}
 
 
-def party(p: dict | None) -> dict | None:
+def party(p: dict | None, with_tax_id: bool = False) -> dict | None:
     if not p:
         return None
     addr = p.get("address") or {}
-    return {"name": p.get("name"), "city": addr.get("city"), "country": addr.get("country")}
+    out = {"name": p.get("name"), "city": addr.get("city"), "country": addr.get("country")}
+    if with_tax_id:
+        out["tax_id"] = p.get("tax_id")
+    return out
 
 
 def item(i: dict) -> dict:
+    extra = i.get("extra") or {}
     return {
         "sku": i.get("sku"),
         "description": i.get("description"),
+        "details": extra.get("details"),
         "quantity": i.get("quantity"),
         "unit": i.get("unit"),
         "unit_price": i.get("unit_price"),
@@ -49,10 +63,24 @@ def totals(t: dict) -> dict:
     }
 
 
+def bank(b: dict | None) -> dict | None:
+    if not b:
+        return None
+    return {
+        "bank_name": b.get("bank_name"),
+        "account_name": b.get("account_name"),
+        "account_number": b.get("account") or b.get("account_number"),   # gold 키는 "account"
+        "routing_number": b.get("routing") or b.get("routing_number"),
+        "iban": b.get("iban"),
+        "swift": b.get("bic") or b.get("swift"),
+    }
+
+
 def convert(g: dict) -> dict:
     dt = g["doc_type"]
     P = g.get("parties") or {}
     dates, refs, extra = g.get("dates") or {}, g.get("refs") or {}, g.get("extra") or {}
+    issuer = P.get("issuer") or {}
     out = {
         "schema_version": SCHEMA_VERSION,
         "doc_type": dt,
@@ -62,25 +90,21 @@ def convert(g: dict) -> dict:
         "items": [item(i) for i in g.get("items") or []],
         "totals": totals(g.get("totals") or {}),
         "payment_terms": extra.get("payment_terms"),
+        "bank": bank(issuer.get("bank")),          # v0.2: 송장·발주서 모두
         "notes": g.get("notes") or extra.get("notes"),
         "trade": None,
     }
     used_refs = set()
     if dt == "invoice":
-        bank = (P.get("issuer") or {}).get("bank")
         out.update({
             "invoice_kind": None,
-            "parties": {"issuer": party(P.get("issuer")), "bill_to": party(P.get("bill_to")), "ship_to": party(P.get("ship_to"))},
+            "parties": {"issuer": party(issuer, True), "bill_to": party(P.get("bill_to")), "ship_to": party(P.get("ship_to"))},
             "due_date": dates.get("due_date"),
             "payment_instructions": extra.get("payment_instructions"),
-            # gold의 계좌번호 키는 "account" (이전에는 "account_number"를 읽어 항상 null이 되던 버그)
-            "bank": {"bank_name": bank.get("bank_name"), "account_name": None,
-                     "account_number": bank.get("account") or bank.get("account_number"),
-                     "iban": bank.get("iban"), "swift": bank.get("bic") or bank.get("swift")} if bank else None,
         })
     elif dt == "purchase_order":
         out.update({
-            "parties": {"issuer": party(P.get("issuer")), "vendor": party(P.get("vendor")), "deliver_to": party(P.get("deliver_to"))},
+            "parties": {"issuer": party(issuer, True), "vendor": party(P.get("vendor")), "deliver_to": party(P.get("deliver_to"))},
             "delivery_date": dates.get("delivery_date"),
             "instructions": extra.get("instructions"),
             "carrier": refs.get("carrier"),
@@ -90,17 +114,15 @@ def convert(g: dict) -> dict:
     else:
         raise ValueError(f"지원하지 않는 문서 종류: {dt}")
     other = {k: (str(v) if v is not None else None) for k, v in refs.items() if k not in used_refs}
-    # 스키마 v0.1에 칸이 없는 라우팅 번호는 버리지 않고 other_fields에 보관 (W-02에서 bank.routing 칸 추가 여부 결정)
-    routing = ((P.get("issuer") or {}).get("bank") or {}).get("routing")
-    if routing:
-        other["bank_routing"] = str(routing)
+    if dates.get("order_date"):
+        other["order_date"] = dates["order_date"]
     out["other_fields"] = other
     out["other_text"] = []
-    return out
+    return {k: out[k] for k in ORDER[dt]}
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="gold.json → TradePilot 스키마 v0.1")
+    ap = argparse.ArgumentParser(description="gold.json → TradePilot 스키마 v0.2")
     ap.add_argument("gold", nargs="?", type=Path)
     ap.add_argument("-o", "--out", type=Path)
     ap.add_argument("--eval-dir", type=Path, help="평가셋 폴더 전체 변환 (<type>/<doc_id>/gold.json → gold_v0.json)")

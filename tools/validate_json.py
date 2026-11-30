@@ -1,4 +1,4 @@
-"""추출 JSON이 TradePilot 스키마(v0.1)에 맞는지 검사합니다.
+"""추출 JSON이 TradePilot 스키마(v0.2)에 맞는지 검사합니다.
 
 사용법:
     pip install jsonschema

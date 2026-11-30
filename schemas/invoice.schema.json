@@ -1,25 +1,64 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "invoice.schema.json",
-  "title": "TradePilot 송장(Invoice) 추출 JSON (v0.1 초안)",
-  "allOf": [{"$ref": "common.schema.json"}],
+  "title": "TradePilot 송장(Invoice) 추출 JSON (v0.2)",
+  "allOf": [
+    {
+      "$ref": "common.schema.json"
+    }
+  ],
   "properties": {
-    "doc_type": {"const": "invoice"},
-    "invoice_kind": {"description": "상업송장 / 견적송장(Proforma)", "type": ["string", "null"], "enum": ["commercial", "proforma", null]},
+    "doc_type": {
+      "const": "invoice"
+    },
+    "invoice_kind": {
+      "description": "상업송장 / 견적송장(Proforma)",
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "commercial",
+        "proforma",
+        null
+      ]
+    },
     "parties": {
       "type": "object",
       "properties": {
-        "issuer": {"description": "로고·회사 정보가 찍힌 발행 회사 (판매자)", "$ref": "common.schema.json#/$defs/party"},
-        "bill_to": {"description": "\"Bill to\" 칸 (청구처)", "$ref": "common.schema.json#/$defs/party"},
-        "ship_to": {"description": "\"Ship to\" 칸 (배송지). bill_to와 같아도 인쇄되어 있으면 채움", "$ref": "common.schema.json#/$defs/party"}
+        "issuer": {
+          "description": "로고·회사 정보가 찍힌 발행 회사 (판매자)",
+          "$ref": "common.schema.json#/$defs/party"
+        },
+        "bill_to": {
+          "description": "\"Bill to\" 칸 (청구처)",
+          "$ref": "common.schema.json#/$defs/party"
+        },
+        "ship_to": {
+          "description": "\"Ship to\" 칸 (배송지). bill_to와 같아도 인쇄되어 있으면 채움",
+          "$ref": "common.schema.json#/$defs/party"
+        }
       },
-      "required": ["issuer", "bill_to", "ship_to"],
+      "required": [
+        "issuer",
+        "bill_to",
+        "ship_to"
+      ],
       "additionalProperties": false
     },
-    "due_date": {"description": "지급 기한 날짜", "$ref": "common.schema.json#/$defs/date"},
-    "payment_instructions": {"description": "어떻게 돈을 보내라는 문장", "$ref": "common.schema.json#/$defs/text"},
-    "bank": {"$ref": "common.schema.json#/$defs/bank"}
+    "due_date": {
+      "description": "지급 기한 날짜",
+      "$ref": "common.schema.json#/$defs/date"
+    },
+    "payment_instructions": {
+      "description": "어떻게 돈을 보내라는 문장",
+      "$ref": "common.schema.json#/$defs/text"
+    }
   },
-  "required": ["parties", "due_date", "payment_terms"],
+  "required": [
+    "parties",
+    "due_date",
+    "payment_terms"
+  ],
   "unevaluatedProperties": false
 }

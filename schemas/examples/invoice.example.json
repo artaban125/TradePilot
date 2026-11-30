@@ -1,13 +1,34 @@
 {
-  "schema_version": "0.1",
+  "schema_version": "0.2",
   "doc_type": "invoice",
+  "invoice_kind": null,
   "number": "INV0057012",
   "issue_date": "2024-10-06",
+  "due_date": "2024-10-21",
   "currency": "GBP",
+  "parties": {
+    "issuer": {
+      "name": "Atlas Cycles PLC",
+      "city": "Leeds",
+      "country": "United Kingdom",
+      "tax_id": "VAT GB656081621"
+    },
+    "bill_to": {
+      "name": "Global Bike Retailers",
+      "city": "Bad Soden",
+      "country": "Germany"
+    },
+    "ship_to": {
+      "name": "Global Bike Retailers",
+      "city": "Bad Soden",
+      "country": "Germany"
+    }
+  },
   "items": [
     {
       "sku": "BK-T79Y-60",
       "description": "Touring-1000 Yellow, 60",
+      "details": null,
       "quantity": 11,
       "unit": "EA",
       "unit_price": "1092.38",
@@ -20,6 +41,7 @@
     {
       "sku": "VE-C304-M",
       "description": "Classic Vest, M",
+      "details": null,
       "quantity": 5,
       "unit": "EA",
       "unit_price": "30.10",
@@ -32,6 +54,7 @@
     {
       "sku": "GL-H102-M",
       "description": "Half-Finger Gloves, M",
+      "details": null,
       "quantity": 12,
       "unit": "EA",
       "unit_price": "11.22",
@@ -44,6 +67,7 @@
     {
       "sku": "RA-H123",
       "description": "Hitch Rack - 4-Bike",
+      "details": null,
       "quantity": 7,
       "unit": "EA",
       "unit_price": "56.88",
@@ -56,6 +80,7 @@
     {
       "sku": "PD-T852",
       "description": "Touring Pedal",
+      "details": null,
       "quantity": 3,
       "unit": "EA",
       "unit_price": "38.39",
@@ -82,35 +107,17 @@
     "total": "15691.93"
   },
   "payment_terms": "Net 15 days",
-  "notes": "Orders are shipped within 2 business days; tracking details will be emailed.",
-  "trade": null,
-  "invoice_kind": null,
-  "parties": {
-    "issuer": {
-      "name": "Atlas Cycles PLC",
-      "city": "Leeds",
-      "country": "United Kingdom"
-    },
-    "bill_to": {
-      "name": "Global Bike Retailers",
-      "city": "Bad Soden",
-      "country": "Germany"
-    },
-    "ship_to": {
-      "name": "Global Bike Retailers",
-      "city": "Bad Soden",
-      "country": "Germany"
-    }
-  },
-  "due_date": "2024-10-21",
   "payment_instructions": "Please settle invoices via bank transfer to the account details provided on the statement within 30 days.",
   "bank": {
     "bank_name": "City Savings Bank",
     "account_name": null,
     "account_number": null,
+    "routing_number": null,
     "iban": "GB63 4972 3807 3692 9463 4824",
     "swift": "ATLAGB75"
   },
+  "notes": "Orders are shipped within 2 business days; tracking details will be emailed.",
+  "trade": null,
   "other_fields": {
     "customer_id": "AW00029995",
     "salesperson": "Rachel Valdez"
