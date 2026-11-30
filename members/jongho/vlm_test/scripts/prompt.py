@@ -325,6 +325,53 @@ Rules:
 - Use null for anything not printed in the document. Do not guess.
 - Output JSON only, no explanation, no markdown fences."""
 
+# ---------------------------------------------------------------- s03: s02 + 실제 무역 문서 대응 (2026-11-30)
+# 근거: 「VLM 출력 규칙 후처리기 요건」 9절, 후처리기 검토 의견 (이규남), 실제 무역 문서 2건 시험 결과.
+#   1) 실제 무역 문서 칸 이름 대응표 — 한병준 용어집(glossary_all.jsonl)의 lbl_*·tr_*·tax_*·bank_* 라벨만 사용 (일반 용어)
+#   2) 예시 문장은 유지하되(대안 2) "문서에 같은 글자가 없으면 예시를 쓰지 말 것" 명시
+#   3) discount_rate: 할인 열이 없으면 null ("0.00" 은 할인 열에 할인 없음이 인쇄된 경우만)
+#   4) 합계 보조 칸(gross·discount_total·freight·tax_total): 인쇄된 줄만, 없으면 null ("0.00" 금지)
+#   5) details: 설명 줄이 없으면 null, 수량·단위 반복 금지
+_S03_REPLACE = [
+    ('"unit_price": "decimal string", "discount_rate": "decimal string, 2% -> 0.02, none -> 0.00",',
+     '"unit_price": "decimal string", "discount_rate": "decimal string (2% -> 0.02)" or null,'),
+    ('- description: the item name line only. details: the smaller description line printed under the item name.\n',
+     '- description: the item name line only. details: the smaller description line printed under the item name;\n'
+     '  null if there is none. Never put the quantity or unit in details.\n'),
+    ('- discount_rate: from the discount column only; a tax rate is not a discount.\n',
+     '- discount_rate: from the discount column only; a tax rate is not a discount. "0.00" only when the discount\n'
+     '  column shows no discount for the item; null when the item table has no discount column.\n'),
+    ('- taxes: one entry per printed tax line. tax_total: the printed tax amount.\n',
+     '- taxes: one entry per printed tax line. tax_total: the printed tax amount.\n'
+     '- gross, discount_total, freight, tax_total: only when that line is printed; otherwise null (never "0.00").\n'),
+    ('- Do not put footer text (thank-you lines, website, e-mail, phone at the bottom of the page) in any field.\n',
+     '- Do not put footer text (thank-you lines, website, e-mail, phone at the bottom of the page) in any field.\n'
+     '- Quoted examples in this prompt only show the kind of value. Never output an example text unless the same\n'
+     '  text is printed in the document.\n'
+     '\n'
+     'Label map (trade documents use other labels for the same fields):\n'
+     '- issuer: "Shipper", "Exporter", "Seller" on an invoice; "Buyer", "Purchaser" on a purchase order.\n'
+     '- bill_to: "Bill To", "Sold To", "Invoice To", "Consignee". ship_to: "Ship To", "Delivery Address".\n'
+     '- vendor: "Vendor", "Supplier", "Seller", "To" (the company the order is sent to).\n'
+     '- issuer.tax_id: "VAT No.", "EIN", "Tax ID", "TIN", "Company Registration Number", "Business Registration No."\n'
+     '- trade.incoterms: "Incoterms", "Terms of Delivery", "Delivery Terms", "Price Term" (e.g. "FOB Busan" -> rule FOB,\n'
+     '  place Busan; place is null when only the rule is printed).\n'
+     '- trade.payment_method: "Payment", "Terms of Payment" when the value is a method such as T/T, L/C, D/P, D/A.\n'
+     '- trade.port_of_loading: "Port of Loading", "POL", "Port of Shipment", "Loading Port".\n'
+     '- trade.port_of_discharge: "Port of Discharge", "POD", "Port of Destination", "Final Destination".\n'
+     '- items[].hs_code: "HS Code", "HTS Code", "Tariff Code" printed for the item.\n'
+     '- bank: "Bank Details", "Remit To". account_name: "Beneficiary". swift: "SWIFT", "BIC", "Swift Code".\n'
+     '- other_fields: "Order No." -> order_id, "Order Date" -> order_date, "Customer ID" / "Customer No." -> customer_id,\n'
+     '  "PO Number" / "P/O No." on an invoice -> po_number, "Salesperson" -> salesperson,\n'
+     '  "Account No." on a purchase order -> account_number, "Approved By" -> approved_by.\n'
+     '- notes: "Notes", "Remarks", "Comments"; but text that belongs to another field (payment terms, bank details,\n'
+     '  delivery terms) goes to that field.\n'),
+]
+SCHEMA_PROMPT_S03 = SCHEMA_PROMPT_S02.replace("schema v0.2.\n", "schema v0.2.\n", 1)
+for _old, _new in _S03_REPLACE:
+    assert SCHEMA_PROMPT_S03.count(_old) == 1, _old
+    SCHEMA_PROMPT_S03 = SCHEMA_PROMPT_S03.replace(_old, _new)
+
 PROMPTS = {  # --prompt 이름 -> (버전 문자열, 스키마 프롬프트)
     "v1": (PROMPT_VERSION, SCHEMA_PROMPT),
     "v2": ("v2-20261127", SCHEMA_PROMPT_V2),
@@ -332,4 +379,5 @@ PROMPTS = {  # --prompt 이름 -> (버전 문자열, 스키마 프롬프트)
     "v3": ("v3.1-20261130", SCHEMA_PROMPT_V3),
     "s01": ("s01-20261130 (schema v0.1)", SCHEMA_PROMPT_S01),
     "s02": ("s02-20261130 (schema v0.2)", SCHEMA_PROMPT_S02),
+    "s03": ("s03-20261130 (schema v0.2)", SCHEMA_PROMPT_S03),
 }

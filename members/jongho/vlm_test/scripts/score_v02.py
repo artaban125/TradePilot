@@ -4,7 +4,12 @@
 채점: score.py 와 같은 규칙 (정답에 값이 있는 칸만, 품목은 sku 로 짝, 금액은 숫자 값 비교). 형식 정리한 출력으로 채점한다.
 추가로 보는 것: 스키마 위반 문서 수 (정리 전 / 정리 후), 기존 형식에 있던 칸 / 스키마에서 생긴 칸 정확도
 
-  python score_v02.py --eval-dir data/eval/tradepilot_dev_qwen --out-dir <결과> --report report.md
+  python score_v02.py --eval-dir data/eval/tradepilot_dev_qwen --out-dir <결과> --report report.md [--postprocess]
+
+--postprocess: tools/normalize_extraction 대신 규칙 후처리기(postprocess.py, R-01~R-21)를 적용한다.
+  나라 표기 통일(R-07)은 정답에도 똑같이 적용해 표기 차이("USA"/"United States")가 오답이 되지 않게 한다.
+  인쇄 확인(R-19·R-20)은 pdf·pdf_text 방식에서만 PDF 텍스트로 하고, scan 방식은 텍스트 레이어가 없는 것으로 본다.
+--canon-country: 후처리 없이 표기 통일(나라 이름·공백)만 정답·예측 양쪽에 적용 (후처리 효과와 표기 통일 효과를 나눠 보기 위함)
 """
 import argparse, collections, json, statistics, sys
 from pathlib import Path
@@ -50,7 +55,15 @@ def main():
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--gold-file", default="gold_printed_v2.json")
     ap.add_argument("--report")
+    ap.add_argument("--postprocess", action="store_true")
+    ap.add_argument("--canon-country", action="store_true")
+    ap.add_argument("--prompt", default="s02", help="R-18 예시 문장 대조에 쓸 프롬프트 (prompt.py PROMPTS)")
     a = ap.parse_args()
+    if a.postprocess or a.canon_country:
+        import postprocess as PP
+        from prompt import PROMPTS
+        prompt_text = PROMPTS[a.prompt][1]
+    flag_count = collections.Counter()
     ed, od = Path(a.eval_dir), Path(a.out_dir)
     lines, summary = [], []
     for mdir in sorted(p for p in od.iterdir() if p.is_dir()):
@@ -71,7 +84,16 @@ def main():
                 raw = r.get("pred")
                 if raw is None:
                     parse_fail += 1
-                pred = S.normalize(raw)
+                if a.postprocess:
+                    res = PP.postprocess(raw, pdf_text if mdir.name != "scan" else None, prompt_text) \
+                        if raw is not None else {"doc": None, "flags": []}
+                    pred = res["doc"]
+                    for f in res["flags"]:
+                        flag_count[(f["action"], f["rule"])] += 1
+                else:
+                    pred = S.normalize(raw)
+                if a.postprocess or a.canon_country:
+                    gold, pred = PP.canon_doc(gold), PP.canon_doc(pred)   # 표기만 통일 (R-07 나라, R-08 공백)
                 if raw is not None:
                     e1, e2 = S.validate(raw), S.validate(pred)
                     bad_raw += bool(e1); bad_norm += bool(e2)
@@ -105,6 +127,15 @@ def main():
     head = ["\n## 요약", "| 방식 | 종류 | 전체 | 기존 칸 | 스키마 추가 칸 | 완전일치 | JSON 실패 | 스키마 위반 (정리 전 → 후) | 평균 시간 |",
             "|---|---|---|---|---|---|---|---|---|"]
     head += ["| " + " | ".join(map(str, s)) + " |" for s in summary]
+    if a.postprocess:
+        acts = collections.Counter()
+        for (act, _), c in flag_count.items():
+            acts[act] += c
+        head += ["\n## 후처리 flags", f"fixed {acts['fixed']} / review {acts['review']} / error {acts['error']}",
+                 "| 규칙 | fixed | review | error |", "|---|---|---|---|"]
+        for rule in sorted({r for _, r in flag_count}):
+            head.append(f"| {rule} | {flag_count[('fixed', rule)]} | {flag_count[('review', rule)]} | "
+                        f"{flag_count[('error', rule)]} |")
     text = "\n".join(lines + head)
     print(text)
     if a.report:
