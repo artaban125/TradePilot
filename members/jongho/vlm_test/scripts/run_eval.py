@@ -68,13 +68,22 @@ def main():
     ap.add_argument("--limit", type=int, default=0, help="문서 종류별 최대 건수 (0=전체)")
     ap.add_argument("--dry-run", type=int, default=0, help="N건 입력만 만들어 토큰 수 출력 (모델 로딩 안 함)")
     ap.add_argument("--prompt", choices=PROMPTS, default="v1", help="프롬프트 버전 (prompt.py PROMPTS)")
+    ap.add_argument("--adapter", help="PEFT LoRA 어댑터 폴더 (파인튜닝 모델 평가)")
+    ap.add_argument("--load-4bit", action="store_true",
+                    help="학습(QLoRA)과 같은 4비트 NF4로 불러오기 (비전 인코더·연결층·lm_head는 bf16)")
+    ap.add_argument("--merge", action="store_true", help="어댑터를 bf16 원본에 병합해서 실행 (--load-4bit와 함께 쓰지 않음)")
+    ap.add_argument("--model-path", help="저장한 모델 폴더 (예: 병합·4비트 저장 모델). 지정하면 허브 id·revision 대신 사용")
     a = ap.parse_args()
+    if a.merge and a.load_4bit:
+        sys.exit("--merge 와 --load-4bit 는 함께 쓸 수 없습니다.")
     PROMPT_VERSION, SCHEMA_PROMPT = PROMPTS[a.prompt]
 
     import torch
     from transformers import AutoModelForImageTextToText, AutoProcessor
 
-    spec = MODELS[a.model]
+    spec = dict(MODELS[a.model])
+    if a.model_path:
+        spec = {"id": a.model_path, "revision": None}
     rev = {"revision": spec["revision"]} if spec["revision"] else {}
     pkw = dict(rev)
     if a.model == "internvl3":
@@ -101,14 +110,28 @@ def main():
         return
 
     t0 = time.time()
+    qkw = {}
+    if a.load_4bit:
+        from transformers import BitsAndBytesConfig
+        qkw["quantization_config"] = BitsAndBytesConfig(
+            load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_use_double_quant=True,
+            bnb_4bit_compute_dtype=torch.bfloat16, llm_int8_skip_modules=(["vision_tower", "multi_modal_projector", "lm_head"] if a.model == "internvl3"
+                                                       else ["visual", "lm_head"]))
     model = AutoModelForImageTextToText.from_pretrained(
-        spec["id"], dtype=torch.bfloat16, device_map="cuda:0", attn_implementation="sdpa", **rev).eval()
+        spec["id"], dtype=torch.bfloat16, device_map="cuda:0", attn_implementation="sdpa", **rev, **qkw)
+    if a.adapter:
+        from peft import PeftModel
+        model = PeftModel.from_pretrained(model, a.adapter)
+        if a.merge:
+            model = model.merge_and_unload()
+    model = model.eval()
     print(f"[load] {a.model} {time.time() - t0:.1f}s, GPU {torch.cuda.memory_allocated() / 2**30:.2f} GiB",
           flush=True)
 
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "run_config.json").write_text(json.dumps(
         vars(a) | {"model_id": spec["id"], "revision": spec["revision"], "prompt_version": PROMPT_VERSION,
+                   "gpu_mem_after_load_gib": round(torch.cuda.memory_allocated() / 2**30, 2),
                    "torch": torch.__version__, "transformers": __import__("transformers").__version__,
                    "gpu": torch.cuda.get_device_name(0)}, ensure_ascii=False, indent=1), encoding="utf-8")
 

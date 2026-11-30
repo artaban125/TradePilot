@@ -25,8 +25,13 @@ import argparse, collections, datetime as dt, io, json, random, re, unicodedata
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
+import sys
+
 import pyarrow.parquet as pq
 import pymupdf
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from score import interleaved  # noqa: E402
 
 TYPES = ["invoice", "purchase_order"]
 SPLITS = ["validation", "test"]
@@ -92,8 +97,8 @@ def date_wrapped(v, fc: str) -> bool:
     return any(squash(h) in fc for h in heads)
 
 
-def leaf_status(path: str, value, fc: str, boxed: set) -> str:
-    """printed | prefix | not_found | kept(항상 유지) | boxed(좌표 있음)"""
+def leaf_status(path: str, value, fc: str, boxed: set, raw: str = "") -> str:
+    """printed | prefix | printed_interleaved | not_found | kept(항상 유지) | boxed(좌표 있음)"""
     if path in ALWAYS_KEEP:
         return "kept"
     if re.sub(r"\.\d+\.", ".N.", path) in boxed or path in boxed:
@@ -115,10 +120,13 @@ def leaf_status(path: str, value, fc: str, boxed: set) -> str:
     q = squash(s)
     if len(q) > 40 and q[:40] in fc:      # 긴 문장이 줄바꿈·말줄임으로 일부만 인쇄된 경우
         return "prefix"
+    # 옆 열(합계·세금 줄) 글자가 문장 사이에 끼어 텍스트가 끊긴 경우 (sidebar 레이아웃의 결제 안내 등)
+    if raw and not re.fullmatch(r"-?[\d.,]+", s) and interleaved(s, raw):
+        return "printed_interleaved"
     return "not_found"
 
 
-def printed_only(gold, fc: str, boxed: set):
+def printed_only(gold, fc: str, boxed: set, raw: str = ""):
     report = {}
 
     def walk(node, path):
@@ -128,7 +136,7 @@ def printed_only(gold, fc: str, boxed: set):
             return [walk(v, f"{path}.{i}") for i, v in enumerate(node)]
         if node is None or node == "":
             return None
-        st = leaf_status(path, node, fc, boxed)
+        st = leaf_status(path, node, fc, boxed, raw)
         report[path] = st
         return node if st != "not_found" else None
 
@@ -188,8 +196,11 @@ def main():
     ap.add_argument("--splits", nargs="+", default=SPLITS, help="뽑을 split (기본: validation test)")
     ap.add_argument("--per-company", type=int, default=0,
                     help="발행사별 N건씩 (clean·scan 각각, 부족하면 있는 만큼). 0이면 --n-clean/--n-scan 균등 배분")
+    ap.add_argument("--exclude", nargs="*", default=[],
+                    help="제외할 문서 목록 manifest.jsonl (예: 학습셋을 만들 때 평가셋 문서 제외)")
     a = ap.parse_args()
     src, out = Path(a.src), Path(a.out)
+    excluded = {json.loads(l)["doc_id"] for m in a.exclude for l in open(m, encoding="utf-8") if l.strip()}
     rng = random.Random(a.seed)
     manifest, summary = [], {"created": dt.datetime.now().isoformat(timespec="seconds"),
                              "source": str(src), "seed": a.seed, "dpi": a.dpi,
@@ -202,7 +213,7 @@ def main():
         meta_rows = []
         for sp in a.splits:
             meta_rows += pq.read_table(src / "data" / t / f"{sp}.parquet", columns=META_COLS).to_pylist()
-        one_page = {r["doc_id"]: r for r in meta_rows if r["pages"] == 1}
+        one_page = {r["doc_id"]: r for r in meta_rows if r["pages"] == 1 and r["doc_id"] not in excluded}
 
         scan_rows = []
         for sp in a.splits:
@@ -265,7 +276,7 @@ def main():
                 gold = json.loads(r["extracted_data"])
                 fc = r["file_content"] or ""
                 boxed = set(json.loads(r["boxes"] or "{}").keys())
-                gp, rep = printed_only(gold, squash(fc), {re.sub(r"\.\d+\.", ".N.", b) for b in boxed} | boxed)
+                gp, rep = printed_only(gold, squash(fc), {re.sub(r"\.\d+\.", ".N.", b) for b in boxed} | boxed, fc)
                 for p, st in rep.items():
                     field_stat[re.sub(r"\.\d+", "[]", p)][st] += 1
                 (d / "gold.json").write_text(json.dumps(gold, ensure_ascii=False, indent=1), encoding="utf-8")

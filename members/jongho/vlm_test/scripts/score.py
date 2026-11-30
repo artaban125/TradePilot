@@ -64,6 +64,36 @@ def printed(key, pdf_text):
     return labels is None or any(l in pdf_text.lower() for l in labels)
 
 
+def _tokens(s):
+    return [w for w in (re.sub(r"^\W+|\W+$", "", x) for x in norm_text(s).split()) if w]
+
+
+def interleaved(v, pdf_text, max_gap=8):
+    """옆 열(합계·세금 줄 등) 글자가 문장 사이에 끼어 PDF 텍스트에서 끊긴 경우:
+    문장의 단어가 순서대로 모두 나오고, 단어 사이에 끼어든 다른 단어가 max_gap개 이하이면 인쇄된 것으로 본다."""
+    w, t = _tokens(v), _tokens(pdf_text)
+    if len(w) < 3:
+        return False
+    for s in (i for i, x in enumerate(t) if x == w[0]):
+        j, last = 1, s
+        for i in range(s + 1, len(t)):
+            if i - last > max_gap + 1:
+                break
+            if t[i] == w[j]:
+                j, last = j + 1, i
+                if j == len(w):
+                    return True
+    return False
+
+
+def text_printed(v, pdf_text):
+    """문구 칸(notes 등)의 정답 문장이 PDF에 인쇄됐는지: 앞 40자가 이어서 나오거나, 옆 열 글자가 끼어도 단어가 순서대로 다 나오면 인쇄."""
+    if not v:
+        return False
+    flat = norm_text(" ".join(pdf_text.split()))
+    return norm_text(v)[:40] in flat or interleaved(v, pdf_text)
+
+
 def gold_fields(g, pdf_text=""):
     p, dates, extra, refs = g["parties"], g.get("dates", {}), g.get("extra", {}), g.get("refs", {})
     f = {"doc_type": g.get("doc_type"), "number": g.get("number"), "issue_date": g.get("issue_date"),
@@ -81,9 +111,8 @@ def gold_fields(g, pdf_text=""):
             f[f"totals.{k}"] = g.get("totals", {}).get(k)
     # 문구 필드는 정답 문장이 실제로 문서에 인쇄된 경우에만 채점한다
     # (데이터셋 정답의 notes 중 일부는 PDF에 없는 문장임)
-    flat = norm_text(" ".join(pdf_text.split()))
     for k in ("notes", "instructions", "payment_instructions"):
-        if f.get(k) and norm_text(f[k])[:40] not in flat:
+        if f.get(k) and not text_printed(f[k], pdf_text):
             f[k] = None
     items = g.get("items", [])
     return {k: v for k, v in f.items() if v is not None}, items
