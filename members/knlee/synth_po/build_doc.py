@@ -168,6 +168,13 @@ class Builder:
             lines.append([f"{lab}: ", F("other_fields." + snake(lab), attn)])
         return dict(name=name, lines=lines, raw=co)
 
+    def _approver_row(self, name):
+        """서명란 이름. 정해 둔 키(팀 확정 11-30): 승인자 라벨이면 approved_by, 서명자 라벨이면 signed_by.
+        P04처럼 라벨 없이 'FOR AND ON BEHALF OF BUYER' 서명 아래 이름만 인쇄되면 서명자(signed_by)."""
+        label = self.lab("approved_by")
+        signer = self.tid == "P04_vn_letter" or "Signatory" in self.L["approved_by"]
+        return Row(label, [F("other_fields." + ("signed_by" if signer else "approved_by"), name)])
+
     # ---- 본체 -------------------------------------------------------------
     def build(self):
         r, prof = self.rng, self.prof
@@ -340,7 +347,8 @@ class Builder:
             if r.random() < (0.3 if rule in ("CIF", "CIP") else 0.1):
                 terms.append(Row(self.lab("insurance"), [F("other_fields.insurance", r.choice(pools.INSURANCE))]))
             if r.random() < 0.2:
-                terms.append(Row(self.lab("shipping_mark"), [F("other_fields." + snake(self.L["shipping_mark"]), f"{abbr} / {hdr[0].value[0].disp}")]))
+                # 정해 둔 키 (팀 확정 11-30): 라벨이 Shipping Mark / Marks 어느 쪽이든 shipping_marks
+                terms.append(Row(self.lab("shipping_mark"), [F("other_fields.shipping_marks", f"{abbr} / {hdr[0].value[0].disp}")]))
             if r.random() < 0.2:
                 terms.append(Row(self.lab("origin"), [F("other_fields." + snake(self.L["origin"]), vendor_co["country"])]))
             if r.random() < prof.get("p_docs", 0.1):
@@ -393,7 +401,7 @@ class Builder:
         # 서명
         appr = self.person(bcc)
         d["sign"] = dict(company=buyer_co["name"], cursive=appr, title=r.choice(TITLES),
-                         approver=Row(self.lab("approved_by"), [F("other_fields.approved_by", appr)]) if r.random() < prof["p_appr"] else None,
+                         approver=self._approver_row(appr) if r.random() < prof["p_appr"] else None,
                          stamp=r.random() < 0.5, stamp_text=r.choice(["APPROVED", "ORIGINAL", buyer_co["stem"].upper()]))
         d["requested"] = Row(self.lab("requested_by"), [F("requested_by", self.person(bcc))]) if r.random() < prof["p_req"] else None
 

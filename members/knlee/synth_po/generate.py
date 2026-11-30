@@ -79,6 +79,7 @@ def make_one(job, out, chrome, mix, max_attempts=4):
     (out / f"{doc_id}.gold.json").write_text(json.dumps(gold, ensure_ascii=False, indent=2), encoding="utf-8")
     meta.update(printed={k: list(v) for k, v in rec.printed.items()}, seed=seed, attempt=attempt)
     (out / f"{doc_id}.meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
+    (out / f"{doc_id}.pdf_text.txt").write_text(render.pdf_text_layout(pp), encoding="utf-8")
     clean = out / f"{doc_id}_clean.png"
     render.pdf_to_png(pp, clean)
     kind = pick_render(rng, mix)
