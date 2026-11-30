@@ -13,7 +13,7 @@
 - 인쇄된 값만. 없는 칸은 null. 금액은 숫자 문자열, 날짜는 YYYY-MM-DD.
 - issuer = Shipper/Exporter/Seller, bill_to = Consignee (T5는 Buyer), ship_to = null.
 - 통화: 'USD'가 인쇄된 양식만 USD, '$'만 있으면 null (달러 종류를 알 수 없음).
-- 스키마에 없는 칸(Notify party, Vessel, L/C 번호, Final Destination 등)은 other_fields 에 snake_case 키로.
+- 스키마에 없는 칸은 other_fields 에. 키는 팀 확정 목록(B안, 11-30)을 쓴다. 'Vessel / Voy.'는 vessel + voyage_no 로 나눈다.
 - party.city / country 는 주소 문자열에서 규칙으로 뽑으므로 meta 에 heuristic 으로 표시 → 채점에서 따로 볼 수 있게.
 - 날짜를 YYYY-MM-DD로 바꾸는 것은 스키마 정식 날짜 칸(issue_date 등)만. other_fields 의 날짜는 인쇄 원문 그대로.
 - 2020 이전 인코텀즈(DEQ·DES·DAF·DDU)는 trade.incoterms 에 넣지 않고 other_fields.delivery_terms 로.
@@ -216,6 +216,24 @@ def guess_city(segs: list[str]) -> str | None:
     return None
 
 
+VOYAGE_RE = re.compile(r"(?:V(?:OY(?:AGE)?)?\.?\s*[-.]?\s*\d[\w-]*|\d{2,}[A-Z]?)", re.I)
+
+
+def split_vessel(ws: list[dict]) -> tuple[str | None, str | None, bool]:
+    """'Vessel / Voy.' 칸 → (선박명, 항차, 나눔 성공). 값은 인쇄된 그대로.
+    보통 두 줄(선박명 / 'V.738'). 한 줄이면 끝의 'V.', 'V-', 'VOY', 숫자 덩어리를 항차로 본다."""
+    ls = lines(ws)
+    if not ls:
+        return None, None, True
+    if len(ls) >= 2 and VOYAGE_RE.fullmatch(ls[-1].strip()):
+        return " ".join(ls[:-1]).strip(), ls[-1].strip(), True
+    one = " ".join(ls)
+    m = re.fullmatch(r"(.+?)\s+(V(?:OY(?:AGE)?)?\.?\s*[-.]?\s*\d[\w-]*)", one, flags=re.I)
+    if m:
+        return m.group(1).strip(), m.group(2).strip(), True
+    return one, None, False
+
+
 def party(ws: list[dict], drop_head: str | None = None) -> tuple[dict | None, dict]:
     """회사 블록 → {name, city, country}. 첫 줄 = 이름, 전화·우편·메일 줄 앞까지 = 주소."""
     ls = lines(ws)
@@ -380,9 +398,13 @@ def build(tname: str, j: dict) -> tuple[dict, dict]:
         r = T("other_ref")
         if r:
             of["other_reference"] = r
-        v = T("vessel")
-        if v:
-            of["vessel_voyage"] = v
+        vs, vn, ok = split_vessel(pg.take(cfg["vessel"]))
+        if vs:
+            of["vessel"] = vs
+        if vn:
+            of["voyage_no"] = vn
+        if not ok:
+            meta["notes"].append("vessel_split")
         d = T("departure")
         if d:
             of["date_of_departure"] = d
@@ -431,10 +453,17 @@ def build(tname: str, j: dict) -> tuple[dict, dict]:
         setp("issuer", "shipper"); setp("bill_to", "consignee")
         g["number"] = T("number"); g["issue_date"] = iso_date(T("issue_date"), mdy)
         for k, f in (("buyers_ref", "buyers_ref"), ("dispatch", "port_and_country_of_dispatch"), ("dest_country", "country_of_destination"),
-                     ("origin", "country_of_origin"), ("vessel", "vessel_voyage")):
+                     ("origin", "country_of_origin")):
             v = T(k)
             if v:
                 of[f] = v
+        vs, vn, ok = split_vessel(pg.take(cfg["vessel"]))
+        if vs:
+            of["vessel"] = vs
+        if vn:
+            of["voyage_no"] = vn
+        if not ok:
+            meta["notes"].append("vessel_split")
         s = T("sailing")
         if s:
             of["sailing_on_or_about"] = s
@@ -560,6 +589,8 @@ def build(tname: str, j: dict) -> tuple[dict, dict]:
         why.append("no_total")
     if meta["unused_words"]:
         why.append("words_outside_zones")
+    if "vessel_split" in meta["notes"]:
+        why.append("vessel_split")
     meta["needs_review"] = why
     # AI Hub는 금액을 무작위로 넣은 합성 문서 → 검산 평가(R-09~R-14, W-06)에서 뺄 수 있게 표시
     from decimal import Decimal as _D
@@ -586,6 +617,7 @@ def main() -> None:
     unused = collections.defaultdict(list)
     n_items = collections.defaultdict(list)
     review = []
+    n_vessel_fail = 0
     for doc, v in sorted(man["docs"].items()):
         t = v["template"]
         if t not in Z:
@@ -607,6 +639,7 @@ def main() -> None:
         s["items>0"] += len(g["items"]) > 0
         s["items_complete"] += bool(g["items"]) and all(i["description"] and i["quantity"] is not None and i["line_total"] for i in g["items"])
         unused[t].append(len(meta["unused_words"]) / max(1, meta["n_words"]))
+        n_vessel_fail += "vessel_split" in meta["notes"]
         if meta["needs_review"]:
             review.append((doc, t, v["split"], ",".join(meta["needs_review"])))
         n_items[t].append(len(g["items"]))
@@ -625,8 +658,10 @@ def main() -> None:
           "- 금액·날짜가 무작위인 합성 문서라 금액 검산은 맞지 않는다 (추출 채점에는 문제없음).",
           "- 라벨에 없는 글자는 정답에도 없다 (예: T4 'Dlack & Decker'의 '&'는 라벨에 빠져 있음). 정답은 '라벨에 있는 인쇄 글자' 기준이다.",
           "- '$'만 인쇄된 양식(T1·T2·T4)은 currency=null. T3는 결제 문장에 'USD'가 있어 USD, T5는 품목 표 머리의 'USD'로 USD.",
-          "- 스키마 칸이 없는 무역 정보(Notify party, Vessel/Voyage, L/C 번호·날짜·개설은행, Final Destination, Sailing on or about, "
-          "B/L 번호, 서명자 등)는 other_fields 에 snake_case 키로 넣었다. 팀 키 이름 확정 필요."]
+          "- other_fields 정해 둔 키는 11-30 팀 확정 목록(B안)을 따른다: notify_party, vessel, voyage_no, lc_number, lc_date, "
+          "lc_issuing_bank, bl_number, final_destination, sailing_on_or_about, shipping_marks, signed_by, delivery_terms "
+          "(+ order_id, order_date, customer_id, po_number, salesperson, account_number, approved_by). 그 밖은 라벨 snake_case.",
+          f"- 11-30 키 확정 반영: T2·T3의 vessel_voyage → vessel + voyage_no 로 나눔. 나누지 못한 문서 {n_vessel_fail}건 (needs_review: vessel_split)."]
     (out / "GOLD_REPORT.md").write_text("\n".join(L) + "\n", encoding="utf-8")
     print("\n".join(L))
 
