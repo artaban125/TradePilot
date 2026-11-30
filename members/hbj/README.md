@@ -14,7 +14,12 @@
 | 11.30 | 팀원 보고서 검토 (김종호 VLM 보고서 3건·후처리기 보고서, 이규남 후처리기 검토 의견) | 무역 칸 누락은 프롬프트로 해결되지 않음 → 무역 데이터 필요 |
 | 11.30 | 공개 무역 문서 데이터 탐색 (AI Hub, DocILE, FATURA, RVL-CDIP, ovrseas, DevLCodes 3-way) | 송장은 AI Hub 상업송장 채택, 무역 발주서는 공개 데이터 없음 |
 | 11.30 | AI Hub 상업송장 데이터 확인, 평가셋 제안서 작성 (W-03) | 양식 기반 합성 송장(무역 칸 포함), 칸 위치로 정답 자동 생성 가능 확인 |
-| 11.30 | AI Hub 상업송장 ws157 서버 이전 (W-03, 이규남 지시문 2절) | zip 15개, sha256 15/15, 이미지·라벨 2,604쌍 → `/data/dgu/aihub_ocr_logistics/commercial_invoice/` |
+| 11.30 | AI Hub 상업송장 ws157 서버 이전 (W-03, 이규남 지시문 2절) | zip 15개, sha256 15/15, 이미지·라벨 2,604쌍 → 서버 `data/aihub_commercial_invoice/` (처음 위치 `/data/dgu/aihub_ocr_logistics/`에서 이규남이 이동) |
 | 11.30 | AI Hub 상업송장 양식 분류·분할 (W-03, 지시문 3절) | `aihub_split/split_commercial_invoice.py` · 양식 5종 + 기타 68건 · train 1,232 / dev 411 / test 410 / test_unseen 551 |
 | 11.30 | AI Hub 상업송장 스키마 v0.2 정답 자동 생성 (W-03, 지시문 4절 1번) | `aihub_split/build_gold_v02.py` · 2,536건 · `validate_json` 전부 통과 · 검수 필요 24건 |
 | 11.30 | AI Hub 상업송장 작업 결과 보고서 작성 (W-03) | 서버 `TRANSFER_REPORT.md`·`SPLIT_REPORT.md`·`GOLD_REPORT.md`, 팀 공유 결과보고 |
+| 11.30 | 이규남 정답 생성기 검토 의견 반영 (W-03) | 서버 경로 `data/aihub_commercial_invoice`로 변경 반영 · T2 결제 방식↔인도 조건 뒤바뀜 수정(2020 이전 조건 180건) · T3 인코텀즈 null 정상 확인(컨테이너 조건) · other_fields 날짜 원문 유지 · `arithmetic_consistent` 표시 추가 |
+| 11.30 | AI Hub 정답 생성기 보강 (W-03) | 검수 필요 24건 → 2건(라벨 자체 누락) · 바뀐 15건 모두 기존 오류 수정 · 이규남 검토반영 결과보고 작성 |
+| 11.30 | AI Hub 학습·평가 목록 변환 (W-03) | `aihub_split/build_ft_jsonl.py` · train 1,231 / val(dev) 411 / test 409 / test_unseen 483 · `train_qlora.py` 형식(mode=scan), 이미지 로더 확인 |
+| 11.30 | other_fields 키 확정(B안) 반영 (W-03) | T2·T3 `vessel_voyage` → `vessel` + `voyage_no` (1,034건, 실패 0) · validate 2,536/2,536 · 남은 불일치: `buyers_ref`(T3) / `buyer_reference`(T4) |
+| 11.30 | AI Hub 라벨 글자 ↔ 이미지 대조 시험 (W-03) | OCR(RapidOCR) 1차 대조 + 불일치 직접 판정, 120장·단어 9,742개 · 본 양식 T1~T5 라벨 글자 오류 0건 · misc(실제 스캔)는 라벨 오류 6건·구두점 누락 4건 · OCR 정확도 문제로 전체 실행 중단, 표본 직접 판정안(14%) 제안 → 이규남 검증 결과 대기 |
