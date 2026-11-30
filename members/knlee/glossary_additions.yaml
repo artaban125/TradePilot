@@ -1,0 +1,503 @@
+# 한병준 님 용어집(glossary_core.yaml)에 없고 이규남 초안에만 있던 내용
+# 작성: 이규남 (Claude 보조) · 2026-11-30 · 한병준 님 glossary_core.yaml v0.2 기준으로 비교
+#
+# 사용법: 검토 후 채택할 항목만 glossary_core.yaml에 옮겨 주세요. 형식은 glossary_core.yaml 칸에 맞췄습니다.
+#   A. new_terms        : 한병준 님 용어집에 아예 없는 용어
+#   B. key_additions    : 이미 있는 용어에 추가하면 좋은 표기(keys)
+#   C. explain_additions: 설명에 덧붙이면 좋은 주의 문구
+#
+# 참고: case_sensitive 는 이규남 초안에서 쓰던 선택 칸(대소문자 구분)입니다.
+#       glossary_core 에서는 exact_keys / fields 로 같은 효과를 낼 수 있습니다.
+#       특히 OUR·SHA·BEN 은 일반 영단어 our 와 겹쳐 "quote our PO number" 가 잘못 잡힌 사례가 있었습니다.
+#       keys 의 {N} 은 숫자 자리 표시입니다. glossary_core 에서는 pattern(정규식) 칸으로 옮겨 주세요. (예: "{N}% deposit" → pattern "(\d+)% deposit")
+#       returns, carriage 처럼 일반 단어에 가까운 키는 fields(칸 제한)와 함께 넣는 것을 권합니다.
+
+version: '0.1'
+base: members/hbj/rag_data/glossary/glossary_core.yaml (v0.2)
+new_terms:
+- id: pay_net_terms
+  category: payment_term
+  status: corpus
+  keys:
+  - Net {N} days
+  - Net {N}
+  - net {N} from invoice date
+  - terms are net {N}
+  - payment due in {N} days
+  - payable within {N} days
+  ko: 외상 지급 기한
+  explain: 송장을 받은 날(또는 송장 날짜)부터 정해진 날수 안에 돈을 보내라는 뜻입니다. Net 30은 30일 안에 지급하라는 뜻입니다.
+  display: '{N}일 이내 지급 (Net {N})'
+  doc_types:
+  - invoice
+  - purchase_order
+  refs: []
+  source: 무역 실무 일반
+- id: pay_bacs
+  category: payment_method
+  status: corpus
+  keys:
+  - BACS
+  ko: BACS (영국 계좌이체)
+  explain: 영국의 일반 계좌이체 방식입니다. 처리에 보통 영업일 기준 며칠이 걸립니다.
+  doc_types:
+  - invoice
+  refs: []
+  source: 평가셋 표현
+- id: pay_chaps
+  category: payment_method
+  status: corpus
+  keys:
+  - CHAPS
+  ko: CHAPS (영국 당일 송금)
+  explain: 영국의 당일 처리 송금 방식입니다. 큰 금액에 주로 쓰고 수수료가 BACS보다 높습니다.
+  doc_types:
+  - invoice
+  refs: []
+  source: 평가셋 표현
+- id: tr_mode
+  category: transport
+  status: trade
+  keys:
+  - mode of transport
+  - by sea
+  - by air
+  - ocean freight
+  - air freight
+  - courier
+  ko: 운송 방식
+  explain: 배(해상), 비행기(항공), 특송(택배) 등 어떤 방법으로 보내는지입니다. 방식에 따라 운임과 걸리는 기간이 크게 다릅니다.
+  doc_types:
+  - invoice
+  - purchase_order
+  refs: []
+  source: 무역 실무 일반
+- id: tr_vessel
+  category: transport
+  status: trade
+  keys:
+  - vessel
+  - voyage no
+  - flight no
+  - vessel name
+  ko: 선박명·항차 / 항공편
+  explain: 물건을 실은 배나 비행기의 이름과 번호입니다.
+  doc_types:
+  - invoice
+  refs: []
+  source: 무역 실무 일반
+- id: pk_shipping_marks
+  category: transport
+  status: trade
+  keys:
+  - shipping marks
+  - marks & numbers
+  - marks and numbers
+  ko: 화인 (상자 표시)
+  explain: 상자 겉면에 찍는 표시입니다. 발주서에 정해져 있으면 그대로 인쇄해야 합니다.
+  doc_types:
+  - invoice
+  - purchase_order
+  refs: []
+  source: 무역 실무 일반
+- id: pk_packing_instructions
+  category: transport
+  status: trade
+  keys:
+  - packing instructions
+  - export packing
+  - packing requirements
+  ko: 포장 지시
+  explain: 수출용으로 어떻게 포장해야 하는지에 대한 요구사항입니다.
+  doc_types:
+  - purchase_order
+  refs: []
+  source: 무역 실무 일반
+- id: pk_labeling
+  category: transport
+  status: trade
+  keys:
+  - labeling requirements
+  - labelling requirements
+  - label requirements
+  ko: 라벨 요구사항
+  explain: 상자나 제품에 붙일 라벨의 규격입니다.
+  doc_types:
+  - purchase_order
+  refs: []
+  source: 무역 실무 일반
+- id: cu_reason_for_export
+  category: trade_document
+  status: trade
+  keys:
+  - reason for export
+  - purpose of export
+  - free sample
+  - no commercial value
+  - NCV
+  ko: 수출 사유
+  explain: 판매인지, 무상 샘플인지 등을 적는 칸입니다. 무상 샘플(no commercial value)이면 대금을 내지 않습니다.
+  doc_types:
+  - invoice
+  refs: []
+  source: 무역 실무 일반
+- id: cu_declaration
+  category: trade_document
+  status: trade
+  keys:
+  - we hereby certify
+  - hereby declare
+  ko: 진실 서약 문구
+  explain: 송장 내용이 사실이라는 서명 문구입니다. 서명이 빠지면 통관이 늦어질 수 있습니다.
+  doc_types:
+  - invoice
+  refs: []
+  source: 무역 실무 일반
+- id: cu_export_license
+  category: trade_document
+  status: trade
+  keys:
+  - export license
+  - export licence
+  - E/L
+  ko: 수출 허가
+  explain: 전략물자 등 허가가 필요한 물건을 수출할 때 받는 허가입니다.
+  doc_types:
+  - invoice
+  refs: []
+  source: 무역 실무 일반
+- id: po_liquidated_damages
+  category: note_phrase
+  status: trade
+  keys:
+  - liquidated damages
+  - late delivery penalty
+  - penalty for late delivery
+  - LD
+  ko: 지체상금
+  explain: 납품이 늦어지면 물건값에서 깎이는 돈입니다. 납기를 지킬 수 있는지 먼저 확인해야 합니다.
+  case_sensitive: true
+  doc_types:
+  - purchase_order
+  refs: []
+  source: 무역 실무 일반
+- id: po_sample_approval
+  category: note_phrase
+  status: trade
+  keys:
+  - sample approval
+  - approved sample
+  - pre-production sample
+  ko: 샘플 승인
+  explain: 많이 만들기 전에 샘플을 먼저 보내 승인을 받아야 하는지입니다.
+  doc_types:
+  - purchase_order
+  refs: []
+  source: 무역 실무 일반
+- id: po_cancellation
+  category: note_phrase
+  status: trade
+  keys:
+  - cancellation clause
+  - right to cancel
+  - cancel this order
+  ko: 취소 조건
+  explain: 주문을 취소할 수 있는 경우와 조건입니다.
+  doc_types:
+  - purchase_order
+  refs: []
+  source: 무역 실무 일반
+- id: po_governing_law
+  category: note_phrase
+  status: trade
+  keys:
+  - governing law
+  - jurisdiction
+  - arbitration
+  ko: 준거법 / 관할 / 중재
+  explain: 분쟁이 생기면 어느 나라 법을 따르고 어디서 해결하는지입니다.
+  doc_types:
+  - purchase_order
+  refs: []
+  source: 무역 실무 일반
+key_additions:
+- target: term_eom
+  from_knlee: pay_eom
+  add_keys:
+  - Net {N} EOM
+- target: term_due_on_receipt
+  from_knlee: pay_due_on_receipt
+  add_keys:
+  - upon receipt
+- target: term_cia
+  from_knlee: pay_tt_advance
+  add_keys:
+  - T/T in advance
+- target: term_deposit_balance
+  from_knlee: pay_deposit
+  add_keys:
+  - '{N}% deposit'
+  - down payment
+- target: term_deposit_balance
+  from_knlee: pay_balance
+  add_keys:
+  - balance against B/L copy
+  - balance against copy of B/L
+  - remaining balance
+- target: tp_sight_lc
+  from_knlee: pay_lc_sight
+  add_keys:
+  - sight draft
+- target: tp_usance
+  from_knlee: pay_lc_usance
+  add_keys:
+  - '{N} days after sight'
+- target:
+  - pay_credit_card
+  - term_paid_by_credit_card
+  from_knlee: pay_card
+  add_keys:
+  - corporate card
+- target: note_late_payment
+  from_knlee: pay_late_fee
+  add_keys:
+  - late payment interest
+  - late payment charge
+  - interest on overdue
+- target: bank_charges
+  from_knlee: pay_bank_charges
+  add_keys:
+  - OUR
+  - SHA
+  - BEN
+  - charges for account of
+  case_sensitive: true
+  fields:
+  - payment_terms
+  - payment_instructions
+  - notes
+- target: bank_beneficiary
+  from_knlee: bank_beneficiary
+  add_keys:
+  - beneficiary bank
+- target: inco_incoterms
+  from_knlee: inco_incoterms
+  add_keys:
+  - Incoterms® 2020
+  - terms of delivery
+  - price term
+- target: inco_exw
+  from_knlee: inco_exw
+  add_keys:
+  - Ex-Works
+- target: inco_fob
+  from_knlee: inco_fob
+  add_keys:
+  - F.O.B.
+- target: tr_port_of_discharge
+  from_knlee: tr_port_of_discharge
+  add_keys:
+  - destination port
+- target: tr_latest_shipment
+  from_knlee: tr_latest_shipment
+  add_keys:
+  - LSD
+  - ship by
+  - shipment no later than
+- target: td_bl
+  from_knlee: tr_bl
+  add_keys:
+  - B/L No
+- target:
+  - tr_fcl
+  - tr_lcl
+  from_knlee: tr_container
+  add_keys:
+  - container no
+  - container number
+  - seal no
+- target: tr_partial_shipment
+  from_knlee: tr_partial_shipment
+  add_keys:
+  - split shipment
+- target: lbl_carrier
+  from_knlee: tr_carrier
+  add_keys:
+  - shipping line
+  - shipping via
+- target: note_dispatch_tracking
+  from_knlee: tr_tracking
+  add_keys:
+  - tracking no
+- target: unit_ctn
+  from_knlee: pk_packages
+  add_keys:
+  - no. of packages
+  - number of packages
+  - pallets
+- target: tr_net_weight
+  from_knlee: pk_net_weight
+  add_keys:
+  - N/W
+- target: tr_gross_weight
+  from_knlee: pk_gross_weight
+  add_keys:
+  - G/W
+- target: unit_cbm
+  from_knlee: pk_volume
+  add_keys:
+  - cubic meters
+  - measurement (CBM)
+- target: tr_hs_code
+  from_knlee: cu_hs_code
+  add_keys:
+  - HTS
+  - commodity code
+  - HSK
+  case_sensitive: true
+- target: td_co
+  from_knlee: cu_certificate_of_origin
+  add_keys:
+  - origin certificate
+- target:
+  - tax_tax_id
+  - tax_vat_no
+  from_knlee: cu_tax_id
+  add_keys:
+  - VAT Reg
+  - EORI
+  - EORI No
+  - business registration no
+- target:
+  - tr_customs_broker
+  - tr_customs_clearance
+  from_knlee: cu_customs_clearance
+  add_keys:
+  - import clearance
+  - export clearance
+- target: tax_duty
+  from_knlee: cu_duty
+  add_keys:
+  - duties and taxes
+- target: td_proforma_invoice
+  from_knlee: doc_proforma
+  add_keys:
+  - PI No
+  - proforma
+- target:
+  - lbl_po_number
+  - lbl_purchase_order
+  from_knlee: doc_purchase_order
+  add_keys:
+  - P.O.
+  - our PO number
+- target: lbl_quotation
+  from_knlee: doc_quotation
+  add_keys:
+  - quotation no
+  - quote no
+  - quote reference
+- target: td_sales_contract
+  from_knlee: doc_contract_no
+  add_keys:
+  - contract no
+  - contract number
+- target: note_delivery_note
+  from_knlee: doc_delivery_note
+  add_keys:
+  - delivery order
+  - goods received note
+- target:
+  - note_confirm_order
+  - td_order_confirmation
+  from_knlee: po_confirm_order
+  add_keys:
+  - please confirm this order
+  - acknowledge receipt
+  - PO acknowledgement
+- target: note_quote_po
+  from_knlee: po_quote_po_number
+  add_keys:
+  - quote the PO number
+  - reference our PO number
+  - PO number on all invoices
+- target: lbl_delivery_date
+  from_knlee: po_delivery_date
+  add_keys:
+  - required delivery date
+  - requested delivery date
+  - deliver by
+  - delivery schedule
+- target: tr_more_or_less
+  from_knlee: po_tolerance
+  add_keys:
+  - quantity tolerance
+  - +/-{N}%
+- target: td_inspection
+  from_knlee: po_inspection
+  add_keys:
+  - pre-shipment inspection
+  - PSI
+  - third-party inspection
+  - SGS
+- target: note_warranty
+  from_knlee: po_warranty
+  add_keys:
+  - guarantee period
+  - warranty period
+- target: td_shipping_documents
+  from_knlee: po_required_documents
+  add_keys:
+  - required documents
+  - documents required
+  - test report
+  - MSDS
+  - certificate of analysis
+- target: lbl_requested_by
+  from_knlee: po_requested_by
+  add_keys:
+  - requisitioner
+  - ordered by
+- target: lbl_discount
+  from_knlee: amt_discount
+  add_keys:
+  - less discount
+- target:
+  - lbl_freight
+  - lbl_shipping_handling
+  from_knlee: amt_freight
+  add_keys:
+  - carriage
+- target: tr_insurance_premium
+  from_knlee: amt_insurance
+  add_keys:
+  - cargo insurance
+- target:
+  - lbl_balance_due
+  - lbl_total
+  from_knlee: amt_total
+  add_keys:
+  - total amount
+- target: lbl_unit_price
+  from_knlee: amt_unit_price
+  add_keys:
+  - price per unit
+- target: note_returns
+  from_knlee: misc_returns
+  add_keys:
+  - may be returned within {N} days
+  - returned within {N} days
+  - returns
+- target: note_storage
+  from_knlee: misc_storage
+  add_keys:
+  - keep chilled
+  - keep dry
+  - store in a cool
+explain_additions:
+- target: inco_fob
+  current: 판매자가 수출항에서 배에 물건을 실으면 끝입니다. 그 뒤 운임·보험·위험은 구매자 몫입니다.
+  suggest_append: 바닷길(해상) 운송에만 쓰는 조건입니다. 항공·특송에 쓰였다면 확인이 필요합니다.
+- target: inco_cfr
+  current: 판매자가 도착항까지 운임을 내지만, 위험은 배에 실은 순간 구매자에게 넘어갑니다.
+  suggest_append: 바닷길(해상) 운송에만 쓰는 조건입니다. 항공·특송에 쓰였다면 확인이 필요합니다.

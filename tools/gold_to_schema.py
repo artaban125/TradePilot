@@ -73,7 +73,9 @@ def convert(g: dict) -> dict:
             "parties": {"issuer": party(P.get("issuer")), "bill_to": party(P.get("bill_to")), "ship_to": party(P.get("ship_to"))},
             "due_date": dates.get("due_date"),
             "payment_instructions": extra.get("payment_instructions"),
-            "bank": {"bank_name": bank.get("bank_name"), "account_name": None, "account_number": bank.get("account_number"),
+            # gold의 계좌번호 키는 "account" (이전에는 "account_number"를 읽어 항상 null이 되던 버그)
+            "bank": {"bank_name": bank.get("bank_name"), "account_name": None,
+                     "account_number": bank.get("account") or bank.get("account_number"),
                      "iban": bank.get("iban"), "swift": bank.get("bic") or bank.get("swift")} if bank else None,
         })
     elif dt == "purchase_order":
@@ -88,6 +90,10 @@ def convert(g: dict) -> dict:
     else:
         raise ValueError(f"지원하지 않는 문서 종류: {dt}")
     other = {k: (str(v) if v is not None else None) for k, v in refs.items() if k not in used_refs}
+    # 스키마 v0.1에 칸이 없는 라우팅 번호는 버리지 않고 other_fields에 보관 (W-02에서 bank.routing 칸 추가 여부 결정)
+    routing = ((P.get("issuer") or {}).get("bank") or {}).get("routing")
+    if routing:
+        other["bank_routing"] = str(routing)
     out["other_fields"] = other
     out["other_text"] = []
     return out
