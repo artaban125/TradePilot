@@ -9,70 +9,76 @@
 # - refs: ko를 정할 때 대조한 기존 용어집 (motie=무역위원회 단어사전, ksure=무역보험용어집,
 #         kotra=KOTRA 국제비즈니스 용어정리, motie2013=통상관련 용어집, en16931=EU 전자송장 코드표,
 #         corpus=서버 문서 데이터 tradepilot_ft_v2)
+# - fields: 이 용어를 찾을 추출 JSON 칸 (스키마 v0.1 경로). 없으면 카테고리 기본값을 쓴다
+#           (build_glossary.py의 CATEGORY_FIELDS). 예: 수표(check)는 결제 칸에서만 찾아 비고의 동사 check와 구분
+# - schema_field: 칸 이름(field_label) 항목이 가리키는 스키마 칸. 화면 표 제목은 schema_field_labels.yaml이 정함
+# - schema_value: 스키마 enum 값과 연결 (예: trade.incoterms.rule = FOB, invoice_kind = proforma)
 # - status: corpus = 서버 문서에 실제로 나옴 / trade = 무역 서류용(합성 문서·실사용 대비) /
 #           deprecated = 폐지·구버전 용어(인식만 하고 경고)
 # - 작성: 한병준(초안, 2026.11.30). explain은 팀 검수 전 초안이다.
 
-version: 0.1
+version: 0.2
 updated: 2026-11-30
+schema_version: "0.1"   # schemas/*.schema.json 기준
 
 terms:
 
 # ─────────────────────────────────────────────
-# 1. 칸 이름 (field_label) — 고정 번역표
+# 1. 칸 이름 (field_label) — 문서에 인쇄된 라벨 표기. schema_field로 스키마 칸과 연결
+#    (화면 표 제목은 schema_field_labels.yaml, 이 항목은 other_fields 키·other_text 속 라벨 해석용)
 # ─────────────────────────────────────────────
-- {id: lbl_invoice, category: field_label, status: corpus, keys: ["Invoice"], ko: "송장(인보이스)", explain: "판매자가 구매자에게 대금을 청구하는 문서입니다.", refs: [corpus]}
-- {id: lbl_purchase_order, category: field_label, status: corpus, keys: ["Purchase Order", "PO"], ko: "발주서", explain: "구매자가 판매자에게 물건을 주문하면서 보내는 문서입니다.", refs: [corpus]}
-- {id: lbl_number, category: field_label, status: corpus, keys: ["Number", "No.", "Invoice No.", "Invoice Number"], ko: "문서 번호", explain: "이 문서를 구분하는 고유 번호입니다.", refs: [corpus]}
-- {id: lbl_date, category: field_label, status: corpus, keys: ["Date", "Invoice Date", "Issue Date"], ko: "발행일", explain: "문서를 만든 날짜입니다.", refs: [corpus]}
-- {id: lbl_order_date, category: field_label, status: corpus, keys: ["Order Date"], ko: "주문일", explain: "구매자가 주문한 날짜입니다.", refs: [corpus]}
-- {id: lbl_order_no, category: field_label, status: corpus, keys: ["Order No.", "Order Number", "Order ID"], ko: "주문 번호", explain: "판매자 쪽에서 관리하는 주문 번호입니다.", refs: [corpus]}
-- {id: lbl_customer_id, category: field_label, status: corpus, keys: ["Customer ID", "Customer No.", "Customer Number"], ko: "고객 번호", explain: "판매자가 구매자에게 붙인 고객 관리 번호입니다.", refs: [corpus]}
-- {id: lbl_po_number, category: field_label, status: corpus, keys: ["PO Number", "PO No.", "Customer PO", "P.O. Number"], ko: "발주 번호", explain: "구매자가 발주서에 붙인 번호입니다. 송장과 발주서를 맞춰 볼 때 씁니다.", refs: [corpus]}
-- {id: lbl_due_date, category: field_label, status: corpus, keys: ["Due Date", "Payment Due", "Payment Due Date"], ko: "지급 기한", explain: "이 날짜까지 돈을 보내야 합니다.", refs: [corpus, ksure]}
-- {id: lbl_delivery_date, category: field_label, status: corpus, keys: ["Delivery Date", "Required Date"], ko: "납기일", explain: "물건이 도착해야 하는 날짜입니다.", refs: [corpus]}
-- {id: lbl_ship_date, category: field_label, status: trade, keys: ["Ship Date", "Shipping Date", "Date of Shipment"], ko: "출고일", explain: "물건을 보낸(보낼) 날짜입니다.", refs: []}
-- {id: lbl_bill_to, category: field_label, status: corpus, keys: ["Bill To", "Billed To", "Sold To", "Invoice To"], ko: "청구처", explain: "돈을 내야 하는 회사(구매자)입니다.", refs: [corpus]}
-- {id: lbl_ship_to, category: field_label, status: corpus, keys: ["Ship To", "Shipped To", "Delivery Address"], ko: "배송지", explain: "물건을 받을 곳입니다. 청구처와 다를 수 있습니다.", refs: [corpus]}
-- {id: lbl_deliver_to, category: field_label, status: corpus, keys: ["Deliver To"], ko: "납품 장소", explain: "발주서에서 물건을 가져다 놓아야 하는 곳입니다.", refs: [corpus]}
-- {id: lbl_vendor, category: field_label, status: corpus, keys: ["Vendor", "Supplier", "Seller"], ko: "공급업체", explain: "물건을 파는 회사입니다. 발주서에서는 주문을 받는 쪽입니다.", refs: [corpus]}
-- {id: lbl_buyer, category: field_label, status: trade, keys: ["Buyer", "Purchaser"], ko: "구매자", explain: "물건을 사는 회사입니다.", refs: [ksure]}
-- {id: lbl_requested_by, category: field_label, status: corpus, keys: ["Requested By"], ko: "요청자", explain: "이 주문을 요청한 담당자입니다.", refs: [corpus]}
-- {id: lbl_approved_by, category: field_label, status: corpus, keys: ["Approved By"], ko: "승인자", explain: "이 주문을 승인한 담당자입니다.", refs: [corpus]}
-- {id: lbl_authorized_signature, category: field_label, status: corpus, keys: ["Authorized Signature", "Signature"], ko: "서명(승인권자)", explain: "문서 내용을 확인했다는 책임자의 서명란입니다.", refs: [corpus]}
-- {id: lbl_account_no, category: field_label, status: corpus, keys: ["Account No.", "Account Number", "Account"], ko: "계정 번호", explain: "발주서에서는 공급업체가 우리 회사에 붙인 거래처 번호, 은행 정보 칸에서는 계좌번호입니다. 어느 칸에 있는지로 구분합니다.", refs: [corpus], note: "JSON 필드로 뜻 구분 (refs.account_number=거래처 번호, bank.account=계좌번호)"}
-- {id: lbl_carrier, category: field_label, status: corpus, keys: ["Carrier", "Requested Carrier", "Ship Via", "Shipping Method"], ko: "운송사", explain: "물건을 실어 나르는 회사입니다.", refs: [corpus, motie2013]}
-- {id: lbl_salesperson, category: field_label, status: corpus, keys: ["Salesperson", "Sales Rep", "Sales Representative"], ko: "영업 담당자", explain: "판매자 쪽 담당 직원입니다.", refs: [corpus]}
-- {id: lbl_attn, category: field_label, status: corpus, keys: ["Attn", "Attention", "Contact"], ko: "담당자", explain: "문서를 받아 볼 담당자 이름입니다.", refs: [corpus]}
-- {id: lbl_item, category: field_label, status: corpus, keys: ["Item", "Item No.", "SKU", "Item Code", "Product Code"], ko: "품목 코드", explain: "판매자가 물건마다 붙인 상품 번호입니다.", refs: [corpus]}
-- {id: lbl_description, category: field_label, status: corpus, keys: ["Description", "Item Description"], ko: "품명", explain: "물건 이름과 설명입니다.", refs: [corpus]}
-- {id: lbl_qty, category: field_label, status: corpus, keys: ["Qty", "Quantity", "Qty."], ko: "수량", explain: "주문한 물건 개수입니다.", refs: [corpus]}
-- {id: lbl_unit, category: field_label, status: corpus, keys: ["Unit", "UOM", "Unit of Measure"], ko: "단위", explain: "수량을 세는 단위입니다 (예: EA = 개).", refs: [corpus, en16931]}
-- {id: lbl_unit_price, category: field_label, status: corpus, keys: ["Unit Price", "Price", "Rate"], ko: "단가", explain: "물건 1개 값입니다.", refs: [corpus]}
-- {id: lbl_discount, category: field_label, status: corpus, keys: ["Disc.", "Discount", "Disc %"], ko: "할인", explain: "원래 값에서 깎아 주는 비율이나 금액입니다.", refs: [corpus, ksure]}
-- {id: lbl_amount, category: field_label, status: corpus, keys: ["Amount", "Line Total", "Total Price", "Ext. Price"], ko: "금액", explain: "그 줄 물건의 값 (단가 × 수량 − 할인)입니다.", refs: [corpus]}
-- {id: lbl_subtotal, category: field_label, status: corpus, keys: ["Subtotal", "Sub-total", "Sub Total"], ko: "소계", explain: "운송비·세금을 더하기 전 물건값 합계입니다.", refs: [corpus]}
-- {id: lbl_gross, category: field_label, status: corpus, keys: ["Gross", "Gross Amount"], ko: "할인 전 금액", explain: "할인을 빼기 전 물건값 합계입니다.", refs: [corpus]}
-- {id: lbl_freight, category: field_label, status: corpus, keys: ["Freight", "Freight Charge", "Shipping", "Shipping Cost", "Delivery Charge"], ko: "운송비", explain: "물건을 보내는 데 드는 비용입니다.", refs: [corpus, ksure, motie]}
-- {id: lbl_shipping_handling, category: field_label, status: trade, keys: ["Shipping & Handling", "Shipping and Handling", "S&H"], ko: "배송·취급비", explain: "운송비와 포장·처리 비용을 합친 금액입니다.", refs: []}
-- {id: lbl_tax, category: field_label, status: corpus, keys: ["Tax", "Tax Total", "Taxes"], ko: "세금", explain: "물건값에 붙는 세금입니다.", refs: [corpus]}
-- {id: lbl_tax_rate, category: field_label, status: corpus, keys: ["Tax Rate", "Tax %"], ko: "세율", explain: "물건값에 곱하는 세금 비율입니다.", refs: [corpus]}
-- {id: lbl_total, category: field_label, status: corpus, keys: ["Total", "Grand Total", "Total Due", "Invoice Total"], ko: "합계", explain: "최종적으로 내야 하는 총액입니다.", refs: [corpus]}
-- {id: lbl_balance_due, category: field_label, status: trade, keys: ["Balance Due", "Amount Due", "Balance"], ko: "미지급 잔액", explain: "아직 내지 않은 남은 금액입니다.", refs: []}
-- {id: lbl_amount_paid, category: field_label, status: trade, keys: ["Amount Paid", "Payments Received", "Deposit Paid"], ko: "기지급액", explain: "이미 낸 금액입니다.", refs: []}
-- {id: lbl_payment_terms, category: field_label, status: corpus, keys: ["Payment Terms", "Terms", "Terms of Payment"], ko: "결제 조건", explain: "언제, 어떻게 돈을 낼지 정한 조건입니다.", refs: [corpus, kotra]}
-- {id: lbl_notes, category: field_label, status: corpus, keys: ["Notes", "Remarks", "Comments", "Note"], ko: "비고", explain: "판매자가 덧붙인 안내 문구입니다.", refs: [corpus]}
-- {id: lbl_bank_details, category: field_label, status: corpus, keys: ["Bank Details", "Banking Details", "Remit To", "Payment Details"], ko: "입금 계좌 정보", explain: "돈을 보낼 은행과 계좌 정보입니다.", refs: [corpus]}
-- {id: lbl_bank, category: field_label, status: corpus, keys: ["Bank", "Bank Name"], ko: "은행", explain: "돈을 받을 은행 이름입니다.", refs: [corpus]}
-- {id: lbl_paid_stamp, category: field_label, status: corpus, keys: ["PAID", "Paid in Full"], ko: "결제 완료", explain: "이미 돈을 다 낸 문서라는 표시입니다.", refs: [corpus]}
-- {id: lbl_page, category: field_label, status: corpus, keys: ["Page"], ko: "쪽", explain: "문서의 쪽 번호입니다.", refs: [corpus]}
-- {id: lbl_phone, category: field_label, status: corpus, keys: ["Phone", "Tel", "Telephone"], ko: "전화", explain: "연락처 전화번호입니다.", refs: [corpus]}
-- {id: lbl_fax, category: field_label, status: corpus, keys: ["Fax"], ko: "팩스", explain: "팩스 번호입니다.", refs: [corpus]}
-- {id: lbl_email, category: field_label, status: corpus, keys: ["Email", "E-mail"], ko: "이메일", explain: "연락처 이메일 주소입니다.", refs: [corpus]}
-- {id: lbl_website, category: field_label, status: corpus, keys: ["Website", "Web"], ko: "웹사이트", explain: "회사 홈페이지 주소입니다.", refs: [corpus]}
-- {id: lbl_reference, category: field_label, status: trade, keys: ["Reference", "Ref.", "Our Ref", "Your Ref"], ko: "참조 번호", explain: "서로의 문서를 찾기 위해 적는 번호입니다.", refs: []}
-- {id: lbl_quotation, category: field_label, status: trade, keys: ["Quotation", "Quote", "Estimate"], ko: "견적서", explain: "물건값과 조건을 미리 알려 주는 문서입니다.", refs: [motie2013, kotra, ksure]}
-- {id: lbl_valid_until, category: field_label, status: trade, keys: ["Valid Until", "Validity", "Expiry Date"], ko: "유효 기한", explain: "이 견적·조건이 유효한 마지막 날짜입니다.", refs: []}
+- {id: lbl_invoice, category: field_label, status: corpus, keys: ["Invoice"], ko: "송장(인보이스)", explain: "판매자가 구매자에게 대금을 청구하는 문서입니다.", schema_field: "doc_type=invoice", refs: [corpus]}
+- {id: lbl_purchase_order, category: field_label, status: corpus, keys: ["Purchase Order", "PO"], ko: "발주서", explain: "구매자가 판매자에게 물건을 주문하면서 보내는 문서입니다.", schema_field: "doc_type=purchase_order", refs: [corpus]}
+- {id: lbl_number, category: field_label, status: corpus, keys: ["Number", "No.", "Invoice No.", "Invoice Number"], ko: "문서 번호", explain: "이 문서를 구분하는 고유 번호입니다.", schema_field: "number", refs: [corpus]}
+- {id: lbl_date, category: field_label, status: corpus, keys: ["Date", "Invoice Date", "Issue Date"], ko: "발행일", explain: "문서를 만든 날짜입니다.", schema_field: "issue_date", refs: [corpus]}
+- {id: lbl_order_date, category: field_label, status: corpus, keys: ["Order Date"], ko: "주문일", explain: "구매자가 주문한 날짜입니다.", schema_field: "other_fields.order_date", refs: [corpus]}
+- {id: lbl_order_no, category: field_label, status: corpus, keys: ["Order No.", "Order Number", "Order ID"], ko: "주문 번호", explain: "판매자 쪽에서 관리하는 주문 번호입니다.", schema_field: "other_fields.order_id", refs: [corpus]}
+- {id: lbl_customer_id, category: field_label, status: corpus, keys: ["Customer ID", "Customer No.", "Customer Number"], ko: "고객 번호", explain: "판매자가 구매자에게 붙인 고객 관리 번호입니다.", schema_field: "other_fields.customer_id", refs: [corpus]}
+- {id: lbl_po_number, category: field_label, status: corpus, keys: ["PO Number", "PO No.", "Customer PO", "P.O. Number"], ko: "발주 번호", explain: "구매자가 발주서에 붙인 번호입니다. 송장과 발주서를 맞춰 볼 때 씁니다.", schema_field: "other_fields.po_number", refs: [corpus]}
+- {id: lbl_due_date, category: field_label, status: corpus, keys: ["Due Date", "Payment Due", "Payment Due Date"], ko: "지급 기한", explain: "이 날짜까지 돈을 보내야 합니다.", schema_field: "due_date", refs: [corpus, ksure]}
+- {id: lbl_delivery_date, category: field_label, status: corpus, keys: ["Delivery Date", "Required Date"], ko: "납기일", explain: "물건이 도착해야 하는 날짜입니다.", schema_field: "delivery_date", refs: [corpus]}
+- {id: lbl_ship_date, category: field_label, status: trade, keys: ["Ship Date", "Shipping Date", "Date of Shipment"], ko: "출고일", explain: "물건을 보낸(보낼) 날짜입니다.", schema_field: "other_fields.ship_date", refs: []}
+- {id: lbl_bill_to, category: field_label, status: corpus, keys: ["Bill To", "Billed To", "Sold To", "Invoice To"], ko: "청구처", explain: "돈을 내야 하는 회사(구매자)입니다.", schema_field: "parties.bill_to", refs: [corpus]}
+- {id: lbl_ship_to, category: field_label, status: corpus, keys: ["Ship To", "Shipped To", "Delivery Address"], ko: "배송지", explain: "물건을 받을 곳입니다. 청구처와 다를 수 있습니다.", schema_field: "parties.ship_to", refs: [corpus]}
+- {id: lbl_deliver_to, category: field_label, status: corpus, keys: ["Deliver To"], ko: "납품 장소", explain: "발주서에서 물건을 가져다 놓아야 하는 곳입니다.", schema_field: "parties.deliver_to", refs: [corpus]}
+- {id: lbl_vendor, category: field_label, status: corpus, keys: ["Vendor", "Supplier", "Seller"], ko: "공급업체", explain: "물건을 파는 회사입니다. 발주서에서는 주문을 받는 쪽입니다.", schema_field: "parties.vendor", refs: [corpus]}
+- {id: lbl_buyer, category: field_label, status: trade, keys: ["Buyer", "Purchaser"], ko: "구매자", explain: "물건을 사는 회사입니다.", schema_field: "parties.issuer", refs: [ksure]}
+- {id: lbl_requested_by, category: field_label, status: corpus, keys: ["Requested By"], ko: "요청자", explain: "이 주문을 요청한 담당자입니다.", schema_field: "requested_by", refs: [corpus]}
+- {id: lbl_approved_by, category: field_label, status: corpus, keys: ["Approved By"], ko: "승인자", explain: "이 주문을 승인한 담당자입니다.", schema_field: "other_fields.approved_by", refs: [corpus]}
+- {id: lbl_authorized_signature, category: field_label, status: corpus, keys: ["Authorized Signature", "Signature"], ko: "서명(승인권자)", explain: "문서 내용을 확인했다는 책임자의 서명란입니다.", schema_field: "other_text", refs: [corpus]}
+- {id: lbl_account_no, category: field_label, status: corpus, keys: ["Account No.", "Account Number", "Account"], ko: "계정 번호", explain: "발주서에서는 공급업체가 우리 회사에 붙인 거래처 번호, 은행 정보 칸에서는 계좌번호입니다. 어느 칸에 있는지로 구분합니다.", schema_field: "other_fields.account_number", refs: [corpus], note: "스키마 v0.1에서 발주서 값은 other_fields.account_number(거래처 번호), 송장 은행 계좌는 bank.account_number로 들어오므로 칸으로 뜻 구분"}
+- {id: lbl_carrier, category: field_label, status: corpus, keys: ["Carrier", "Requested Carrier", "Ship Via", "Shipping Method"], ko: "운송사", explain: "물건을 실어 나르는 회사입니다.", schema_field: "carrier", refs: [corpus, motie2013]}
+- {id: lbl_salesperson, category: field_label, status: corpus, keys: ["Salesperson", "Sales Rep", "Sales Representative"], ko: "영업 담당자", explain: "판매자 쪽 담당 직원입니다.", schema_field: "other_fields.salesperson", refs: [corpus]}
+- {id: lbl_attn, category: field_label, status: corpus, keys: ["Attn", "Attention", "Contact"], ko: "담당자", explain: "문서를 받아 볼 담당자 이름입니다.", schema_field: "other_fields", refs: [corpus]}
+- {id: lbl_item, category: field_label, status: corpus, keys: ["Item", "Item No.", "SKU", "Item Code", "Product Code"], ko: "품목 코드", explain: "판매자가 물건마다 붙인 상품 번호입니다.", schema_field: "items[].sku", refs: [corpus]}
+- {id: lbl_description, category: field_label, status: corpus, keys: ["Description", "Item Description"], ko: "품명", explain: "물건 이름과 설명입니다.", schema_field: "items[].description", refs: [corpus]}
+- {id: lbl_qty, category: field_label, status: corpus, keys: ["Qty", "Quantity", "Qty."], ko: "수량", explain: "주문한 물건 개수입니다.", schema_field: "items[].quantity", refs: [corpus]}
+- {id: lbl_unit, category: field_label, status: corpus, keys: ["Unit", "UOM", "Unit of Measure"], ko: "단위", explain: "수량을 세는 단위입니다 (예: EA = 개).", schema_field: "items[].unit", refs: [corpus, en16931]}
+- {id: lbl_unit_price, category: field_label, status: corpus, keys: ["Unit Price", "Price", "Rate"], ko: "단가", explain: "물건 1개 값입니다.", schema_field: "items[].unit_price", refs: [corpus]}
+- {id: lbl_discount, category: field_label, status: corpus, keys: ["Disc.", "Discount", "Disc %"], ko: "할인", explain: "원래 값에서 깎아 주는 비율이나 금액입니다.", schema_field: "items[].discount_rate", refs: [corpus, ksure]}
+- {id: lbl_amount, category: field_label, status: corpus, keys: ["Amount", "Line Total", "Total Price", "Ext. Price"], ko: "금액", explain: "그 줄 물건의 값 (단가 × 수량 − 할인)입니다.", schema_field: "items[].line_total", refs: [corpus]}
+- {id: lbl_subtotal, category: field_label, status: corpus, keys: ["Subtotal", "Sub-total", "Sub Total"], ko: "소계", explain: "운송비·세금을 더하기 전 물건값 합계입니다.", schema_field: "totals.subtotal", refs: [corpus]}
+- {id: lbl_gross, category: field_label, status: corpus, keys: ["Gross", "Gross Amount"], ko: "할인 전 금액", explain: "할인을 빼기 전 물건값 합계입니다.", schema_field: "totals.gross", refs: [corpus]}
+- {id: lbl_freight, category: field_label, status: corpus, keys: ["Freight", "Freight Charge", "Shipping", "Shipping Cost", "Delivery Charge"], ko: "운송비", explain: "물건을 보내는 데 드는 비용입니다.", schema_field: "totals.freight", refs: [corpus, ksure, motie]}
+- {id: lbl_shipping_handling, category: field_label, status: trade, keys: ["Shipping & Handling", "Shipping and Handling", "S&H"], ko: "배송·취급비", explain: "운송비와 포장·처리 비용을 합친 금액입니다.", schema_field: "totals.freight", refs: []}
+- {id: lbl_tax, category: field_label, status: corpus, keys: ["Tax", "Tax Total", "Taxes"], ko: "세금", explain: "물건값에 붙는 세금입니다.", schema_field: "totals.tax_total", refs: [corpus]}
+- {id: lbl_tax_rate, category: field_label, status: corpus, keys: ["Tax Rate", "Tax %"], ko: "세율", explain: "물건값에 곱하는 세금 비율입니다.", schema_field: "items[].tax_rate", refs: [corpus]}
+- {id: lbl_total, category: field_label, status: corpus, keys: ["Total", "Grand Total", "Total Due", "Invoice Total"], ko: "합계", explain: "최종적으로 내야 하는 총액입니다.", schema_field: "totals.total", refs: [corpus]}
+- {id: lbl_balance_due, category: field_label, status: trade, keys: ["Balance Due", "Amount Due", "Balance"], ko: "미지급 잔액", explain: "아직 내지 않은 남은 금액입니다.", schema_field: "other_fields.balance_due", refs: []}
+- {id: lbl_amount_paid, category: field_label, status: trade, keys: ["Amount Paid", "Payments Received", "Deposit Paid"], ko: "기지급액", explain: "이미 낸 금액입니다.", schema_field: "other_fields.amount_paid", refs: []}
+- {id: lbl_payment_terms, category: field_label, status: corpus, keys: ["Payment Terms", "Terms", "Terms of Payment"], ko: "결제 조건", explain: "언제, 어떻게 돈을 낼지 정한 조건입니다.", schema_field: "payment_terms", refs: [corpus, kotra]}
+- {id: lbl_notes, category: field_label, status: corpus, keys: ["Notes", "Remarks", "Comments", "Note"], ko: "비고", explain: "판매자가 덧붙인 안내 문구입니다.", schema_field: "notes", refs: [corpus]}
+- {id: lbl_bank_details, category: field_label, status: corpus, keys: ["Bank Details", "Banking Details", "Remit To", "Payment Details"], ko: "입금 계좌 정보", explain: "돈을 보낼 은행과 계좌 정보입니다.", schema_field: "bank", refs: [corpus]}
+- {id: lbl_bank, category: field_label, status: corpus, keys: ["Bank", "Bank Name"], ko: "은행", explain: "돈을 받을 은행 이름입니다.", schema_field: "bank.bank_name", refs: [corpus]}
+- {id: lbl_paid_stamp, category: field_label, status: corpus, keys: ["PAID", "Paid in Full"], ko: "결제 완료", explain: "이미 돈을 다 낸 문서라는 표시입니다.", schema_field: "other_text", refs: [corpus]}
+- {id: lbl_page, category: field_label, status: corpus, keys: ["Page"], ko: "쪽", explain: "문서의 쪽 번호입니다.", schema_field: "other_text", refs: [corpus]}
+- {id: lbl_phone, category: field_label, status: corpus, keys: ["Phone", "Tel", "Telephone"], ko: "전화", explain: "연락처 전화번호입니다.", schema_field: "other_fields", refs: [corpus]}
+- {id: lbl_fax, category: field_label, status: corpus, keys: ["Fax"], ko: "팩스", explain: "팩스 번호입니다.", schema_field: "other_fields", refs: [corpus]}
+- {id: lbl_email, category: field_label, status: corpus, keys: ["Email", "E-mail"], ko: "이메일", explain: "연락처 이메일 주소입니다.", schema_field: "other_fields", refs: [corpus]}
+- {id: lbl_website, category: field_label, status: corpus, keys: ["Website", "Web"], ko: "웹사이트", explain: "회사 홈페이지 주소입니다.", schema_field: "other_fields", refs: [corpus]}
+- {id: lbl_reference, category: field_label, status: trade, keys: ["Reference", "Ref.", "Our Ref", "Your Ref"], ko: "참조 번호", explain: "서로의 문서를 찾기 위해 적는 번호입니다.", schema_field: "other_fields", refs: []}
+- {id: lbl_quotation, category: field_label, status: trade, keys: ["Quotation", "Quote", "Estimate"], ko: "견적서", explain: "물건값과 조건을 미리 알려 주는 문서입니다.", schema_field: "doc_type", refs: [motie2013, kotra, ksure]}
+- {id: lbl_valid_until, category: field_label, status: trade, keys: ["Valid Until", "Validity", "Expiry Date"], ko: "유효 기한", explain: "이 견적·조건이 유효한 마지막 날짜입니다.", schema_field: "other_fields.valid_until", refs: []}
 
 # ─────────────────────────────────────────────
 # 2. 결제 조건 (payment_term)
@@ -108,36 +114,36 @@ terms:
 - {id: pay_credit_transfer, category: payment_method, status: corpus, keys: ["credit transfer"], ko: "계좌이체(송금)", explain: "보내는 쪽이 은행에 지시해서 상대 계좌로 돈을 보내는 방법입니다.", refs: [corpus, en16931], code: {UNCL4461: "30"}}
 - {id: pay_sepa_ct, category: payment_method, status: trade, keys: ["SEPA credit transfer", "SEPA transfer"], ko: "SEPA 유로 계좌이체", explain: "유럽 유로화 지역 안에서 쓰는 표준 계좌이체입니다.", refs: [en16931], code: {UNCL4461: "58"}}
 - {id: pay_ach, category: payment_method, status: corpus, keys: ["ACH", "ACH transfer", "Automated Clearing House"], ko: "ACH 이체(미국 자동결제망)", explain: "미국 은행 간 자동결제망으로 돈을 보내는 방법입니다. 해외에서는 보통 전신 송금을 씁니다.", refs: [corpus, en16931], code: {UNCL4461: "2"}}
-- {id: pay_check, category: payment_method, status: corpus, keys: ["check", "cheque", "by check"], ko: "수표", explain: "은행 수표를 보내서 돈을 내는 방법입니다.", refs: [corpus, ksure, en16931], code: {UNCL4461: "20"}, note: "'check tire pressure' 같은 동사 오매칭 주의: 결제 안내 칸에서만 매칭"}
+- {id: pay_check, category: payment_method, status: corpus, keys: ["check", "cheque", "by check"], ko: "수표", explain: "은행 수표를 보내서 돈을 내는 방법입니다.", fields: [payment_instructions, payment_terms, trade.payment_method], refs: [corpus, ksure, en16931], code: {UNCL4461: "20"}, note: "fields로 결제 칸에만 한정 → 비고의 'check tire pressure'에 걸리지 않음"}
 - {id: pay_credit_card, category: payment_method, status: corpus, keys: ["credit card", "card payment", "Visa", "MasterCard"], ko: "신용카드", explain: "신용카드로 돈을 내는 방법입니다.", refs: [corpus, en16931], code: {UNCL4461: "54"}}
 - {id: pay_corporate_card, category: payment_method, status: corpus, keys: ["corporate credit card", "company card"], ko: "법인 신용카드", explain: "회사 명의 신용카드로 돈을 내는 방법입니다.", refs: [corpus]}
 - {id: pay_corporate_account, category: payment_method, status: corpus, keys: ["corporate account payment", "corporate account"], ko: "법인 계좌 결제", explain: "회사 명의 계좌로 돈을 내는 방법입니다.", refs: [corpus]}
 - {id: pay_paypal, category: payment_method, status: corpus, keys: ["PayPal"], ko: "페이팔", explain: "온라인 결제 서비스 페이팔로 돈을 내는 방법입니다.", refs: [corpus]}
 - {id: pay_online_portal, category: payment_method, status: corpus, keys: ["online portal", "online billing system", "secure online portal"], ko: "온라인 결제 시스템", explain: "판매자의 결제 웹사이트에서 돈을 내는 방법입니다.", refs: [corpus]}
 - {id: pay_direct_debit, category: payment_method, status: trade, keys: ["direct debit", "auto debit"], ko: "자동 출금", explain: "판매자가 우리 계좌에서 돈을 직접 빼 가도록 허락하는 방법입니다.", refs: [en16931], code: {UNCL4461: "49"}}
-- {id: pay_cash, category: payment_method, status: trade, keys: ["cash"], ko: "현금", explain: "현금으로 돈을 내는 방법입니다.", refs: [en16931], code: {UNCL4461: "10"}}
+- {id: pay_cash, category: payment_method, status: trade, keys: ["cash"], ko: "현금", explain: "현금으로 돈을 내는 방법입니다.", fields: [payment_instructions, payment_terms, trade.payment_method], refs: [en16931], code: {UNCL4461: "10"}}
 - {id: pay_tt, category: payment_method, status: trade, keys: ["T/T", "Telegraphic Transfer"], ko: "전신환 송금(T/T)", explain: "은행을 통해 해외로 돈을 바로 보내는 방법입니다. 무역에서 가장 흔한 송금 방식입니다.", refs: [motie, ksure]}
 - {id: pay_quote_invoice_no, category: payment_method, status: corpus, keys: ["quoting the invoice number", "quote the invoice number", "reference the invoice number"], ko: "송장 번호 기재", explain: "돈을 보낼 때 송금 메모에 송장 번호를 꼭 적으라는 뜻입니다.", refs: [corpus]}
-- {id: pay_statement, category: payment_method, status: corpus, keys: ["statement"], ko: "거래 명세서", explain: "일정 기간의 거래·청구 내역을 정리한 안내서입니다.", refs: [corpus]}
+- {id: pay_statement, category: payment_method, status: corpus, keys: ["statement"], ko: "거래 명세서", explain: "일정 기간의 거래·청구 내역을 정리한 안내서입니다.", fields: [payment_instructions], refs: [corpus]}
 
 # ─────────────────────────────────────────────
 # 4. 은행 정보 (bank)
 # ─────────────────────────────────────────────
-- {id: bank_iban, category: bank, status: corpus, keys: ["IBAN", "International Bank Account Number"], ko: "국제 은행 계좌번호(IBAN)", explain: "유럽 등에서 쓰는 국제 표준 계좌번호입니다. 해외 송금할 때 그대로 입력합니다.", refs: [corpus]}
-- {id: bank_swift, category: bank, status: corpus, keys: ["SWIFT", "BIC", "BIC/SWIFT", "SWIFT Code", "SWIFT/BIC"], ko: "SWIFT 코드(은행 식별 코드)", explain: "해외 송금할 때 받는 은행을 찾는 국제 은행 코드입니다.", refs: [corpus]}
-- {id: bank_routing, category: bank, status: corpus, keys: ["Routing no.", "Routing Number", "ABA", "ABA Routing", "Routing"], ko: "라우팅 번호(미국 은행 번호)", explain: "미국 은행을 구분하는 9자리 번호입니다.", refs: [corpus]}
+- {id: bank_iban, category: bank, status: corpus, keys: ["IBAN", "International Bank Account Number"], ko: "국제 은행 계좌번호(IBAN)", explain: "유럽 등에서 쓰는 국제 표준 계좌번호입니다. 해외 송금할 때 그대로 입력합니다.", fields: [bank.iban, payment_instructions, other_fields, other_text], refs: [corpus]}
+- {id: bank_swift, category: bank, status: corpus, keys: ["SWIFT", "BIC", "BIC/SWIFT", "SWIFT Code", "SWIFT/BIC"], ko: "SWIFT 코드(은행 식별 코드)", explain: "해외 송금할 때 받는 은행을 찾는 국제 은행 코드입니다.", fields: [bank.swift, payment_instructions, other_fields, other_text], refs: [corpus]}
+- {id: bank_routing, category: bank, status: corpus, keys: ["Routing no.", "Routing Number", "ABA", "ABA Routing", "Routing"], ko: "라우팅 번호(미국 은행 번호)", explain: "미국 은행을 구분하는 9자리 번호입니다.", fields: [other_fields, payment_instructions, other_text], refs: [corpus]}
 - {id: bank_sort_code, category: bank, status: trade, keys: ["Sort Code"], ko: "소트 코드(영국 은행 번호)", explain: "영국 은행 지점을 구분하는 6자리 번호입니다.", refs: []}
-- {id: bank_beneficiary, category: bank, status: trade, keys: ["Beneficiary", "Account Name", "Account Holder", "Payee"], ko: "수취인", explain: "돈을 받는 사람(회사)입니다. 신용장에서는 수출자를 뜻합니다.", refs: [kotra, ksure, motie2013]}
+- {id: bank_beneficiary, category: bank, status: trade, keys: ["Beneficiary", "Account Name", "Account Holder", "Payee"], ko: "수취인", explain: "돈을 받는 사람(회사)입니다. 신용장에서는 수출자를 뜻합니다.", fields: [bank.account_name, payment_instructions, other_fields, other_text], refs: [kotra, ksure, motie2013]}
 - {id: bank_correspondent, category: bank, status: trade, keys: ["Intermediary Bank", "Correspondent Bank"], ko: "중개 은행", explain: "해외 송금이 거쳐 가는 중간 은행입니다.", refs: [ksure]}
-- {id: bank_charges, category: bank, status: trade, keys: ["bank charges", "OUR", "SHA", "BEN"], ko: "송금 수수료 부담", explain: "송금 수수료를 누가 낼지 정한 표시입니다 (OUR=보내는 쪽, BEN=받는 쪽, SHA=나눠서).", refs: [], note: "OUR/SHA/BEN 단독 매칭은 은행 칸에서만"}
+- {id: bank_charges, category: bank, status: trade, keys: ["bank charges", "Details of Charges", "charges for buyer's account", "charges for seller's account"], pattern: '\b(?:charges?)\s*[:=]?\s*(OUR|SHA|BEN)\b', ko: "송금 수수료 부담", explain: "송금 수수료를 누가 낼지 정한 표시입니다 (OUR=보내는 쪽, BEN=받는 쪽, SHA=나눠서).", fields: [bank.*, payment_instructions, other_fields, other_text], refs: [], note: "OUR/SHA/BEN 단독 키는 영어 our 등과 겹쳐서 'Charges: OUR' 형태만 pattern으로 인식"}
 
 # ─────────────────────────────────────────────
 # 5. 세금·식별번호 (tax_id)
 # ─────────────────────────────────────────────
 - {id: tax_vat, category: tax_id, status: corpus, keys: ["VAT", "Value Added Tax"], ko: "부가가치세(VAT)", explain: "물건값에 붙는 세금입니다. 유럽·영국 문서에 많이 나옵니다.", refs: [corpus, ksure, en16931]}
-- {id: tax_vat_no, category: tax_id, status: corpus, keys: ["VAT No.", "VAT Number", "VAT Reg No", "VAT ID", "VAT Registration Number"], ko: "부가가치세 등록번호", explain: "판매자의 세금 신고용 번호입니다. 금액과 관계없습니다.", refs: [corpus, en16931]}
-- {id: tax_ein, category: tax_id, status: corpus, keys: ["EIN", "Employer Identification Number", "Federal Tax ID"], ko: "미국 사업자 식별번호(EIN)", explain: "미국 회사의 세금용 등록번호입니다. 금액과 관계없습니다.", refs: [corpus]}
-- {id: tax_tax_id, category: tax_id, status: trade, keys: ["Tax ID", "TIN", "Tax Number", "Tax Registration No."], ko: "납세자 번호", explain: "세금 신고에 쓰는 회사 등록번호입니다.", refs: [en16931]}
+- {id: tax_vat_no, category: tax_id, status: corpus, keys: ["VAT No.", "VAT Number", "VAT Reg No", "VAT ID", "VAT Registration Number"], ko: "부가가치세 등록번호", explain: "판매자의 세금 신고용 번호입니다. 금액과 관계없습니다.", fields: [other_fields, other_text], refs: [corpus, en16931]}
+- {id: tax_ein, category: tax_id, status: corpus, keys: ["EIN", "Employer Identification Number", "Federal Tax ID"], ko: "미국 사업자 식별번호(EIN)", explain: "미국 회사의 세금용 등록번호입니다. 금액과 관계없습니다.", fields: [other_fields, other_text], refs: [corpus]}
+- {id: tax_tax_id, category: tax_id, status: trade, keys: ["Tax ID", "TIN", "Tax Number", "Tax Registration No."], ko: "납세자 번호", explain: "세금 신고에 쓰는 회사 등록번호입니다.", fields: [other_fields, other_text], refs: [en16931]}
 - {id: tax_sales_tax, category: tax_id, status: trade, keys: ["Sales Tax"], ko: "판매세", explain: "미국에서 물건을 팔 때 붙는 세금입니다.", refs: []}
 - {id: tax_gst, category: tax_id, status: trade, keys: ["GST", "Goods and Services Tax"], ko: "상품·서비스세(GST)", explain: "호주·캐나다·싱가포르 등에서 쓰는 부가가치세입니다.", refs: []}
 - {id: tax_exempt, category: tax_id, status: trade, keys: ["Tax Exempt", "Exempt from tax", "Zero rated", "Zero-rated"], ko: "면세·영세율", explain: "세금이 붙지 않거나 0%가 적용되는 거래입니다. 수출 거래에 흔합니다.", refs: [en16931, ksure]}
@@ -145,7 +151,7 @@ terms:
 - {id: tax_duty, category: tax_id, status: trade, keys: ["Duty", "Duties", "Customs Duty", "Import Duty"], ko: "관세", explain: "물건을 수입할 때 나라에 내는 세금입니다.", refs: [motie, ksure, motie2013]}
 
 # ─────────────────────────────────────────────
-# 6. 단위·통화 (unit) — 전체 표는 glossary_all.jsonl의 code_table 참고
+# 6. 단위 (unit) — 스키마 items[].unit. 전체 단위 코드표는 glossary_all.jsonl의 code_table 참고
 # ─────────────────────────────────────────────
 - {id: unit_ea, category: unit, status: corpus, keys: ["EA", "each"], ko: "개", display: "{X}개", explain: "물건을 한 개씩 세는 단위입니다.", refs: [corpus, en16931], code: {Rec20: "EA"}}
 - {id: unit_pcs, category: unit, status: trade, keys: ["PCS", "PC", "pieces", "piece"], ko: "개", explain: "물건을 한 개씩 세는 단위입니다.", refs: [en16931], code: {Rec20: "H87"}}
@@ -187,20 +193,21 @@ terms:
 - {id: note_certificates, category: note_phrase, status: corpus, keys: ["request certificates", "certificates upon delivery", "food safety regulations"], ko: "인증서 요청", explain: "식품 안전 등 인증서를 받아 둘 수 있다는 안내입니다.", refs: [corpus]}
 
 # ─────────────────────────────────────────────
-# 8. 인코텀즈 2020 (incoterms) — 설명은 직접 작성 (ICC 원문 인용 아님)
+# 8. 인코텀즈 2020 (incoterms) — 스키마 trade.incoterms.rule enum 11개와 1:1. 설명은 직접 작성 (ICC 원문 인용 아님)
+#    deprecated(구 조건)는 enum에 없으므로 VLM 출력에서 rule=null + other_text로 들어옴 → 경고용
 # ─────────────────────────────────────────────
 - {id: inco_incoterms, category: incoterms, status: trade, keys: ["Incoterms", "Incoterms 2020", "Incoterms®", "Trade Terms", "Delivery Terms"], ko: "인코텀즈(무역거래조건)", explain: "물건을 어디서 넘기고 운송비·보험·위험을 누가 책임지는지 정한 국제 규칙입니다.", refs: [ksure]}
-- {id: inco_exw, category: incoterms, status: trade, keys: ["EXW", "Ex Works"], ko: "공장인도(EXW)", display: "공장인도 (EXW {PLACE})", explain: "판매자 공장·창고에서 물건을 넘기면 끝입니다. 운송·통관은 모두 구매자가 맡습니다.", refs: [kotra, ksure]}
-- {id: inco_fca, category: incoterms, status: trade, keys: ["FCA", "Free Carrier"], ko: "운송인인도(FCA)", explain: "판매자가 수출 통관을 마치고 구매자가 정한 운송인에게 넘기면 끝입니다.", refs: [ksure]}
-- {id: inco_fas, category: incoterms, status: trade, keys: ["FAS", "Free Alongside Ship"], ko: "선측인도(FAS)", explain: "판매자가 배 옆(부두)까지 물건을 가져다 두면 끝입니다. 해상 운송 전용입니다.", refs: [ksure]}
-- {id: inco_fob, category: incoterms, status: trade, keys: ["FOB", "Free on Board"], ko: "본선인도(FOB)", display: "본선인도 (FOB {PLACE})", explain: "판매자가 수출항에서 배에 물건을 실으면 끝입니다. 그 뒤 운임·보험·위험은 구매자 몫입니다.", refs: [motie, ksure, kotra]}
-- {id: inco_cfr, category: incoterms, status: trade, keys: ["CFR", "C&F", "CNF", "Cost and Freight"], ko: "운임포함인도(CFR)", explain: "판매자가 도착항까지 운임을 내지만, 위험은 배에 실은 순간 구매자에게 넘어갑니다.", refs: [ksure]}
-- {id: inco_cif, category: incoterms, status: trade, keys: ["CIF", "Cost, Insurance and Freight", "Cost Insurance and Freight"], ko: "운임·보험료포함인도(CIF)", explain: "판매자가 도착항까지 운임과 해상보험료를 냅니다. 위험은 배에 실은 순간 구매자에게 넘어갑니다.", refs: [motie, ksure, kotra]}
-- {id: inco_cpt, category: incoterms, status: trade, keys: ["CPT", "Carriage Paid To"], ko: "운송비지급인도(CPT)", explain: "판매자가 목적지까지 운송비를 내지만, 위험은 첫 운송인에게 넘길 때 구매자에게 넘어갑니다.", refs: [ksure]}
-- {id: inco_cip, category: incoterms, status: trade, keys: ["CIP", "Carriage and Insurance Paid To"], ko: "운송비·보험료지급인도(CIP)", explain: "CPT에 판매자의 보험 가입 의무가 더해진 조건입니다.", refs: [ksure]}
-- {id: inco_dap, category: incoterms, status: trade, keys: ["DAP", "Delivered at Place"], ko: "도착장소인도(DAP)", explain: "판매자가 구매자 나라의 지정 장소까지 가져다주면 끝입니다. 수입 통관·관세는 구매자 몫입니다.", refs: []}
-- {id: inco_dpu, category: incoterms, status: trade, keys: ["DPU", "Delivered at Place Unloaded"], ko: "도착지양하인도(DPU)", explain: "판매자가 지정 장소에서 물건을 내려 주는 것까지 맡습니다. (2020년판에서 DAT를 대체)", refs: []}
-- {id: inco_ddp, category: incoterms, status: trade, keys: ["DDP", "Delivered Duty Paid"], ko: "관세지급인도(DDP)", explain: "판매자가 수입 관세까지 내고 구매자 문 앞까지 책임집니다. 구매자 부담이 가장 적습니다.", refs: [kotra, ksure]}
+- {id: inco_exw, category: incoterms, status: trade, keys: ["EXW", "Ex Works"], ko: "공장인도(EXW)", display: "공장인도 (EXW {PLACE})", explain: "판매자 공장·창고에서 물건을 넘기면 끝입니다. 운송·통관은 모두 구매자가 맡습니다.", schema_value: {"trade.incoterms.rule": EXW}, refs: [kotra, ksure]}
+- {id: inco_fca, category: incoterms, status: trade, keys: ["FCA", "Free Carrier"], ko: "운송인인도(FCA)", explain: "판매자가 수출 통관을 마치고 구매자가 정한 운송인에게 넘기면 끝입니다.", schema_value: {"trade.incoterms.rule": FCA}, refs: [ksure]}
+- {id: inco_fas, category: incoterms, status: trade, keys: ["FAS", "Free Alongside Ship"], ko: "선측인도(FAS)", explain: "판매자가 배 옆(부두)까지 물건을 가져다 두면 끝입니다. 해상 운송 전용입니다.", schema_value: {"trade.incoterms.rule": FAS}, refs: [ksure]}
+- {id: inco_fob, category: incoterms, status: trade, keys: ["FOB", "Free on Board"], ko: "본선인도(FOB)", display: "본선인도 (FOB {PLACE})", explain: "판매자가 수출항에서 배에 물건을 실으면 끝입니다. 그 뒤 운임·보험·위험은 구매자 몫입니다.", schema_value: {"trade.incoterms.rule": FOB}, refs: [motie, ksure, kotra]}
+- {id: inco_cfr, category: incoterms, status: trade, keys: ["CFR", "C&F", "CNF", "Cost and Freight"], ko: "운임포함인도(CFR)", explain: "판매자가 도착항까지 운임을 내지만, 위험은 배에 실은 순간 구매자에게 넘어갑니다.", schema_value: {"trade.incoterms.rule": CFR}, refs: [ksure]}
+- {id: inco_cif, category: incoterms, status: trade, keys: ["CIF", "Cost, Insurance and Freight", "Cost Insurance and Freight"], ko: "운임·보험료포함인도(CIF)", explain: "판매자가 도착항까지 운임과 해상보험료를 냅니다. 위험은 배에 실은 순간 구매자에게 넘어갑니다.", schema_value: {"trade.incoterms.rule": CIF}, refs: [motie, ksure, kotra]}
+- {id: inco_cpt, category: incoterms, status: trade, keys: ["CPT", "Carriage Paid To"], ko: "운송비지급인도(CPT)", explain: "판매자가 목적지까지 운송비를 내지만, 위험은 첫 운송인에게 넘길 때 구매자에게 넘어갑니다.", schema_value: {"trade.incoterms.rule": CPT}, refs: [ksure]}
+- {id: inco_cip, category: incoterms, status: trade, keys: ["CIP", "Carriage and Insurance Paid To"], ko: "운송비·보험료지급인도(CIP)", explain: "CPT에 판매자의 보험 가입 의무가 더해진 조건입니다.", schema_value: {"trade.incoterms.rule": CIP}, refs: [ksure]}
+- {id: inco_dap, category: incoterms, status: trade, keys: ["DAP", "Delivered at Place"], ko: "도착장소인도(DAP)", explain: "판매자가 구매자 나라의 지정 장소까지 가져다주면 끝입니다. 수입 통관·관세는 구매자 몫입니다.", schema_value: {"trade.incoterms.rule": DAP}, refs: []}
+- {id: inco_dpu, category: incoterms, status: trade, keys: ["DPU", "Delivered at Place Unloaded"], ko: "도착지양하인도(DPU)", explain: "판매자가 지정 장소에서 물건을 내려 주는 것까지 맡습니다. (2020년판에서 DAT를 대체)", schema_value: {"trade.incoterms.rule": DPU}, refs: []}
+- {id: inco_ddp, category: incoterms, status: trade, keys: ["DDP", "Delivered Duty Paid"], ko: "관세지급인도(DDP)", explain: "판매자가 수입 관세까지 내고 구매자 문 앞까지 책임집니다. 구매자 부담이 가장 적습니다.", schema_value: {"trade.incoterms.rule": DDP}, refs: [kotra, ksure]}
 - {id: inco_dat_old, category: incoterms, status: deprecated, keys: ["DAT", "Delivered at Terminal"], ko: "터미널인도(DAT, 구 조건)", explain: "2010년판 조건입니다. 2020년판에서는 DPU로 바뀌었으니 거래처에 확인이 필요합니다.", refs: []}
 - {id: inco_ddu_old, category: incoterms, status: deprecated, keys: ["DDU", "Delivered Duty Unpaid"], ko: "관세미지급인도(DDU, 구 조건)", explain: "2000년판 조건으로 지금은 쓰지 않습니다. 보통 DAP로 바꿔 이해합니다.", refs: [kotra, ksure]}
 - {id: inco_des_old, category: incoterms, status: deprecated, keys: ["DES", "Delivered Ex Ship"], ko: "착선인도(DES, 구 조건)", explain: "2000년판 조건으로 지금은 쓰지 않습니다.", refs: [ksure]}
@@ -230,8 +237,8 @@ terms:
 # ─────────────────────────────────────────────
 # 10. 무역 서류 (trade_document)
 # ─────────────────────────────────────────────
-- {id: td_commercial_invoice, category: trade_document, status: trade, keys: ["Commercial Invoice", "C/I"], ko: "상업송장", explain: "수출 물품의 내용·가격을 적은 송장입니다. 통관과 대금 청구에 씁니다.", refs: [motie, ksure]}
-- {id: td_proforma_invoice, category: trade_document, status: trade, keys: ["Proforma Invoice", "Pro Forma Invoice", "Pro-forma Invoice", "PI", "P/I"], ko: "견적송장", explain: "본 계약·선적 전에 미리 보내는 견적용 송장입니다. 대금 청구서가 아닙니다.", refs: [kotra, ksure]}
+- {id: td_commercial_invoice, category: trade_document, status: trade, keys: ["Commercial Invoice", "C/I"], ko: "상업송장", explain: "수출 물품의 내용·가격을 적은 송장입니다. 통관과 대금 청구에 씁니다.", fields: [invoice_kind, doc_type, other_text], schema_value: {invoice_kind: commercial}, refs: [motie, ksure]}
+- {id: td_proforma_invoice, category: trade_document, status: trade, keys: ["Proforma Invoice", "Pro Forma Invoice", "Pro-forma Invoice", "PI", "P/I"], ko: "견적송장", explain: "본 계약·선적 전에 미리 보내는 견적용 송장입니다. 대금 청구서가 아닙니다.", fields: [invoice_kind, doc_type, other_text], schema_value: {invoice_kind: proforma}, refs: [kotra, ksure]}
 - {id: td_packing_list, category: trade_document, status: trade, keys: ["Packing List", "P/L"], ko: "포장명세서", explain: "상자마다 무엇이 몇 개, 몇 kg 들었는지 적은 목록입니다.", refs: [motie, ksure]}
 - {id: td_bl, category: trade_document, status: trade, keys: ["B/L", "Bill of Lading", "BL", "Ocean Bill of Lading"], ko: "선하증권(B/L)", explain: "배에 실은 화물을 증명하고, 화물을 찾을 권리를 나타내는 서류입니다.", refs: [motie, ksure, kotra]}
 - {id: td_clean_bl, category: trade_document, status: trade, keys: ["Clean B/L", "Clean on Board"], ko: "무고장선하증권", explain: "화물에 이상이 없다고 적힌 선하증권입니다.", refs: [ksure]}
@@ -248,14 +255,14 @@ terms:
 # ─────────────────────────────────────────────
 # 11. 운송·통관 (transport)
 # ─────────────────────────────────────────────
-- {id: tr_port_of_loading, category: transport, status: trade, keys: ["Port of Loading", "POL", "Loading Port", "Port of Shipment"], ko: "선적항", explain: "물건을 배에 싣는 항구입니다.", refs: [ksure]}
-- {id: tr_port_of_discharge, category: transport, status: trade, keys: ["Port of Discharge", "POD", "Discharge Port", "Port of Destination"], ko: "양하항(도착항)", explain: "배에서 물건을 내리는 항구입니다.", refs: [ksure]}
+- {id: tr_port_of_loading, category: transport, status: trade, keys: ["Port of Loading", "POL", "Loading Port", "Port of Shipment"], ko: "선적항", explain: "물건을 배에 싣는 항구입니다.", fields: [trade.port_of_loading, other_fields, other_text], refs: [ksure]}
+- {id: tr_port_of_discharge, category: transport, status: trade, keys: ["Port of Discharge", "POD", "Discharge Port", "Port of Destination"], ko: "양하항(도착항)", explain: "배에서 물건을 내리는 항구입니다.", fields: [trade.port_of_discharge, other_fields, other_text], refs: [ksure]}
 - {id: tr_place_of_delivery, category: transport, status: trade, keys: ["Place of Delivery", "Final Destination"], ko: "인도 장소(최종 목적지)", explain: "물건을 최종적으로 넘겨받는 곳입니다.", refs: []}
-- {id: tr_latest_shipment, category: transport, status: trade, keys: ["Latest Shipment Date", "Latest Date of Shipment", "Shipment Date", "Time of Shipment"], ko: "선적기한", explain: "이 날짜까지 물건을 배(비행기)에 실어야 합니다.", refs: [ksure, kotra]}
+- {id: tr_latest_shipment, category: transport, status: trade, keys: ["Latest Shipment Date", "Latest Date of Shipment", "Shipment Date", "Time of Shipment"], ko: "선적기한", explain: "이 날짜까지 물건을 배(비행기)에 실어야 합니다.", fields: [trade.latest_shipment_date, other_fields, other_text], refs: [ksure, kotra]}
 - {id: tr_etd, category: transport, status: trade, keys: ["ETD", "Estimated Time of Departure"], ko: "출항 예정일(ETD)", explain: "배·비행기가 떠날 예정 날짜입니다.", refs: []}
 - {id: tr_eta, category: transport, status: trade, keys: ["ETA", "Estimated Time of Arrival"], ko: "도착 예정일(ETA)", explain: "배·비행기가 도착할 예정 날짜입니다.", refs: []}
-- {id: tr_partial_shipment, category: transport, status: trade, keys: ["Partial Shipment", "Partial Shipments"], ko: "분할선적", explain: "주문 물량을 여러 번에 나눠 보내는 것입니다. 허용 여부를 확인하세요.", refs: [ksure]}
-- {id: tr_transshipment, category: transport, status: trade, keys: ["Transshipment", "Transhipment"], ko: "환적", explain: "중간 항구에서 다른 배로 옮겨 싣는 것입니다.", refs: [ksure]}
+- {id: tr_partial_shipment, category: transport, status: trade, keys: ["Partial Shipment", "Partial Shipments"], ko: "분할선적", explain: "주문 물량을 여러 번에 나눠 보내는 것입니다. 허용 여부를 확인하세요.", fields: [trade.partial_shipment, notes, other_text], refs: [ksure]}
+- {id: tr_transshipment, category: transport, status: trade, keys: ["Transshipment", "Transhipment"], ko: "환적", explain: "중간 항구에서 다른 배로 옮겨 싣는 것입니다.", fields: [trade.transshipment, notes, other_text], refs: [ksure]}
 - {id: tr_shipper, category: transport, status: trade, keys: ["Shipper", "Consignor", "Exporter"], ko: "송하인(수출자)", explain: "물건을 보내는 쪽입니다.", refs: [ksure, kotra]}
 - {id: tr_consignee, category: transport, status: trade, keys: ["Consignee"], ko: "수하인", explain: "도착지에서 물건을 받을 사람(회사)입니다.", refs: [motie, ksure, kotra]}
 - {id: tr_notify_party, category: transport, status: trade, keys: ["Notify Party"], ko: "착하통지처", explain: "물건이 도착하면 연락받을 곳입니다. 보통 수입자나 그 대리인입니다.", refs: [ksure]}
@@ -267,8 +274,8 @@ terms:
 - {id: tr_gross_weight, category: transport, status: trade, keys: ["Gross Weight", "G.W.", "GW"], ko: "총중량", explain: "포장까지 포함한 무게입니다.", refs: []}
 - {id: tr_net_weight, category: transport, status: trade, keys: ["Net Weight", "N.W.", "NW"], ko: "순중량", explain: "포장을 뺀 물건만의 무게입니다.", refs: [kotra]}
 - {id: tr_measurement, category: transport, status: trade, keys: ["Measurement", "Volume", "Dimensions"], ko: "용적(부피)", explain: "화물이 차지하는 부피입니다.", refs: [kotra]}
-- {id: tr_hs_code, category: transport, status: trade, keys: ["HS Code", "HS No.", "HTS Code", "Tariff Code", "Harmonized System", "HS"], ko: "HS 코드(품목분류번호)", explain: "물건 종류마다 붙는 국제 공통 분류 번호입니다. 관세율이 이 번호로 정해집니다.", refs: [motie, ksure]}
-- {id: tr_country_of_origin, category: transport, status: trade, keys: ["Country of Origin", "Origin", "Made in", "COO"], ko: "원산지", explain: "물건을 만든 나라입니다.", refs: [motie, ksure], note: "'Original'과 혼동 주의: 단어 경계 매칭"}
+- {id: tr_hs_code, category: transport, status: trade, keys: ["HS Code", "HS No.", "HTS Code", "Tariff Code", "Harmonized System", "HS"], ko: "HS 코드(품목분류번호)", explain: "물건 종류마다 붙는 국제 공통 분류 번호입니다. 관세율이 이 번호로 정해집니다.", fields: ["items[].hs_code", other_fields, other_text], refs: [motie, ksure]}
+- {id: tr_country_of_origin, category: transport, status: trade, keys: ["Country of Origin", "Origin", "Made in", "COO"], ko: "원산지", explain: "물건을 만든 나라입니다.", fields: ["items[].country_of_origin", notes, other_fields, other_text], refs: [motie, ksure], note: "'Original'과 혼동 주의: 단어 경계 매칭"}
 - {id: tr_customs_clearance, category: transport, status: trade, keys: ["Customs Clearance", "Customs Declaration", "Export Declaration", "Import Declaration"], ko: "통관(수출입 신고)", explain: "물건이 국경을 넘을 때 세관에 신고하고 허가를 받는 절차입니다.", refs: [ksure, motie2013]}
 - {id: tr_bonded, category: transport, status: trade, keys: ["Bonded Warehouse", "Bonded Area", "In Bond"], ko: "보세(구역·창고)", explain: "관세를 내기 전 상태로 물건을 둘 수 있는 곳입니다.", refs: [ksure]}
 - {id: tr_forwarder, category: transport, status: trade, keys: ["Freight Forwarder", "Forwarder", "Forwarding Agent"], ko: "포워더(운송주선인)", explain: "운송 예약과 서류 처리를 대신 해 주는 업체입니다.", refs: [ksure, kotra]}

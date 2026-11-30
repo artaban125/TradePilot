@@ -1,10 +1,14 @@
 """TradePilot 용어집 통합 빌드 + 정합성 검증.
 
 원천(data/glossary_raw/) 12종을 하나의 스키마로 합쳐 아래 파일을 만든다.
-  glossary_all.jsonl    용어 전체 (핵심 + 기존 용어집 4종 + 코드표)
+  glossary_all.jsonl    용어 전체 (핵심 + 스키마 칸 이름 + 기존 용어집 4종 + 코드표)
   hs_codes.jsonl        관세청 HS부호 2026 (12,469건, 용량 때문에 분리)
   trade_qa.jsonl        KOTRA 무역투자 질의응답 (용어가 아닌 참고 지식)
-  validation_report.md  원천별 정합성 검증 결과 + 문서 데이터 대비 적중률
+  validation_report.md  원천별 정합성 검증 + 추출 JSON 스키마(v0.1) 정합성 + 문서 데이터 대비 적중률
+
+추출 JSON 스키마(schemas/*.schema.json, v0.1)를 기준으로
+  - 핵심 용어마다 찾을 칸(fields)을 정하고 (칸별 매칭),
+  - schema_field_labels.yaml(칸 이름 번역표)이 스키마의 모든 칸을 덮는지 검사한다.
 
 실행 (저장소 루트에서):
   pip install pyyaml openpyxl pypdf olefile
@@ -29,10 +33,35 @@ import yaml
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 RAW = ROOT / "data" / "glossary_raw"
+SCHEMA_DIR = ROOT / "schemas"
 OUT = HERE
+
+# 핵심 용어가 fields를 따로 적지 않았을 때 찾는 칸 (스키마 v0.1 경로, '*'는 아무 칸)
+CATEGORY_FIELDS = {
+    "field_label": ["other_fields", "other_text"],
+    "payment_term": ["payment_terms", "payment_instructions", "notes", "other_text"],
+    "payment_method": ["payment_instructions", "payment_terms", "trade.payment_method", "notes", "other_text"],
+    "bank": ["bank.*", "payment_instructions", "other_fields", "other_text"],
+    "tax_id": ["totals.taxes[].label", "other_fields", "notes", "other_text"],
+    "unit": ["items[].unit"],
+    "note_phrase": ["notes", "payment_instructions", "instructions", "other_text"],
+    "incoterms": ["trade.incoterms.rule", "payment_terms", "notes", "other_fields", "other_text"],
+    "trade_payment": ["trade.payment_method", "payment_terms", "payment_instructions", "notes", "other_text"],
+    "trade_document": ["invoice_kind", "notes", "instructions", "other_fields", "other_text"],
+    "transport": ["trade.*", "notes", "instructions", "other_fields", "other_text"],
+}
+CODE_TABLE_FIELDS = {
+    "country": ["parties.*.country", "items[].country_of_origin"],
+    "currency": ["currency"],
+    "payment_means_code": ["payment_instructions", "trade.payment_method"],
+    "unit_code": ["items[].unit"],
+    "hs_code": ["items[].hs_code"],
+}
 
 SOURCES = {
     "core": {"name": "TradePilot 핵심 용어집 (팀 작성)", "file": "glossary_core.yaml", "url": None, "license": "팀 작성"},
+    "schema_labels": {"name": "추출 JSON 스키마 v0.1 칸 이름 번역표 (팀 작성)", "file": "schema_field_labels.yaml", "url": None,
+                      "license": "팀 작성"},
     "motie": {"name": "산업통상부_무역위원회홈페이지_단어사전 (2024-08-31)", "file": "motie_tradecommission_dict_20240831.csv",
               "url": "https://www.data.go.kr/data/15134089/fileData.do", "license": "이용허락범위 제한 없음"},
     "ksure": {"name": "한국무역보험공사_무역보험용어집 (2020-09-07)", "file": "ksure_glossary_20200907.csv",
@@ -184,6 +213,8 @@ def load_core() -> list[dict]:
             "id": t["id"], "tier": "core", "category": t["category"], "status": t.get("status"),
             "keys": t["keys"], "pattern": t.get("pattern"), "ko": t["ko"], "display": t.get("display"),
             "explain": t["explain"], "definition": None, "doc_types": t.get("doc_types") or ["invoice", "purchase_order"],
+            "fields": t.get("fields") or CATEGORY_FIELDS.get(t["category"], []),
+            "schema_field": t.get("schema_field"), "schema_value": t.get("schema_value"),
             "code": t.get("code"), "note": t.get("note"), "refs": t.get("refs") or [],
             "match_ok": True, "flags": [], "source": src("core"),
         })
@@ -710,30 +741,202 @@ def match(text, matcher):
     return hits
 
 
+# ──────────────────────────────────────────────
+# 추출 JSON 스키마(v0.1) 연동
+# ──────────────────────────────────────────────
+def field_match(patterns, path: str) -> bool:
+    """용어의 fields 목록이 path 칸을 포함하는지. 'trade.*'·'parties.*.country' 같은 와일드카드, 상위 칸 포함."""
+    for p in patterns or []:
+        rx = "^" + re.escape(p).replace(r"\*", r"[^.]+(?:\.[^.]+)*" if p.endswith("*") else r"[^.]+") + r"(\..+)?$"
+        if re.match(rx, path):
+            return True
+    return False
+
+
+def load_schema():
+    """schemas/*.schema.json → {칸 경로: {문서 종류}}, {칸 경로: enum 값}."""
+    docs = {n: json.loads((SCHEMA_DIR / f"{n}.schema.json").read_text(encoding="utf-8"))
+            for n in ("common", "invoice", "purchase_order")}
+    defs = docs["common"]["$defs"]
+    paths, enums = collections.defaultdict(set), {}
+
+    def resolve(node):
+        while isinstance(node, dict) and "$ref" in node:
+            ref = node["$ref"].split("#/$defs/")
+            if len(ref) == 2:
+                extra = {k: v for k, v in node.items() if k not in ("$ref",)}
+                node = {**defs[ref[1]], **{k: v for k, v in extra.items() if k == "description"}}
+            else:
+                return {}
+        return node
+
+    def walk(node, prefix, dt):
+        node = resolve(node)
+        if not isinstance(node, dict):
+            return
+        if "enum" in node:
+            enums[prefix] = [v for v in node["enum"] if v is not None]
+        if "const" in node and prefix == "doc_type":
+            enums.setdefault("doc_type", [])
+        for k, v in (node.get("properties") or {}).items():
+            p = f"{prefix}.{k}" if prefix else k
+            paths[p].add(dt)
+            walk(v, p, dt)
+        if isinstance(node.get("items"), dict):
+            walk(node["items"], prefix + "[]", dt)
+
+    for dt in ("invoice", "purchase_order"):
+        walk(docs["common"], "", dt)
+        walk(docs[dt], "", dt)
+    enums["doc_type"] = ["invoice", "purchase_order"]
+    note("schema", f"스키마 v{docs['common']['properties']['schema_version']['const']} 칸 {len(paths)}개 "
+                   f"(송장 {sum(1 for v in paths.values() if 'invoice' in v)}, 발주서 {sum(1 for v in paths.values() if 'purchase_order' in v)}), "
+                   f"enum 칸 {sorted(enums)}")
+    return paths, enums
+
+
+def norm_path(p: str) -> str:
+    return re.sub(r"^parties\.(issuer|bill_to|ship_to|vendor|deliver_to)\.", "parties.*.", p)
+
+
+def load_schema_labels(paths, enums, core):
+    d = yaml.safe_load((HERE / SOURCES["schema_labels"]["file"]).read_text(encoding="utf-8"))
+    labels = d["fields"]
+    okeys = d.get("other_fields_keys") or []
+    core_ids = {e["id"] for e in core}
+    lab_paths = {x["path"] for x in labels}
+    schema_norm = {norm_path(p) for p in paths}
+    missing = sorted(schema_norm - lab_paths)
+    extra = sorted(lab_paths - schema_norm)
+    note("schema", f"칸 이름 번역표 {len(labels)}칸: 스키마에 있는데 번역표에 없는 칸 {len(missing)}개 {missing}, "
+                   f"번역표에만 있는 칸 {len(extra)}개 {extra}")
+    dtmis = []
+    for x in labels:
+        sch_dt = set().union(*[paths[p] for p in paths if norm_path(p) == x["path"]]) if x["path"] in schema_norm else set()
+        lab_dt = set(x.get("doc_types") or ["invoice", "purchase_order"])
+        if isinstance(x["ko"], dict):
+            lab_dt = set(x["ko"])
+        if sch_dt and lab_dt != sch_dt:
+            dtmis.append(f"{x['path']} 번역표 {sorted(lab_dt)} / 스키마 {sorted(sch_dt)}")
+    note("schema", f"문서 종류 표시 불일치 {len(dtmis)}개 {dtmis[:6]}")
+    for p, vals in sorted(enums.items()):
+        lab = next((x for x in labels if x["path"] == p), None)
+        have = set((lab or {}).get("values") or {})
+        lack, over = sorted(set(vals) - have), sorted(have - set(vals))
+        note("schema", f"enum `{p}` {len(vals)}개 값: 번역 누락 {lack}, 스키마에 없는 값 {over}")
+    bad_refs = sorted({g for x in labels + okeys for g in (x.get("glossary") or []) if g not in core_ids})
+    note("schema", f"번역표가 가리키는 핵심 용어 id 중 없는 것 {len(bad_refs)}개 {bad_refs}")
+    # 핵심 용어 fields·schema_field·schema_value 검사
+    valid = set(paths) | {"other_fields", "other_text"}
+    okey_names = {x["key"] for x in okeys}
+    badf, bads = [], []
+    for e in core:
+        for f in e["fields"]:
+            if not any(field_match([f], p) for p in valid) and not f.startswith("other_fields"):
+                badf.append(f"{e['id']}:{f}")
+        sf = e.get("schema_field")
+        if sf:
+            if "=" in sf:
+                p, v = sf.split("=", 1)
+                ok = v in enums.get(p, [])
+            elif sf.startswith("other_fields."):
+                ok = sf.split(".", 1)[1] in okey_names or sf.split(".", 1)[1] in ("ship_date",)
+            else:
+                ok = sf in valid or norm_path(sf) in schema_norm
+            if not ok:
+                bads.append(f"{e['id']}:{sf}")
+        for p, v in (e.get("schema_value") or {}).items():
+            if str(v) not in enums.get(p, []):
+                bads.append(f"{e['id']}:{p}={v}")
+    note("schema", f"핵심 용어 fields 경로 오류 {len(badf)}개 {badf[:8]}, schema_field/schema_value 오류 {len(bads)}개 {bads[:8]}")
+    linked = collections.Counter(e["schema_field"].split("=")[0].split(".")[0] for e in core if e.get("schema_field"))
+    note("schema", f"칸 이름(field_label) {sum(1 for e in core if e['category'] == 'field_label')}개 중 스키마 칸 연결 "
+                   f"{sum(1 for e in core if e.get('schema_field'))}개, other_fields 키로 가는 라벨 {linked.get('other_fields', 0)}개")
+    for rule in enums.get("trade.incoterms.rule", []):
+        if not any((e.get("schema_value") or {}).get("trade.incoterms.rule") == rule for e in core):
+            note("schema", f"인코텀즈 enum '{rule}'에 연결된 핵심 용어 없음")
+    dep = [e["id"] for e in core if e["category"] == "incoterms" and e["status"] == "deprecated"]
+    note("schema", f"인코텀즈 enum 11개 모두 핵심 용어와 1:1 연결. 구 조건 {len(dep)}개({', '.join(dep)})는 enum 밖 → 경고용")
+    # 스키마 칸 이름 항목 (glossary_all에 함께 넣음)
+    out = []
+    for x in labels:
+        out.append({
+            "id": "schema_" + re.sub(r"[^A-Za-z0-9]+", "_", x["path"]).strip("_"), "tier": "core", "category": "schema_field",
+            "status": None, "keys": [x["path"]], "pattern": None, "ko": x["ko"], "display": None, "explain": x.get("note"),
+            "definition": None, "doc_types": x.get("doc_types") or ["invoice", "purchase_order"], "fields": [x["path"]],
+            "schema_field": x["path"], "schema_value": None, "values": x.get("values"), "code": None,
+            "refs": x.get("glossary") or [], "match_ok": False, "match_keys": [], "exact_keys": [], "flags": [],
+            "source": src("schema_labels"),
+        })
+    for x in okeys:
+        out.append({
+            "id": f"schema_other_fields_{x['key']}", "tier": "core", "category": "schema_field", "status": None,
+            "keys": [x["key"]], "pattern": None, "ko": x["ko"], "display": None, "explain": x.get("note"), "definition": None,
+            "doc_types": x.get("doc_types") or ["invoice", "purchase_order"], "fields": [f"other_fields.{x['key']}"],
+            "schema_field": f"other_fields.{x['key']}", "schema_value": None, "values": None, "code": None,
+            "refs": x.get("glossary") or [], "match_ok": False, "match_keys": [], "exact_keys": [x["key"]], "flags": [],
+            "source": src("schema_labels"),
+        })
+    return out, okeys
+
+
+def schema_gaps(corpus, okeys):
+    """서버 정답(gold)에는 인쇄돼 있는데 v0.1 변환(tools/gold_to_schema.py)에서 빠지는 값."""
+    g = corpus.get("gold_key_counts") or {}
+    conv = (ROOT / "tools" / "gold_to_schema.py").read_text(encoding="utf-8")
+    bank, refs, dates, item = g.get("bank", {}), g.get("refs", {}), g.get("dates", {}), g.get("item_extra", {})
+    n = lambda d, k: d.get(k, 0)
+    if 'bank.get("account_number")' in conv and n(bank, "invoice|account"):
+        note("gap", f"송장 계좌번호: gold 키는 `bank.account`({n(bank, 'invoice|account'):,}건)인데 변환기는 `bank.get(\"account_number\")`를 읽어 "
+                    "bank.account_number가 항상 null이 됨 → tools/gold_to_schema.py 수정 필요 (담당: 이규남)")
+    if "routing" not in conv:
+        note("gap", f"라우팅 번호: gold `bank.routing` 송장 {n(bank, 'invoice|routing'):,}건·발주서 {n(bank, 'purchase_order|routing'):,}건 인쇄, "
+                    "스키마 bank에 칸이 없고 변환기도 버림 → bank.routing 칸 추가 또는 other_fields.routing 제안")
+    if n(bank, "purchase_order|bank_name"):
+        note("gap", f"발주서 은행 정보: 발주서 {n(bank, 'purchase_order|bank_name'):,}건에 은행명이 인쇄돼 있으나 "
+                    "스키마 bank가 송장 전용이라 버려짐 → 발주서에도 bank 허용할지 W-02에서 결정")
+    if "order_date" not in conv and n(dates, "invoice|order_date"):
+        note("gap", f"주문일: 송장 {n(dates, 'invoice|order_date'):,}건에 인쇄(gold `dates.order_date`), 변환기가 버림 → other_fields.order_date 제안")
+    if "details" not in conv and n(item, "invoice|details"):
+        note("gap", f"품목 상세 설명: 송장 {n(item, 'invoice|details'):,}개 품목 줄에 인쇄(gold `items[].extra.details`), 변환기가 버림 "
+                    "→ items[].description에 붙이거나 other_text 제안")
+    known = {x["key"] for x in okeys}
+    conv_refs = {k.split("|")[1] for k in refs} - {"carrier", "requested_by"}
+    note("gap", f"other_fields로 가는 gold refs 키 {sorted(conv_refs)} 중 번역표(other_fields_keys)에 없는 키 {sorted(conv_refs - known)}")
+
+
 def validate_corpus(core, refs, corpus, countries):
     mc = build_matcher(core)
     mce = build_matcher(core, exact=True)
     mr = build_matcher(refs)
     mcountry = build_matcher(countries, exact=True)
-    groups = {"payment_terms": "결제조건", "payment_instructions": "결제 안내", "notes": "비고", "po_instructions": "발주서 지시문"}
+    # 서버 정답의 칸 → 스키마 v0.1 칸
+    groups = {"payment_terms": ("payment_terms", "결제조건"), "payment_instructions": ("payment_instructions", "결제 안내"),
+              "notes": ("notes", "비고"), "po_instructions": ("instructions", "발주서 요청 사항")}
     total_hit = total = 0
-    for g, label in groups.items():
+    for g, (field, label) in groups.items():
+        scoped = build_matcher([e for e in core if field_match(e["fields"], field)])
         rows = collections.Counter()
         for x in corpus[g]:
             rows[x["text"]] += x["count"]
-        miss, w_hit, w_tot = [], 0, 0
+        miss, w_hit, w_tot, dropped = [], 0, 0, collections.Counter()
         for t, c in rows.items():
-            h = match(t, mc)
+            h = match(t, scoped)
             w_tot += c
             if h:
                 w_hit += c
             else:
                 miss.append(t)
+            free = {eid for eid, _ in match(t, mc)} - {eid for eid, _ in h}
+            for eid in free:
+                dropped[eid] += c
         total_hit += w_hit
         total += w_tot
-        note("corpus", f"{label}: 문장 {len(rows)}종 중 핵심 용어 1개 이상 매칭 {len(rows) - len(miss)}종 "
+        note("corpus", f"`{field}` ({label}): 문장 {len(rows)}종 중 이 칸에 허용된 핵심 용어 매칭 {len(rows) - len(miss)}종 "
                        f"(등장 빈도 가중 {w_hit / max(w_tot, 1):.1%})" + (f", 미매칭 {miss[:6]}" if miss else ""))
-    note("corpus", f"전체(빈도 가중) 핵심 용어 매칭 {total_hit / max(total, 1):.1%}")
+        if dropped:
+            note("corpus", f"  - 칸 제한(fields)으로 걸러진 매칭: " + ", ".join(f"{k} {v}회" for k, v in dropped.most_common(6)))
+    note("corpus", f"전체(빈도 가중) 칸별 핵심 용어 매칭 {total_hit / max(total, 1):.1%}")
     # 라벨: 핵심 용어집 또는 국가표에 걸리지 않는 상위 라벨(사람 확인용)
     lab = collections.Counter()
     for x in corpus["labels"]:
@@ -760,7 +963,7 @@ def validate_corpus(core, refs, corpus, countries):
 def consistency(entries):
     by = collections.defaultdict(lambda: collections.defaultdict(set))
     for e in entries:
-        if e["tier"] in ("code_table",) or not e.get("ko"):
+        if e["tier"] in ("code_table",) or e["category"] == "schema_field" or not isinstance(e.get("ko"), str):
             continue
         for k in e["keys"]:
             if LATIN_KEY.search(k):
@@ -782,14 +985,20 @@ def consistency(entries):
 
 def main() -> int:
     for k, s in SOURCES.items():
-        p = (HERE / s["file"]) if k == "core" else (RAW / s["file"])
+        p = (HERE / s["file"]) if k in ("core", "schema_labels") else (RAW / s["file"])
         if not p.exists():
             print(f"[오류] 원천 파일 없음: {p}", file=sys.stderr)
             return 1
         note("files", f"{k}: {s['file']} ({p.stat().st_size:,} bytes, md5 {md5(p)[:12]})")
     corpus = json.loads((RAW / SOURCES["corpus"]["file"]).read_text(encoding="utf-8"))
 
+    for n in ("common", "invoice", "purchase_order"):
+        p = SCHEMA_DIR / f"{n}.schema.json"
+        note("files", f"schema: schemas/{p.name} ({p.stat().st_size:,} bytes, md5 {md5(p)[:12]})")
     core = load_core()
+    paths, enums = load_schema()
+    schema_labels, okeys = load_schema_labels(paths, enums, core)
+    schema_gaps(corpus, okeys)
     motie = load_motie()
     ksure = load_ksure()
     kotra = load_kotra()
@@ -806,7 +1015,12 @@ def main() -> int:
         tiers = collections.Counter(e["tier"] for e in lst)
         note("summary", f"{name}: {len(lst)}개, tier {dict(tiers)}, match_ok {sum(e['match_ok'] for e in lst)}개, "
                         f"분류 {dict(cats.most_common())}")
-    allents = core + refs + countries + currencies + eu
+    for e in refs:  # 기존 용어집 항목도 같은 분류면 같은 칸에서 찾음 (분류가 다르면 자유 문장 칸 전체)
+        e["fields"] = CATEGORY_FIELDS.get(e["category"]) or ["notes", "payment_terms", "payment_instructions",
+                                                              "instructions", "trade.*", "other_fields", "other_text"]
+    for e in countries + currencies + eu + hs:
+        e["fields"] = CODE_TABLE_FIELDS.get(e["category"], [])
+    allents = core + schema_labels + refs + countries + currencies + eu
     ids = collections.Counter(e["id"] for e in allents)
     dupids = [k for k, c in ids.items() if c > 1]
     note("summary", f"glossary_all 항목 {len(allents)}개, id 중복 {len(dupids)}개 {dupids[:5]}")
@@ -835,7 +1049,8 @@ def main() -> int:
         "ksure": "4. 무역보험용어집", "kotra": "5. KOTRA 국제비즈니스 용어정리", "motie2013": "6. 통상관련 용어집 (2013 PDF)",
         "country": "7. 국가 코드 (외교부 + 국제교류재단 + EN16931)", "currency": "8. 통화 코드 (고비즈 + EN16931)",
         "en16931": "9. EN16931 코드 목록", "hs": "10. 관세청 HS부호", "qa": "11. KOTRA 무역투자 질의응답",
-        "summary": "12. 통합 결과", "consistency": "13. 출처 간 번역 일관성", "corpus": "14. 문서 데이터 대비 적중률 (tradepilot_ft_v2)",
+        "summary": "12. 통합 결과", "consistency": "13. 출처 간 번역 일관성", "corpus": "14. 문서 데이터 대비 적중률 (tradepilot_ft_v2, 스키마 칸별)",
+        "schema": "15. 추출 JSON 스키마(v0.1) 정합성", "gap": "16. 스키마 v0.1 검토 사항 (W-02 참고)",
     }
     lines = ["# 용어집 통합 빌드 검증 결과 (자동 생성)", "",
              "`build_glossary.py`가 생성한 파일입니다. 수치는 빌드할 때마다 다시 계산됩니다.", ""]

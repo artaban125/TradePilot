@@ -4,7 +4,8 @@
 
 ## 1. 원천 파일
 
-- core: glossary_core.yaml (54,795 bytes, md5 b56a1142a473)
+- core: glossary_core.yaml (59,391 bytes, md5 641808c8e8ac)
+- schema_labels: schema_field_labels.yaml (9,993 bytes, md5 1938af0968fb)
 - motie: motie_tradecommission_dict_20240831.csv (168,650 bytes, md5 63f9d272ff91)
 - ksure: ksure_glossary_20200907.csv (1,212,185 bytes, md5 ecebb1f5e94b)
 - kotra: kotra_intl_business_terms_20230101.hwp (293,888 bytes, md5 c3e95b30ad30)
@@ -16,7 +17,10 @@
 - peppol: peppol_uncl4461.html (31,051 bytes, md5 fb7a7a3f9564)
 - kcs_hs: kcs_hs_codes_2026.xlsx (1,419,595 bytes, md5 f547e69ab7ee)
 - kotra_qa: kotra_trade_qa_20251113.csv (543,220 bytes, md5 9364f41d0ea2)
-- corpus: tradepilot_ft_v2_corpus_terms.json (86,511 bytes, md5 ac58900ed927)
+- corpus: tradepilot_ft_v2_corpus_terms.json (87,583 bytes, md5 a26820f82707)
+- schema: schemas/common.schema.json (5,911 bytes, md5 d8d6e079cc6a)
+- schema: schemas/invoice.schema.json (1,365 bytes, md5 009bc5a5f16b)
+- schema: schemas/purchase_order.schema.json (1,377 bytes, md5 4094a66a3d30)
 
 ## 2. 핵심 용어집 (glossary_core.yaml)
 
@@ -56,7 +60,7 @@
 
 - 페이지 159쪽
 - 색인 표제어: 국문 621개, 영문 656개
-- 본문 파싱 항목 626개 (색인 대비 누락 9개 ['공지예외적용기간', '아시아․태평양 경제사회 이사회', '실연자, 음반제작자 및 방송사업자의  보호를 위한 국제협약', '우호․통상․항해조약', '작업장에서의 기본원칙 및 권리에 관한 국제노동기구 선언', '남미․카리브 연안 국가군', '덤핑마진 산정방식', '온라인서비스제공자'])
+- 본문 파싱 항목 626개 (색인 대비 누락 9개 ['덤핑마진 산정방식', '공지예외적용기간', '아시아․태평양 경제사회 이사회', '우호․통상․항해조약', '실연자, 음반제작자 및 방송사업자의  보호를 위한 국제협약', '남미․카리브 연안 국가군', '온라인서비스제공자', '작업장에서의 기본원칙 및 권리에 관한 국제노동기구 선언'])
 
 ## 7. 국가 코드 (외교부 + 국제교류재단 + EN16931)
 
@@ -111,14 +115,14 @@
 - ksure: 2056개, tier {'low': 1149, 'reference': 907}, match_ok 43개, 분류 {'finance': 460, 'general': 404, 'trade_payment': 283, 'insurance': 250, 'trade_document': 139, 'transport': 135, 'contract': 119, 'customs': 80, 'intl_org_agreement': 78, 'legal': 66, 'trade_remedy': 22, 'incoterms': 20}
 - kotra: 602개, tier {'low': 344, 'reference': 258}, match_ok 131개, 분류 {'transport': 112, 'general': 94, 'contract': 87, 'finance': 64, 'intl_org_agreement': 64, 'trade_payment': 49, 'customs': 34, 'legal': 33, 'trade_document': 30, 'insurance': 19, 'incoterms': 14, 'trade_remedy': 2}
 - motie2013: 626개, tier {'reference': 231, 'low': 395}, match_ok 202개, 분류 {'customs': 184, 'general': 153, 'intl_org_agreement': 151, 'trade_remedy': 38, 'finance': 31, 'transport': 22, 'insurance': 14, 'contract': 13, 'legal': 9, 'trade_payment': 5, 'trade_document': 5, 'incoterms': 1}
-- glossary_all 항목 8818개, id 중복 0개 []
-- tier별 {'core': 205, 'low': 2146, 'reference': 1595, 'code_table': 4872}
+- glossary_all 항목 8894개, id 중복 0개 []
+- tier별 {'core': 281, 'low': 2146, 'reference': 1595, 'code_table': 4872}
 - 키워드 매칭 사용(match_ok) 1019개
 - 품질 플래그 {'no_korean_name': 4418, 'no_english_key': 2201, 'long_definition': 1162, 'dated_2013': 626, 'single_common_word': 203, 'no_korean_term': 126, 'not_in_iso4217_current': 66, 'short_acronym': 55, 'outdated_incoterms': 4, 'empty_definition': 3, 'no_latin': 2}
 
 ## 13. 출처 간 번역 일관성
 
-- 같은 영문 키에 한국어가 2개 이상인 경우 69개 (출처 간 번역 불일치)
+- 같은 영문 키에 한국어가 2개 이상인 경우 74개 (출처 간 번역 불일치)
   - 'beneficiary': 수취인(core) / 보험금수익자(motie) / 수익자(kotra)  → 핵심 용어집 채택: 수취인
   - 'free on board': 본선인도(FOB)(core) / 본선인도조건(motie) / 본선인도가격(kotra)  → 핵심 용어집 채택: 본선인도(FOB)
   - 'd/p': 지급인도조건(D/P)(core) / 지급도(motie) / 지급인도(kotra)  → 핵심 용어집 채택: 지급인도조건(D/P)
@@ -145,12 +149,38 @@
   - 'negotiation': 매입(네고)(core) / 선적서류 매입(motie)  → 핵심 용어집 채택: 매입(네고)
   - 'nego': 매입(네고)(core) / 선적서류 매입(motie)  → 핵심 용어집 채택: 매입(네고)
 
-## 14. 문서 데이터 대비 적중률 (tradepilot_ft_v2)
+## 14. 문서 데이터 대비 적중률 (tradepilot_ft_v2, 스키마 칸별)
 
-- 결제조건: 문장 5종 중 핵심 용어 1개 이상 매칭 5종 (등장 빈도 가중 100.0%)
-- 결제 안내: 문장 11종 중 핵심 용어 1개 이상 매칭 11종 (등장 빈도 가중 100.0%)
-- 비고: 문장 100종 중 핵심 용어 1개 이상 매칭 72종 (등장 빈도 가중 75.1%), 미매칭 ['Annual maintenance kits included with full sets.', 'Clean your bike after each ride, lubricate the chain, and check tire pressure regularly.', 'Keep your bike clean, lubricate the chain regularly, and store it indoors to prolong its life.', 'Regular maintenance advised: check tyre pressure and bolt tightness monthly.', 'Adjustment services compatible with most bike frames.', 'Thank you for choosing Delta Sports; we value your business and trust.']
-- 발주서 지시문: 문장 1종 중 핵심 용어 1개 이상 매칭 1종 (등장 빈도 가중 100.0%)
-- 전체(빈도 가중) 핵심 용어 매칭 96.3%
-- 빈도 1,000 이상 라벨·문구 90종 중 미매칭 36종: Bank: Northern Trust Bank(1807), Union Foods Corp.(1600), GM(1589), SP(1522), Iris Distribution Inc.(1468), ID(1468), www.irisdistribution.com(1468), JM(1448), Juniper Merchants Inc.(1448), your customers(1448), Federal Shipping(1357), Bank: First Commerce Bank(1344), United Package(1334), Speedy Express(1309), RequestedCarrier(1299), QF(1172), Quarry Foods PLC(1172), www.unionfoods.com(1103), Iris Wheelworks LLC(1071), www.iriswheelworks.com(1071), IW(1071), all.(1071), Delta Sports & Co. Ltd(1056), www.deltasports.co.uk(1056), DS(1056), Boreal Components Co.(1055), Components.(1055), BC(1055), VO(1054), Vantage Outdoor Corp.(1054)
+- `payment_terms` (결제조건): 문장 5종 중 이 칸에 허용된 핵심 용어 매칭 5종 (등장 빈도 가중 100.0%)
+- `payment_instructions` (결제 안내): 문장 11종 중 이 칸에 허용된 핵심 용어 매칭 11종 (등장 빈도 가중 100.0%)
+  - 칸 제한(fields)으로 걸러진 매칭: lbl_paid_stamp 668회, lbl_date 91회
+- `notes` (비고): 문장 100종 중 이 칸에 허용된 핵심 용어 매칭 70종 (등장 빈도 가중 73.5%), 미매칭 ['Annual maintenance kits included with full sets.', 'Clean your bike after each ride, lubricate the chain, and check tire pressure regularly.', 'Keep your bike clean, lubricate the chain regularly, and store it indoors to prolong its life.', 'Regular maintenance advised: check tyre pressure and bolt tightness monthly.', 'Adjustment services compatible with most bike frames.', 'Thank you for choosing Delta Sports; we value your business and trust.']
+  - 칸 제한(fields)으로 걸러진 매칭: lbl_due_date 261회
+- `instructions` (발주서 요청 사항): 문장 1종 중 이 칸에 허용된 핵심 용어 매칭 1종 (등장 빈도 가중 100.0%)
+- 전체(빈도 가중) 칸별 핵심 용어 매칭 96.1%
+- 빈도 1,000 이상 라벨·문구 90종 중 미매칭 37종: Bank: Northern Trust Bank(1807), Union Foods Corp.(1600), GM(1589), SP(1522), Iris Distribution Inc.(1468), ID(1468), www.irisdistribution.com(1468), JM(1448), Juniper Merchants Inc.(1448), your customers(1448), Federal Shipping(1357), Bank: First Commerce Bank(1344), United Package(1334), Speedy Express(1309), RequestedCarrier(1299), QF(1172), Quarry Foods PLC(1172), www.unionfoods.com(1103), Iris Wheelworks LLC(1071), www.iriswheelworks.com(1071), IW(1071), all.(1071), Delta Sports & Co. Ltd(1056), www.deltasports.co.uk(1056), DS(1056), Boreal Components Co.(1055), Components.(1055), BC(1055), VO(1054), Vantage Outdoor Corp.(1054)
 - 참고 용어집(match_ok) 키가 문서 데이터에서 걸린 경우 0종 (오매칭 후보 포함):
+
+## 15. 추출 JSON 스키마(v0.1) 정합성
+
+- 스키마 v0.1 칸 75개 (송장 63, 발주서 58), enum 칸 ['doc_type', 'invoice_kind', 'trade.incoterms.rule', 'trade.partial_shipment', 'trade.transshipment']
+- 칸 이름 번역표 63칸: 스키마에 있는데 번역표에 없는 칸 0개 [], 번역표에만 있는 칸 0개 []
+- 문서 종류 표시 불일치 0개 []
+- enum `doc_type` 2개 값: 번역 누락 [], 스키마에 없는 값 []
+- enum `invoice_kind` 2개 값: 번역 누락 [], 스키마에 없는 값 []
+- enum `trade.incoterms.rule` 11개 값: 번역 누락 [], 스키마에 없는 값 []
+- enum `trade.partial_shipment` 2개 값: 번역 누락 [], 스키마에 없는 값 []
+- enum `trade.transshipment` 2개 값: 번역 누락 [], 스키마에 없는 값 []
+- 번역표가 가리키는 핵심 용어 id 중 없는 것 0개 []
+- 핵심 용어 fields 경로 오류 0개 [], schema_field/schema_value 오류 0개 []
+- 칸 이름(field_label) 52개 중 스키마 칸 연결 52개, other_fields 키로 가는 라벨 17개
+- 인코텀즈 enum 11개 모두 핵심 용어와 1:1 연결. 구 조건 5개(inco_dat_old, inco_ddu_old, inco_des_old, inco_deq_old, inco_daf_old)는 enum 밖 → 경고용
+
+## 16. 스키마 v0.1 검토 사항 (W-02 참고)
+
+- 송장 계좌번호: gold 키는 `bank.account`(2,536건)인데 변환기는 `bank.get("account_number")`를 읽어 bank.account_number가 항상 null이 됨 → tools/gold_to_schema.py 수정 필요 (담당: 이규남)
+- 라우팅 번호: gold `bank.routing` 송장 2,536건·발주서 1,012건 인쇄, 스키마 bank에 칸이 없고 변환기도 버림 → bank.routing 칸 추가 또는 other_fields.routing 제안
+- 발주서 은행 정보: 발주서 2,530건에 은행명이 인쇄돼 있으나 스키마 bank가 송장 전용이라 버려짐 → 발주서에도 bank 허용할지 W-02에서 결정
+- 주문일: 송장 6,654건에 인쇄(gold `dates.order_date`), 변환기가 버림 → other_fields.order_date 제안
+- 품목 상세 설명: 송장 8,278개 품목 줄에 인쇄(gold `items[].extra.details`), 변환기가 버림 → items[].description에 붙이거나 other_text 제안
+- other_fields로 가는 gold refs 키 ['account_number', 'customer_id', 'order_id', 'po_number', 'salesperson'] 중 번역표(other_fields_keys)에 없는 키 []
