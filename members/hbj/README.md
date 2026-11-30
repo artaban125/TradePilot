@@ -22,4 +22,5 @@
 | 11.30 | AI Hub 정답 생성기 보강 (W-03) | 검수 필요 24건 → 2건(라벨 자체 누락) · 바뀐 15건 모두 기존 오류 수정 · 이규남 검토반영 결과보고 작성 |
 | 11.30 | AI Hub 학습·평가 목록 변환 (W-03) | `aihub_split/build_ft_jsonl.py` · train 1,231 / val(dev) 411 / test 409 / test_unseen 483 · `train_qlora.py` 형식(mode=scan), 이미지 로더 확인 |
 | 11.30 | other_fields 키 확정(B안) 반영 (W-03) | T2·T3 `vessel_voyage` → `vessel` + `voyage_no` (1,034건, 실패 0) · validate 2,536/2,536 · 남은 불일치: `buyers_ref`(T3) / `buyer_reference`(T4) |
-| 11.30 | AI Hub 라벨 글자 ↔ 이미지 대조 시험 (W-03) | OCR(RapidOCR) 1차 대조 + 불일치 직접 판정, 120장·단어 9,742개 · 본 양식 T1~T5 라벨 글자 오류 0건 · misc(실제 스캔)는 라벨 오류 6건·구두점 누락 4건 · OCR 정확도 문제로 전체 실행 중단, 표본 직접 판정안(14%) 제안 → 이규남 검증 결과 대기 |
+| 11.30 | AI Hub 라벨 글자 ↔ 이미지 대조 시험 (W-03) | OCR(RapidOCR) 1차 대조 + 불일치 직접 판정, 120장·단어 9,742개 · 본 양식 T1~T5 라벨 글자 오류 0건 · misc(실제 스캔)는 라벨 오류 6건·구두점 누락 4건 · OCR 정확도 문제로 전체 실행 중단, 표본 직접 판정안(14%) 제안 → 이규남 자동 전수 검사로 대체 |
+| 11.30 | AI Hub 정답 도시·통화·서명자 수정 (W-03, 이규남 수정 지시문) | city 모두 null · country는 주소 끝 나라 이름(못 찾음 1곳) · T4 통화 정식 칸 474건 · T5 직함 분리 160건 · audit 제외 반영 → test 408 / test_unseen 482 · validate 2,536/2,536 |
