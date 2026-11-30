@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "purchase_order.schema.json",
+  "title": "TradePilot 발주서(Purchase Order) 추출 JSON (v0.1 초안)",
+  "allOf": [{"$ref": "common.schema.json"}],
+  "properties": {
+    "doc_type": {"const": "purchase_order"},
+    "parties": {
+      "type": "object",
+      "properties": {
+        "issuer": {"description": "발주서를 보낸 회사 (구매자)", "$ref": "common.schema.json#/$defs/party"},
+        "vendor": {"description": "주문을 받는 공급사 (판매자)", "$ref": "common.schema.json#/$defs/party"},
+        "deliver_to": {"description": "\"Deliver to\" / \"Ship to\" 칸 (납품처)", "$ref": "common.schema.json#/$defs/party"}
+      },
+      "required": ["issuer", "vendor", "deliver_to"],
+      "additionalProperties": false
+    },
+    "delivery_date": {"description": "납기일", "$ref": "common.schema.json#/$defs/date"},
+    "instructions": {"description": "공급사에게 요청하는 문장 (예: 주문 확인, PO 번호 기재 요청)", "$ref": "common.schema.json#/$defs/text"},
+    "carrier": {"description": "운송사", "$ref": "common.schema.json#/$defs/text"},
+    "requested_by": {"description": "요청자", "$ref": "common.schema.json#/$defs/text"}
+  },
+  "required": ["parties", "delivery_date", "payment_terms", "instructions"],
+  "unevaluatedProperties": false
+}

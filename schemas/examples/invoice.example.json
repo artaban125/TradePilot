@@ -1,0 +1,119 @@
+{
+  "schema_version": "0.1",
+  "doc_type": "invoice",
+  "number": "INV0057012",
+  "issue_date": "2024-10-06",
+  "currency": "GBP",
+  "items": [
+    {
+      "sku": "BK-T79Y-60",
+      "description": "Touring-1000 Yellow, 60",
+      "quantity": 11,
+      "unit": "EA",
+      "unit_price": "1092.38",
+      "discount_rate": "0.02",
+      "tax_rate": "0",
+      "line_total": "11775.86",
+      "hs_code": null,
+      "country_of_origin": null
+    },
+    {
+      "sku": "VE-C304-M",
+      "description": "Classic Vest, M",
+      "quantity": 5,
+      "unit": "EA",
+      "unit_price": "30.10",
+      "discount_rate": "0.00",
+      "tax_rate": "0",
+      "line_total": "150.50",
+      "hs_code": null,
+      "country_of_origin": null
+    },
+    {
+      "sku": "GL-H102-M",
+      "description": "Half-Finger Gloves, M",
+      "quantity": 12,
+      "unit": "EA",
+      "unit_price": "11.22",
+      "discount_rate": "0.02",
+      "tax_rate": "0",
+      "line_total": "131.95",
+      "hs_code": null,
+      "country_of_origin": null
+    },
+    {
+      "sku": "RA-H123",
+      "description": "Hitch Rack - 4-Bike",
+      "quantity": 7,
+      "unit": "EA",
+      "unit_price": "56.88",
+      "discount_rate": "0.00",
+      "tax_rate": "0",
+      "line_total": "398.16",
+      "hs_code": null,
+      "country_of_origin": null
+    },
+    {
+      "sku": "PD-T852",
+      "description": "Touring Pedal",
+      "quantity": 3,
+      "unit": "EA",
+      "unit_price": "38.39",
+      "discount_rate": "0.00",
+      "tax_rate": "0",
+      "line_total": "115.17",
+      "hs_code": null,
+      "country_of_origin": null
+    }
+  ],
+  "totals": {
+    "gross": "12814.65",
+    "discount_total": "243.01",
+    "subtotal": "12571.64",
+    "freight": "1902.10",
+    "taxes": [
+      {
+        "label": null,
+        "rate": "0.0969",
+        "amount": "1218.19"
+      }
+    ],
+    "tax_total": "1218.19",
+    "total": "15691.93"
+  },
+  "payment_terms": "Net 15 days",
+  "notes": "Orders are shipped within 2 business days; tracking details will be emailed.",
+  "trade": null,
+  "invoice_kind": null,
+  "parties": {
+    "issuer": {
+      "name": "Atlas Cycles PLC",
+      "city": "Leeds",
+      "country": "United Kingdom"
+    },
+    "bill_to": {
+      "name": "Global Bike Retailers",
+      "city": "Bad Soden",
+      "country": "Germany"
+    },
+    "ship_to": {
+      "name": "Global Bike Retailers",
+      "city": "Bad Soden",
+      "country": "Germany"
+    }
+  },
+  "due_date": "2024-10-21",
+  "payment_instructions": "Please settle invoices via bank transfer to the account details provided on the statement within 30 days.",
+  "bank": {
+    "bank_name": "City Savings Bank",
+    "account_name": null,
+    "account_number": null,
+    "iban": "GB63 4972 3807 3692 9463 4824",
+    "swift": "ATLAGB75"
+  },
+  "other_fields": {
+    "customer_id": "AW00029995",
+    "salesperson": "Rachel Valdez"
+  },
+  "other_text": []
+}
