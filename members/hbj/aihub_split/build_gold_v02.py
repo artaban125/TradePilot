@@ -14,7 +14,10 @@
 - issuer = Shipper/Exporter/Seller, bill_to = Consignee (T5는 Buyer), ship_to = null.
 - 통화: 'USD'가 인쇄된 양식만 USD, '$'만 있으면 null (달러 종류를 알 수 없음).
 - 스키마에 없는 칸은 other_fields 에. 키는 팀 확정 목록(B안, 11-30)을 쓴다. 'Vessel / Voy.'는 vessel + voyage_no 로 나눈다.
-- party.city / country 는 주소 문자열에서 규칙으로 뽑으므로 meta 에 heuristic 으로 표시 → 채점에서 따로 볼 수 있게.
+- party.city 는 모두 null (팀 결정 11-30). country 는 주소 끝에서 알려진 나라 이름을 찾아 인쇄 표기 그대로, 못 찾으면 null.
+  country 는 meta 에 heuristic 으로 표시 → 채점에서 따로 볼 수 있게.
+- T4 'Currency' 칸이 통화 코드(대문자 3글자)면 정식 칸 currency, 아니면 원문을 other_fields.currency.
+- T5 서명란은 줄 위치로 나눔: 직함 → other_fields.signatory_title, 이름 → signed_by, 맨 위 잘린 조각 → other_text.
 - 날짜를 YYYY-MM-DD로 바꾸는 것은 스키마 정식 날짜 칸(issue_date 등)만. other_fields 의 날짜는 인쇄 원문 그대로.
 - 2020 이전 인코텀즈(DEQ·DES·DAF·DDU)는 trade.incoterms 에 넣지 않고 other_fields.delivery_terms 로.
 - T3의 인도 조건 칸은 인코텀즈가 아니라 컨테이너 조건(CY/CY 등)+장소라 other_fields.terms_of_delivery 로.
@@ -197,22 +200,44 @@ def _ok(y, mo, d):
         return None
 
 
-def guess_city(segs: list[str]) -> str | None:
-    """나라 앞 주소 조각들에서 도시 이름 추정 (heuristic). 우편번호·주 약자·번지를 걸러 낸다."""
-    segs = list(segs)
-    while segs:
-        c = re.sub(r"\s*\d[\d\s-]*$", "", segs.pop()).strip()   # 끝 우편번호
-        c = re.sub(r"^\d[\d\s/-]*", "", c).strip()              # 앞 번지
-        if not c or re.fullmatch(r"[A-Z]{2}", c) or re.search(r"\d", c):
-            continue                                            # 주 약자만 / 영국식 우편번호 → 앞 조각으로
-        c = re.sub(r"\s+[A-Z]{2}$", "", c).strip()             # 'Bronx NM' → 'Bronx'
-        m = re.search(r"^.*\b(?:Street|St\.?|Road|Rd\.?|Avenue|Ave\.?|Drive|Dr\.?|Blvd\.?|Lane|Ln\.?)\s+(.+)$", c)
-        if m:                                                   # '895 Capri Street Bronx' → 'Bronx'
-            c = m.group(1)
-        words = c.split()
-        if len(words) > 3:                                      # 쉼표 없이 이어진 거리+도시
-            c = words[-1]
-        return c or None
+# 나라 이름 목록 (주소 끝에서 찾음). AI Hub에 나온 표기 + 흔한 나라·별칭. 정답에는 인쇄된 표기 그대로 넣는다.
+COUNTRIES = sorted({
+    "Rep. of Korea", "Republic of Korea", "Rep. Korea", "South Korea", "Korea", "United States", "United States of America",
+    "America", "USA", "U.S.A.", "U.S.", "Australia", "South Africa", "China", "P.R. China", "PRC", "Canada", "Japan",
+    "New Zealand", "Rep. of Singapore", "Republic of Singapore", "Singapore", "Taiwan", "Pakistan", "Poland", "Turkey",
+    "Luxembourg", "Austria", "Israel", "United Kingdom", "UK", "England", "India", "Iraq", "Libya", "Chile", "Swiss",
+    "Switzerland", "Norway", "Hong Kong", "Saudi Arabia", "Brazil", "Kuwait", "Philippines", "Cuba", "Iran", "Mexico",
+    "Germany", "France", "Italy", "Spain", "Portugal", "Netherlands", "Belgium", "Denmark", "Sweden", "Finland", "Ireland",
+    "Greece", "Czech Republic", "Hungary", "Romania", "Bulgaria", "Russia", "Ukraine", "Belarus", "Kazakhstan", "Uzbekistan",
+    "Vietnam", "Viet Nam", "Thailand", "Malaysia", "Indonesia", "Cambodia", "Myanmar", "Laos", "Bangladesh", "Sri Lanka",
+    "Nepal", "Mongolia", "Egypt", "Nigeria", "Kenya", "Ghana", "Morocco", "Algeria", "Tunisia", "Ethiopia", "Tanzania",
+    "Argentina", "Colombia", "Peru", "Venezuela", "Ecuador", "Uruguay", "Paraguay", "Bolivia", "Panama", "Costa Rica",
+    "United Arab Emirates", "UAE", "Qatar", "Oman", "Bahrain", "Jordan", "Lebanon", "Syria", "Yemen", "Afghanistan",
+}, key=len, reverse=True)
+_POSTAL = re.compile(r"\b(?:C\.?P\.?|ZIP\s*CODE|ZIP|P\.?\s*O\.?\s*BOX|POSTAL\s*CODE)\b\.?:?", re.I)
+
+
+def _clean_seg(seg: str) -> str:
+    seg = re.sub(r"\([^)]*\)", " ", seg)                  # 'Iran (21014-1014)' → 'Iran'
+    seg = re.sub(r"\b(?:TEL|FAX|T|F)\)\S*", " ", seg, flags=re.I)   # 'TEL)+7-8497…' 조각
+    seg = _POSTAL.sub(" ", seg)                             # CP·ZIP CODE·P.O. Box 표시
+    seg = re.sub(r"[\d][\d\s/-]*", " ", seg)                 # 숫자(우편번호·번지)
+    return re.sub(r"\s+", " ", seg).strip(" ,.;:-")
+
+
+def guess_country(segs: list[str]) -> str | None:
+    """주소 조각(쉼표 단위)의 끝에서부터 나라 이름을 찾는다. 인쇄된 표기 그대로 돌려주고, 못 찾으면 None.
+    예) 'GRO, Mexico, CP 13315' → 'Mexico' / '110099 India' → 'India' / 'Yuen Long Hong Kong' → 'Hong Kong'"""
+    for seg in reversed(segs[-3:]):
+        c = _clean_seg(seg)
+        if not c:
+            continue
+        low = re.sub(r"\s+", " ", c.lower())
+        for name in COUNTRIES:
+            n = name.lower()
+            if low == n or low.endswith(" " + n):
+                return c[len(c) - len(name):]
+        return None                                          # 끝 조각에 나라가 없으면 확실하지 않음 → None
     return None
 
 
@@ -248,12 +273,11 @@ def party(ws: list[dict], drop_head: str | None = None) -> tuple[dict | None, di
             break
         addr_lines.append(l)
     addr = " ".join(addr_lines).strip().rstrip(",")
-    city = country = None
+    country = None
     if addr:
-        segs = [s.strip() for s in addr.split(",") if s.strip()]
-        country = re.sub(r"\s*\d[\d\s-]*$", "", segs[-1]).strip() or None
-        city = guess_city(segs[:-1])
-    return {"name": name, "city": city, "country": country, "tax_id": None}, {"address": addr}
+        country = guess_country([x.strip() for x in addr.split(",") if x.strip()])
+    # 도시는 비움 (팀 결정 11-30: AI Hub 주소는 도시·거리 구분이 안 돼 틀린 도시를 배우느니 null)
+    return {"name": name, "city": None, "country": country, "tax_id": None}, {"address": addr}
 
 
 # ───────────────────────── 품목 표 ─────────────────────────
@@ -328,7 +352,7 @@ def build(tname: str, j: dict) -> tuple[dict, dict]:
         p, info = party(pg.take(cfg[key]), head)
         g["parties"][role] = p
         if p:
-            meta["heuristic"] += [f"parties.{role}.city", f"parties.{role}.country"]
+            meta["heuristic"] += [f"parties.{role}.country"]
             meta.setdefault("address", {})[role] = info.get("address")
 
     def trade(k, v):
@@ -508,11 +532,16 @@ def build(tname: str, j: dict) -> tuple[dict, dict]:
                      ("dispatch_method", "method_of_dispatch"), ("shipment_type", "type_of_shipment"), ("origin", "country_of_origin"),
                      ("dest_country", "country_of_final_destination"), ("vessel", "vessel"), ("voyage", "voyage_no"),
                      ("final_dest", "final_destination"), ("marine", "marine_cover_policy_no"), ("lc_no", "lc_number"),
-                     ("total_page", "total_this_page"), ("consignment_total", "consignment_total"), ("currency_box", "currency"),
+                     ("total_page", "total_this_page"), ("consignment_total", "consignment_total"),
                      ("sign_company", "signatory_company"), ("sign_name", "signed_by"), ("sign_title", "signatory_title")):
             v = T(k)
             if v:
                 of[f] = v
+        cur = T("currency_box")                 # 'Currency' 칸: 통화 코드면 정식 칸, 아니면 원문을 other_fields
+        if cur and re.fullmatch(r"[A-Z]{3}", cur.strip()):
+            g["currency"] = cur.strip()
+        elif cur:
+            of["currency"] = cur
         g["number"] = T("number")
         d = T("departure")
         if d:
@@ -533,7 +562,7 @@ def build(tname: str, j: dict) -> tuple[dict, dict]:
         g["parties"]["issuer"], ii = party([{"t": T("seller_name") or "", "x": 0, "y": 0, "h": 1}] + pg.take(cfg["seller_addr"]))
         for role, info in (("bill_to", ib), ("issuer", ii)):
             if g["parties"][role]:
-                meta["heuristic"] += [f"parties.{role}.city", f"parties.{role}.country"]
+                meta["heuristic"] += [f"parties.{role}.country"]
                 meta.setdefault("address", {})[role] = info.get("address")
         pi = T("pi_no")
         if pi:
@@ -565,9 +594,17 @@ def build(tname: str, j: dict) -> tuple[dict, dict]:
                 trade("payment_method", " ".join(tl[1:]))
         items, extra = table_rows(pg, cfg)
         g["totals"]["total"] = money(T("total"))
-        s = T("signer")
-        if s:
-            of["signed_by"] = s
+        # 서명란: 맨 위 잘린 글자 조각(y<79.6, 예 '. of Korea') / 직함(79.6~86) / 이름(86 이상)
+        sw = pg.take(cfg["signer"])
+        frag = text([w for w in sw if w["y"] < 79.6])
+        title = text([w for w in sw if 79.6 <= w["y"] < 86])
+        name = text([w for w in sw if w["y"] >= 86])
+        if frag:
+            g["other_text"].append(frag)
+        if title:
+            of["signatory_title"] = title
+        if name:
+            of["signed_by"] = name
 
     g["items"] = items
     of.update(extra)
@@ -618,6 +655,8 @@ def main() -> None:
     n_items = collections.defaultdict(list)
     review = []
     n_vessel_fail = 0
+    countries = collections.Counter()
+    chg = collections.Counter()
     for doc, v in sorted(man["docs"].items()):
         t = v["template"]
         if t not in Z:
@@ -640,6 +679,16 @@ def main() -> None:
         s["items_complete"] += bool(g["items"]) and all(i["description"] and i["quantity"] is not None and i["line_total"] for i in g["items"])
         unused[t].append(len(meta["unused_words"]) / max(1, meta["n_words"]))
         n_vessel_fail += "vessel_split" in meta["notes"]
+        for role in ("issuer", "bill_to"):
+            p = g["parties"][role]
+            if p:
+                countries[p["country"]] += 1
+        if t == "T4":
+            chg["t4_currency"] += g["currency"] is not None
+            chg["t4_other_currency"] += "currency" in g["other_fields"]
+        if t == "T5":
+            chg["t5_title"] += "signatory_title" in g["other_fields"]
+            chg["t5_fragment"] += bool(g["other_text"])
         if meta["needs_review"]:
             review.append((doc, t, v["split"], ",".join(meta["needs_review"])))
         n_items[t].append(len(g["items"]))
@@ -654,14 +703,23 @@ def main() -> None:
     L += [f"- {d} ({t}, {s}): {w}" for d, t, s, w in review]
     (out / "needs_review.txt").write_text("".join("\t".join((d, t, s, w)) + "\n" for d, t, s, w in review), encoding="utf-8")
     L += ["", "## 참고", "", "- misc(마스킹된 실제 문서 68건)는 양식이 제각각이라 자동 생성 대상이 아니다. 사람이 정답을 달아야 한다.",
-          "- party.city / country 는 주소에서 규칙으로 뽑았다 (`*.meta.json`의 heuristic). 채점할 때 따로 보거나 빼는 것을 권장.",
+          "- party.city 는 모두 null (팀 결정). country 는 주소 끝에서 알려진 나라 이름을 찾아 인쇄 표기 그대로 (`*.meta.json`의 heuristic). 채점할 때 따로 보거나 빼는 것을 권장.",
           "- 금액·날짜가 무작위인 합성 문서라 금액 검산은 맞지 않는다 (추출 채점에는 문제없음).",
           "- 라벨에 없는 글자는 정답에도 없다 (예: T4 'Dlack & Decker'의 '&'는 라벨에 빠져 있음). 정답은 '라벨에 있는 인쇄 글자' 기준이다.",
           "- '$'만 인쇄된 양식(T1·T2·T4)은 currency=null. T3는 결제 문장에 'USD'가 있어 USD, T5는 품목 표 머리의 'USD'로 USD.",
           "- other_fields 정해 둔 키는 11-30 팀 확정 목록(B안)을 따른다: notify_party, vessel, voyage_no, lc_number, lc_date, "
           "lc_issuing_bank, bl_number, final_destination, sailing_on_or_about, shipping_marks, signed_by, delivery_terms "
           "(+ order_id, order_date, customer_id, po_number, salesperson, account_number, approved_by). 그 밖은 라벨 snake_case.",
-          f"- 11-30 키 확정 반영: T2·T3의 vessel_voyage → vessel + voyage_no 로 나눔. 나누지 못한 문서 {n_vessel_fail}건 (needs_review: vessel_split)."]
+          f"- 11-30 키 확정 반영: T2·T3의 vessel_voyage → vessel + voyage_no 로 나눔. 나누지 못한 문서 {n_vessel_fail}건 (needs_review: vessel_split).",
+          "",
+          "## 11-30 수정 (이규남 「도시·통화 수정 지시문」)",
+          "",
+          f"- [1] 도시: issuer·bill_to 의 city 를 모두 null. 나라: 주소 끝에서 나라 이름을 찾음 (우편번호 표시 CP·ZIP CODE·P.O. Box, 숫자, 괄호, TEL 조각 제거). "
+          f"찾지 못한 회사 {countries[None]}곳은 country=null.",
+          f"- [2] T4 통화: 'Currency' 칸이 대문자 3글자면 정식 칸 currency ({chg['t4_currency']}건), 아니면 원문을 other_fields.currency ({chg['t4_other_currency']}건).",
+          f"- [3] T5 서명란을 줄 위치로 나눔: 직함 → other_fields.signatory_title ({chg['t5_title']}건), 이름 → signed_by, "
+          f"맨 위 잘린 글자 조각(예 '. of Korea') → other_text ({chg['t5_fragment']}건).",
+          "- 나라별 회사 수: " + ", ".join(f"{k}: {c}" for k, c in countries.most_common())]
     (out / "GOLD_REPORT.md").write_text("\n".join(L) + "\n", encoding="utf-8")
     print("\n".join(L))
 

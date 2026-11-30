@@ -40,6 +40,9 @@ def main() -> None:
 
     man = json.loads((root / "splits" / "manifest.json").read_text(encoding="utf-8"))["docs"]
     review = {l.split("\t")[0] for l in (root / "gold_v02" / "needs_review.txt").read_text(encoding="utf-8").splitlines() if l.strip()}
+    # 이규남 자동 전수 검사(audit/AUDIT_REPORT.md)가 위치 오류로 판정한 문서 → 학습·평가에서 제외
+    ex_p = root / "audit" / "exclude.txt"
+    audit_ex = {l.strip().split()[0] for l in ex_p.read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")} if ex_p.exists() else set()
     files = {"train": "train", "dev": "val", "test": "test", "test_unseen": "test_unseen"}
     rows = collections.defaultdict(list)
     skipped = collections.Counter()
@@ -49,6 +52,9 @@ def main() -> None:
             continue
         if doc in review:
             skipped["needs_review"] += 1
+            continue
+        if doc in audit_ex:
+            skipped["audit_exclude"] += 1
             continue
         gold_p = root / "gold_v02" / f"{doc}.json"
         img_p = root / "images" / v["inv"] / f"{doc}.png"
@@ -86,7 +92,7 @@ def main() -> None:
          f"| val.jsonl (= dev.jsonl) | {cnt['dev']} | 학습 중 검증 손실 / 프롬프트·후처리 개선 평가 |",
          f"| test.jsonl | {cnt['test']} | 최종 평가 (1회) |",
          f"| test_unseen.jsonl | {cnt['test_unseen']} | 처음 보는 양식(T4) 일반화 평가 (1회) |", "",
-         f"- 뺀 문서: {dict(skipped)} (misc는 사람 정답 필요, needs_review는 라벨에 글자가 빠진 문서)",
+         f"- 뺀 문서: {dict(skipped)} (misc는 사람 정답 필요, needs_review는 라벨에 글자가 빠진 문서, audit_exclude는 audit/exclude.txt 위치 오류)",
          "- mode는 모두 `scan` (PDF 텍스트 없음). `docs/<id>/scan.jpg`는 원본 PNG로의 링크.",
          "- target은 스키마 v0.2 정답 JSON 문자열(인쇄된 값만). 프롬프트는 같은 v0.2 프롬프트(s02 계열)와 짝을 맞춘다.",
          "- 금액 검산이 맞지 않는 합성 문서다 (gold_v02/*.meta.json의 arithmetic_consistent=false). 검산 평가에는 쓰지 않는다.",
