@@ -10,3 +10,11 @@
 | 11.30 | RAG 용어집 데이터 점검·다운로드 (W-07) | `rag_data/RAG_데이터_점검.md` |
 | 11.30 | 통합 용어집 생성, 추출 JSON 스키마 v0.1 반영 (W-07) | `rag_data/glossary/` (핵심 205개, 스키마 칸 번역표 63칸, 전체 8,894개) |
 | 11.30 | 이규남 추가안 선별 반영 (W-07) | 핵심 233개, `rag_data/knlee_additions_반영결과.md` |
+| 11.30 | 용어집 원천 데이터 hbj 폴더로 이동 (W-07) | `rag_data/raw/` (git 제외) |
+| 11.30 | 팀원 보고서 검토 (김종호 VLM 보고서 3건·후처리기 보고서, 이규남 후처리기 검토 의견) | 무역 칸 누락은 프롬프트로 해결되지 않음 → 무역 데이터 필요 |
+| 11.30 | 공개 무역 문서 데이터 탐색 (AI Hub, DocILE, FATURA, RVL-CDIP, ovrseas, DevLCodes 3-way) | 송장은 AI Hub 상업송장 채택, 무역 발주서는 공개 데이터 없음 |
+| 11.30 | AI Hub 상업송장 데이터 확인, 평가셋 제안서 작성 (W-03) | 양식 기반 합성 송장(무역 칸 포함), 칸 위치로 정답 자동 생성 가능 확인 |
+| 11.30 | AI Hub 상업송장 ws157 서버 이전 (W-03, 이규남 지시문 2절) | zip 15개, sha256 15/15, 이미지·라벨 2,604쌍 → `/data/dgu/aihub_ocr_logistics/commercial_invoice/` |
+| 11.30 | AI Hub 상업송장 양식 분류·분할 (W-03, 지시문 3절) | `aihub_split/split_commercial_invoice.py` · 양식 5종 + 기타 68건 · train 1,232 / dev 411 / test 410 / test_unseen 551 |
+| 11.30 | AI Hub 상업송장 스키마 v0.2 정답 자동 생성 (W-03, 지시문 4절 1번) | `aihub_split/build_gold_v02.py` · 2,536건 · `validate_json` 전부 통과 · 검수 필요 24건 |
+| 11.30 | AI Hub 상업송장 작업 결과 보고서 작성 (W-03) | 서버 `TRANSFER_REPORT.md`·`SPLIT_REPORT.md`·`GOLD_REPORT.md`, 팀 공유 결과보고 |
