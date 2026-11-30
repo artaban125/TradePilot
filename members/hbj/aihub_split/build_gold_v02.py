@@ -15,6 +15,10 @@
 - 통화: 'USD'가 인쇄된 양식만 USD, '$'만 있으면 null (달러 종류를 알 수 없음).
 - 스키마에 없는 칸(Notify party, Vessel, L/C 번호, Final Destination 등)은 other_fields 에 snake_case 키로.
 - party.city / country 는 주소 문자열에서 규칙으로 뽑으므로 meta 에 heuristic 으로 표시 → 채점에서 따로 볼 수 있게.
+- 날짜를 YYYY-MM-DD로 바꾸는 것은 스키마 정식 날짜 칸(issue_date 등)만. other_fields 의 날짜는 인쇄 원문 그대로.
+- 2020 이전 인코텀즈(DEQ·DES·DAF·DDU)는 trade.incoterms 에 넣지 않고 other_fields.delivery_terms 로.
+- T3의 인도 조건 칸은 인코텀즈가 아니라 컨테이너 조건(CY/CY 등)+장소라 other_fields.terms_of_delivery 로.
+- meta.arithmetic_consistent: 수량×단가=금액, 품목 합=합계 여부 (AI Hub는 대부분 false → 검산 평가에서 제외).
 """
 from __future__ import annotations
 
@@ -340,7 +344,7 @@ def build(tname: str, j: dict) -> tuple[dict, dict]:
         if lc:
             of["lc_number"] = lc
         if lcd:
-            of["lc_date"] = iso_date(lcd, mdy) or lcd
+            of["lc_date"] = lcd
         b = T("lc_bank")
         if b:
             of["lc_issuing_bank"] = b
@@ -349,7 +353,7 @@ def build(tname: str, j: dict) -> tuple[dict, dict]:
         for k, f in (("final_dest", "final_destination"), ("carrier", "carrier"), ("sailing", "sailing_on_or_about")):
             v = T(k)
             if v:
-                of[f] = iso_date(v, mdy) or v if f == "sailing_on_or_about" else v
+                of[f] = v
         items, extra = table_rows(pg, cfg)
         g["totals"]["total"] = money(" ".join(w["t"] for w in pg.take(cfg["total"]) if w["t"].lower() != "total"))
         s = lines(pg.take(cfg["signer"]))
@@ -367,7 +371,7 @@ def build(tname: str, j: dict) -> tuple[dict, dict]:
         if lc:
             of["lc_number"] = lc
         if lcd:
-            of["lc_date"] = iso_date(lcd, mdy) or lcd
+            of["lc_date"] = lcd
         r = T("other_ref")
         if r:
             of["other_reference"] = r
@@ -376,25 +380,38 @@ def build(tname: str, j: dict) -> tuple[dict, dict]:
             of["vessel_voyage"] = v
         d = T("departure")
         if d:
-            of["date_of_departure"] = iso_date(d, mdy) or d
+            of["date_of_departure"] = d
         trade("port_of_loading", T("pol"))
         f = T("final_dest")
         if f:
             of["final_destination"] = f
-        tw = sorted(pg.take(cfg["terms"]), key=lambda w: (round(w["y"] / 0.9), w["x"]))
-        toks = [w["t"] for w in tw]
-        if toks:
-            rule = toks[0].upper()
-            if rule in INCOTERMS:
-                trade("incoterms", {"rule": rule, "place": None})
+        # 'DEQ , Payment term : By T/T' / '8 % : Upon …' / '51 % : …' / '86 % : After inspection within 39 days …'
+        # 같은 줄 단어를 정렬 순서가 아니라 위치로 나눈다: 왼쪽(x<65) = 인도 조건, 오른쪽 = 결제 방식·일수
+        tw = pg.take(cfg["terms"])
+        rows = []
+        for w in sorted(tw, key=lambda w: w["y"]):
+            if rows and abs(w["y"] - rows[-1][0]["y"]) <= 0.9:
+                rows[-1].append(w)
             else:
-                of["delivery_terms"] = toks[0]
-            if len(toks) >= 2:
-                g["payment_terms"] = f"By {toks[1]}"
-                trade("payment_method", toks[1])
-            if len(toks) >= 6:
-                of["payment_schedule"] = (f"{toks[2]} % : Upon signing the contract / {toks[3]} % : Upon cargo arrival at the discharge port / "
-                                          f"{toks[4]} % : After inspection within {toks[5]} days from cargo arrival at the discharging port")
+                rows.append([w])
+        rows = [sorted(r, key=lambda w: w["x"]) for r in rows]
+        if rows:
+            left = [w["t"] for w in rows[0] if w["x"] < 65]
+            right = [w["t"] for w in rows[0] if w["x"] >= 65]
+            if left:
+                rule = left[0].upper()
+                if rule in INCOTERMS:
+                    trade("incoterms", {"rule": rule, "place": None})
+                else:                      # DEQ·DES·DAF·DDU 등 2020 이전 조건: 스키마 enum 밖
+                    of["delivery_terms"] = left[0]
+            if right:
+                g["payment_terms"] = f"By {right[0]}"
+                trade("payment_method", right[0])
+            pct = [next((w["t"] for w in r if w["x"] < 65), None) for r in rows[1:4]]
+            days = next((w["t"] for w in rows[3] if w["x"] >= 65), None) if len(rows) >= 4 else None
+            if len(rows) >= 4 and all(pct) and days:
+                of["payment_schedule"] = (f"{pct[0]} % : Upon signing the contract / {pct[1]} % : Upon cargo arrival at the discharge port / "
+                                          f"{pct[2]} % : After inspection within {days} days from cargo arrival at the discharging port")
         items, extra = table_rows(pg, cfg)
         g["totals"]["total"] = money(T("total"))
         s = lines(pg.take(cfg["signer"]))
@@ -415,7 +432,7 @@ def build(tname: str, j: dict) -> tuple[dict, dict]:
                 of[f] = v
         s = T("sailing")
         if s:
-            of["sailing_on_or_about"] = iso_date(s, mdy) or s
+            of["sailing_on_or_about"] = s
         trade("port_of_discharge", T("pod"))
         dterm = T("delivery_terms")
         if dterm:
@@ -465,7 +482,7 @@ def build(tname: str, j: dict) -> tuple[dict, dict]:
         g["number"] = T("number")
         d = T("departure")
         if d:
-            of["date_of_departure"] = iso_date(d, mdy) or d
+            of["date_of_departure"] = d
         trade("port_of_loading", T("pol")); trade("port_of_discharge", T("pod"))
         pay = T("pay")
         if pay:
@@ -495,13 +512,13 @@ def build(tname: str, j: dict) -> tuple[dict, dict]:
                 of[f] = v
         s = T("sailing")
         if s:
-            of["sailing_on_or_about"] = iso_date(s, mdy) or s
+            of["sailing_on_or_about"] = s
         trade("port_of_loading", T("pol")); trade("port_of_discharge", T("pod"))
         lc, lcd = two("lc")
         if lc:
             of["lc_number"] = lc
         if lcd:
-            of["lc_date"] = iso_date(lcd, mdy) or lcd
+            of["lc_date"] = lcd
         tl = lines(pg.take(cfg["terms"]))
         if tl:
             first = tl[0].split()
@@ -539,12 +556,21 @@ def build(tname: str, j: dict) -> tuple[dict, dict]:
     if meta["unused_words"]:
         why.append("words_outside_zones")
     meta["needs_review"] = why
+    # AI Hub는 금액을 무작위로 넣은 합성 문서 → 검산 평가(R-09~R-14, W-06)에서 뺄 수 있게 표시
+    from decimal import Decimal as _D
+    it = g["items"]
+    line_ok = all(abs(_D(str(i["quantity"])) * _D(i["unit_price"]) - _D(i["line_total"])) <= _D("0.01")
+                  for i in it if i["quantity"] is not None and i["unit_price"] and i["line_total"])
+    sum_ok = None
+    if g["totals"]["total"] and it and all(i["line_total"] for i in it):
+        sum_ok = abs(sum(_D(i["line_total"]) for i in it) - _D(g["totals"]["total"])) <= _D("0.01")
+    meta["arithmetic_consistent"] = bool(line_ok and sum_ok)
     return g, meta
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--root", default="/data/dgu/aihub_ocr_logistics/commercial_invoice")
+    ap.add_argument("--root", default="/data/dgu/DA1_TradePilot_LLM_V1/TradePilot/data/aihub_commercial_invoice")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
     root = Path(args.root)
@@ -572,13 +598,14 @@ def main() -> None:
         s["issuer"] += g["parties"]["issuer"] is not None
         s["bill_to"] += g["parties"]["bill_to"] is not None
         s["trade"] += g["trade"] is not None
+        s["arith_ok"] += meta["arithmetic_consistent"]
         s["items>0"] += len(g["items"]) > 0
         s["items_complete"] += bool(g["items"]) and all(i["description"] and i["quantity"] is not None and i["line_total"] for i in g["items"])
         unused[t].append(len(meta["unused_words"]) / max(1, meta["n_words"]))
         if meta["needs_review"]:
             review.append((doc, t, v["split"], ",".join(meta["needs_review"])))
         n_items[t].append(len(g["items"]))
-    keys = ["docs", "number", "issue_date", "currency", "issuer", "bill_to", "items>0", "items_complete", "total", "payment_terms", "trade"]
+    keys = ["docs", "number", "issue_date", "currency", "issuer", "bill_to", "items>0", "items_complete", "total", "payment_terms", "trade", "arith_ok"]
     L = ["# AI Hub 상업송장 → 스키마 v0.2 정답 자동 생성 결과\n",
          "스크립트 `members/hbj/aihub_split/build_gold_v02.py`. 칸별 채움 수(문서 수 대비)와 구역 밖 단어 비율.\n",
          "| 양식 | " + " | ".join(keys) + " | 구역 밖 단어(평균) | 품목 수(평균) |", "|" + "---|" * (len(keys) + 3)]

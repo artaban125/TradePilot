@@ -20,7 +20,7 @@
 
 사용 (서버):
     /data/dgu/miniconda3/envs/vlm-eval/bin/python members/hbj/aihub_split/split_commercial_invoice.py \
-        --root /data/dgu/aihub_ocr_logistics/commercial_invoice
+        --root /data/dgu/DA1_TradePilot_LLM_V1/TradePilot/data/aihub_commercial_invoice
 출력: <root>/splits/{train,dev,test,test_unseen}.txt, manifest.json, template_samples/*.png, SPLIT_REPORT.md
 """
 from __future__ import annotations
@@ -143,7 +143,7 @@ def write_report(out: Path, m: dict, tot: collections.Counter, unseen: str | Non
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--root", default="/data/dgu/aihub_ocr_logistics/commercial_invoice")
+    ap.add_argument("--root", default="/data/dgu/DA1_TradePilot_LLM_V1/TradePilot/data/aihub_commercial_invoice")
     ap.add_argument("--out", default=None, help="기본: <root>/splits")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--threshold", type=float, default=0.15)
