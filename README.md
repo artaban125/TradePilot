@@ -62,14 +62,16 @@ flowchart LR
     A[인보이스·PO 업로드<br/>이미지 / 스캔 PDF / 전자 PDF] --> B[입력 처리<br/>PDF→이미지, 전자 PDF 텍스트 추출]
     B --> C[VLM 필드 추출<br/>Qwen2.5-VL → JSON]
     C --> D[코드 검증<br/>정규화·검산·누락 탐지]
-    D --> E[번역·해설 생성<br/>용어사전 + RAG + 로컬 LLM]
-    E --> F[결과 화면<br/>원문 대조 · 한글 표 · 해설 · 체크리스트]
+    D --> E[키워드 RAG<br/>무역 용어집 매칭]
+    E --> G[LLM 번역<br/>무역 용어는 용어집으로 고정]
+    G --> H[LLM 해석<br/>쉬운 해설 · 체크리스트]
+    H --> F[결과 화면<br/>원문 대조 · 한글 표 · 해설 · 체크리스트]
 ```
 
 **설계 원칙**
 - **숫자는 코드가 책임진다.** 금액·날짜·수량은 LLM이 만들지 않고, 검증된 JSON 값을 그대로 넣는다.
-- **용어는 사전이 책임진다.** 무역 용어는 팀이 만든 용어사전(YAML)으로 번역하고, 같은 사전을 RAG 지식으로도 쓴다.
-- **LLM은 문장을 책임진다.** 품명·자유 문장 번역과 쉬운 해설 문장만 생성한다.
+- **용어는 용어집이 책임진다.** 영문 무역 용어집의 키워드로 문서 표현을 찾아(키워드 기반 RAG) 용어를 고정한다. 같은 영문 용어는 어느 문서에서든 같은 한국어로 나온다.
+- **LLM은 문장을 책임진다.** 같은 로컬 LLM을 두 번 호출해 ① 텍스트 칸을 자연스러운 한국어로 번역하고(용어는 자리표시로 고정했다가 용어집 번역으로 복원) ② 쉬운 해설과 체크리스트를 쓴다. 용어집에 없는 표현은 직역하고 "용어집 미등록"으로 표시한다.
 - **외부로 나가지 않는다.** 모든 모델은 로컬 GPU에서 실행한다.
 
 **사전 테스트 결과** (Qwen2.5-VL-7B, RTX 4090, 평가셋 송장 50건·발주서 50건)
@@ -87,7 +89,7 @@ flowchart LR
 | 이름 | 역할 | 한 줄 요약 |
 | --- | --- | --- |
 | **김종호** | Vision · Data | 문서를 "읽는" 부분: 데이터셋을 만들고 VLM으로 문서에서 정확한 JSON을 뽑아낸다 |
-| **이규남** | LLM · Backend | 문서를 "설명하는" 부분: 검증·용어사전·RAG·LLM으로 쉬운 해설과 체크리스트를 만들고 API로 제공한다 |
+| **이규남** | LLM · Backend | 문서를 "설명하는" 부분: 검증 엔진과 키워드 기반 RAG(한병준 님과 공동), LLM 번역·해석으로 한글 표와 쉬운 해설·체크리스트를 만들고 API로 제공한다 |
 | **한병준** | LLM · Frontend · PM | 문서를 "보여주는" 부분: 업로드부터 결과 확인까지 사용자 화면을 만들고 프로젝트 일정을 관리한다 |
 
 ### 김종호 — Vision · Data
@@ -117,9 +119,9 @@ flowchart LR
 | WBS | 작업 | 기간 | 완료 기준 |
 | --- | --- | --- | --- |
 | W-06 | 정규화·검증 엔진 | 12.04~12.07 | 날짜·금액 정규화, 품목·세금·총액 검산, 누락 탐지, "확인 필요" 플래그 |
-| W-08 | 한글 번역·해설·체크리스트 생성 | 12.07~12.09 | 숫자 보존 검사 통과, LLM 후보 2종(EXAONE-3.5 / A.X 4.0 Light) 비교 후 최종 모델 결정 |
+| W-08 | LLM 번역·해석 생성 | 12.07~12.09 | 텍스트 칸 번역(용어 고정·번역 후 검사), 해설·체크리스트, 번역 비교 실험(LLM 단독 vs 용어집 고정), LLM 후보 2종(EXAONE-3.5 / A.X 4.0 Light) 비교 후 최종 모델 결정 |
 | W-09 | 백엔드 API (FastAPI) | 12.09~12.10 | 업로드 → 결과 JSON 반환 엔드포인트, 모델 로딩 관리 |
-| W-07 | 용어사전·RAG 지식 구축 (검토) | 12.04~12.08 | 용어사전·대응 규칙·해설 예시, 벡터 인덱스 |
+| W-07 | 키워드 기반 RAG 구축 (공동) | 12.04~12.08 | 키워드 매칭 엔진(단어 경계·필드 구분), 미등록 용어 처리, 키워드 적중률 측정 |
 
 **산출물**: 검증 모듈(`validation.py`), 검색 모듈(`retrieval.py`), 생성 모듈(`generation.py`), 프롬프트(`backend/prompts/`), FastAPI 서버, README 실행 안내
 **검토 담당**: 김종호 님의 VLM 개선 실험, 한병준 님의 프런트엔드
@@ -132,12 +134,12 @@ flowchart LR
 
 | WBS | 작업 | 기간 | 완료 기준 |
 | --- | --- | --- | --- |
-| W-07 | 용어사전·RAG 지식 구축 (주 담당) | 12.04~12.08 | 무역 용어사전 YAML(약 100개), 문서 종류 안내, 대응 규칙, 해설 모범 예시 |
+| W-07 | 키워드 기반 RAG 구축 (공동) | 12.04~12.08 | 팀 보유 영문 무역 용어집을 YAML로 변환·중복 정리, 문서 종류 안내, 대응 규칙, 해설 모범 예시 |
 | W-10 | 프런트엔드 UI (React) | 12.04~12.10 | 업로드·원문 대조·체크리스트·오류 안내 화면 (목업 JSON으로 먼저 개발) |
 | W-11 | 통합·E2E 실행 (주 담당) | 12.10~12.11 | 대표 데모 시나리오 3건을 처음부터 끝까지 실행 (통합 MVP) |
 | PM | 일정·범위·회의·통합 의사결정 | 전 기간 | 계획서, 변경 기록, 발표 흐름 |
 
-**산출물**: React 프런트엔드(`frontend/`), 무역 지식 베이스(`knowledge/`), 통합 MVP, 발표 자료
+**산출물**: React 프런트엔드(`frontend/`), 무역 용어집(`knowledge/`), 통합 MVP, 발표 자료
 **검토 담당**: 이규남 님의 해설·체크리스트 생성
 
 ### 함께 하는 일
@@ -151,7 +153,7 @@ flowchart LR
 | --- | --- |
 | Vision (문서 인식) | Qwen2.5-VL-7B-Instruct (비교 후보: InternVL3-8B) |
 | LLM (해설 생성) | EXAONE-3.5-7.8B-Instruct / A.X 4.0 Light (비교 평가 후 결정) |
-| RAG | bge-m3 임베딩, Chroma 벡터 저장소, 키워드 + 벡터 하이브리드 검색 |
+| RAG | 키워드 기반 RAG (영문 무역 용어집 YAML 매칭). 벡터 검색(bge-m3)은 키워드 적중률이 부족할 때만 추가 |
 | 문서 처리 | pdfplumber, pypdfium2 |
 | Backend | Python, FastAPI, PyTorch, Hugging Face Transformers |
 | Frontend | React (Vite) |
@@ -165,7 +167,7 @@ TradePilot/
 │  ├─ src/                 입력 처리 · VLM 추출 · 검증 · 검색 · 생성 · 평가 모듈
 │  └─ prompts/             VLM·LLM 프롬프트 (버전 관리)
 ├─ frontend/               React 화면 (업로드 · 결과 대조 · 체크리스트)
-├─ knowledge/              무역 용어사전 · 대응 규칙 · 해설 예시 (YAML)
+├─ knowledge/              영문 무역 용어집 · 대응 규칙 · 해설 예시 (YAML)
 ├─ schemas/                추출 JSON 스키마 (공통 · 송장 · 발주서)
 ├─ data/                   데이터 안내 (실제 데이터는 Git에 올리지 않음)
 ├─ tools/                  데이터 내려받기·정제 스크립트
@@ -186,7 +188,7 @@ TradePilot/
 
 | 데이터 | 용량 | 명령 |
 | --- | --- | --- |
-| 평가셋 (송장 50 + 발주서 50) | 약 34 MB | `pip install gdown` → `python tools/download_data.py` |
+| 평가셋 (송장 50 + 발주서 50) | 약 34 MB | `python tools/download_data.py` |
 | 정제 데이터셋 (영문 5종 전체) | 약 9 GB | `pip install -r tools/dataset_prep/requirements.txt` → `python tools/dataset_prep/prepare_dataset.py` |
 
 대부분의 작업은 평가셋만으로 충분합니다. 자세한 내용은 [`data/README.md`](data/README.md)를 참고하세요.
@@ -220,7 +222,7 @@ TradePilot/
 | Vision 모델 | [Qwen/Qwen2.5-VL-7B-Instruct](https://huggingface.co/Qwen/Qwen2.5-VL-7B-Instruct) | Apache-2.0 |
 | LLM 후보 | [LGAI-EXAONE/EXAONE-3.5-7.8B-Instruct](https://huggingface.co/LGAI-EXAONE/EXAONE-3.5-7.8B-Instruct) | EXAONE AI Model License (비상업) |
 | LLM 후보 | A.X 4.0 Light (SK Telecom) | Apache-2.0 |
-| 임베딩 | [BAAI/bge-m3](https://huggingface.co/BAAI/bge-m3) | MIT |
+| 임베딩 (선택) | [BAAI/bge-m3](https://huggingface.co/BAAI/bge-m3) | MIT |
 
 - 개발과 평가에는 공개 합성 데이터만 사용하며, 실제 기업 문서는 포함하지 않습니다.
 - 이 저장소는 AI캠퍼스 교육 과정의 비상업 프로젝트입니다. EXAONE 모델은 라이선스에 따라 비상업 목적으로만 사용합니다.
