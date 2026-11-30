@@ -89,10 +89,10 @@ for _old, _new in _V2_REPLACE:
     assert SCHEMA_PROMPT_V2.count(_old) == 1, _old
     SCHEMA_PROMPT_V2 = SCHEMA_PROMPT_V2.replace(_old, _new)
 
-# ---------------------------------------------------------------- v3 (v2 + 일반 규칙 3개, 평가셋 문장은 넣지 않음)
-# v2 오류 분석(eval_v3)에서 나온 유형만 일반 규칙으로 보강:
-#   국가 칸에 주·지역 약자(CO, NSW)를 넣음 / 송장 notes 가 instructions 로 감 / 송장에 instructions 를 채움
-_V3_REPLACE = [
+# ---------------------------------------------------------------- v3a (첫 v3 초안, 기록용으로 남김)
+# v2 + 일반 규칙 3개. 검증 문서 100건(Qwen 원본)에서 효과가 작았고 "instructions 는 발주서에만" 문장이
+# 발주서 요청 문구 3건을 비우는 부작용을 냄 → 아래 v3 에서 수정. 결과: results/qwen25vl/dev_v3
+_V3A_REPLACE = [
     ('- city: the city name only (not the street, not the postal code).\n',
      '- city: the city name only (not the street, not the postal code).\n'
      '- country: the country name only, as printed; never a state, province or region code.\n'),
@@ -103,13 +103,35 @@ _V3_REPLACE = [
      '- notes: the text under a "Notes" label only. A sentence under "Notes" stays in notes even if it asks\n'
      '  for something.\n'),
 ]
+SCHEMA_PROMPT_V3A = SCHEMA_PROMPT_V2
+for _old, _new in _V3A_REPLACE:
+    assert SCHEMA_PROMPT_V3A.count(_old) == 1, _old
+    SCHEMA_PROMPT_V3A = SCHEMA_PROMPT_V3A.replace(_old, _new)
+
+# ---------------------------------------------------------------- v3 (v2 개선판, 평가셋 문장은 넣지 않음)
+# v2 → v3 바꾼 점 (검증 문서 100건 오류 분석 기준, 모두 정답과 같은 '칸 정의'만 추가):
+#   + country: 나라 이름만, 주·지역 약자 금지        (국가 칸에 OR·MA 등 주 약자)
+#   + notes:   "Notes" 아래 문장은 요청처럼 보여도 notes (송장 notes 가 instructions 로 감)
+#   + description: 품목 이름 줄만, 아래 작은 설명 줄 제외 (품명에 설명 문장까지 붙임)
+#   + discount_rate: 할인 열 값만, 세율은 할인이 아님   (세율 0.082 를 할인율에 넣음)
+#   - v3a 의 "instructions 는 발주서에만" 문장은 뺌 (발주서 요청 문구를 비우는 부작용)
+_V3_REPLACE = [
+    ('- city: the city name only (not the street, not the postal code).\n',
+     '- city: the city name only (not the street, not the postal code).\n'
+     '- country: the country name only, as printed; never a state, province or region code.\n'
+     '- description: the item name line only; do not add the smaller detail text printed under it.\n'
+     '- discount_rate: from the discount column only; a tax rate is not a discount.\n'),
+    ('- notes: the text under a "Notes" label only.\n',
+     '- notes: the text under a "Notes" label only. A sentence under "Notes" stays in notes even if it asks\n'
+     '  for something.\n'),
+]
 SCHEMA_PROMPT_V3 = SCHEMA_PROMPT_V2
 for _old, _new in _V3_REPLACE:
     assert SCHEMA_PROMPT_V3.count(_old) == 1, _old
     SCHEMA_PROMPT_V3 = SCHEMA_PROMPT_V3.replace(_old, _new)
 
 # ---------------------------------------------------------------- s01: 팀 추출 스키마 v0.1 (schemas/, 6b7fa60) 형식
-# 칸 구조·순서는 tools/gold_to_schema.py 와 같다. 칸 설명은 v3 규칙을 그대로 옮기고, 새 칸 설명만 추가했다.
+# 칸 구조·순서는 tools/gold_to_schema.py 와 같다. 칸 설명은 v3(v3.1) 규칙을 그대로 옮기고, 새 칸 설명만 추가했다.
 SCHEMA_PROMPT_S01 = """You are a document information extraction system.
 Read this business document image and return ONLY one JSON object in the TradePilot extraction schema v0.1.
 Use the structure for the document type (invoice or purchase_order). Keep the keys in this order.
@@ -200,9 +222,114 @@ Rules:
 - Use null for anything not printed in the document. Do not guess.
 - Output JSON only, no explanation, no markdown fences."""
 
+# ---------------------------------------------------------------- s02: 팀 추출 스키마 v0.2 (schemas/, 01a9c4e)
+# 칸 구조·권장 출력 순서는 schemas/README.md 와 tools/gold_to_schema.py(ORDER) 와 같다 (발주서는 instructions 가 notes 앞).
+# 칸 설명은 v3 규칙 + v0.2 새 칸(details·tax_id·routing_number·bank 공통·other_fields 정해 둔 키). 평가셋 문장은 넣지 않음.
+SCHEMA_PROMPT_S02 = """You are a document information extraction system.
+Read this business document image and return ONLY one JSON object in the TradePilot extraction schema v0.2.
+Use the structure for the document type (invoice or purchase_order). Keep the keys in this order,
+always write every key shown (use null when not printed), and do not add other keys.
+
+Invoice:
+{
+  "schema_version": "0.2",
+  "doc_type": "invoice",
+  "invoice_kind": "commercial" | "proforma" | null,
+  "number": string,
+  "issue_date": "YYYY-MM-DD",
+  "due_date": "YYYY-MM-DD" or null,
+  "currency": "ISO 4217 code, e.g. USD, EUR, GBP",
+  "parties": {"issuer": ISSUER, "bill_to": PARTY, "ship_to": PARTY},
+  "items": [ITEM, ...],
+  "totals": TOTALS,
+  "payment_terms": string or null,
+  "payment_instructions": string or null,
+  "bank": BANK or null,
+  "notes": string or null,
+  "trade": TRADE or null,
+  "other_fields": {"name": "value", ...},
+  "other_text": []
+}
+
+Purchase order:
+{
+  "schema_version": "0.2",
+  "doc_type": "purchase_order",
+  "number": string,
+  "issue_date": "YYYY-MM-DD",
+  "delivery_date": "YYYY-MM-DD" or null,
+  "currency": "ISO 4217 code",
+  "parties": {"issuer": ISSUER, "vendor": PARTY, "deliver_to": PARTY},
+  "items": [ITEM, ...],
+  "totals": TOTALS,
+  "payment_terms": string or null,
+  "instructions": string or null,
+  "carrier": string or null,
+  "requested_by": string or null,
+  "bank": BANK or null,
+  "notes": string or null,
+  "trade": TRADE or null,
+  "other_fields": {"name": "value", ...},
+  "other_text": []
+}
+
+ISSUER = {"name": string, "city": string, "country": string, "tax_id": string or null}
+PARTY = {"name": string, "city": string, "country": string} or null
+ITEM = {"sku": string, "description": string, "details": string or null, "quantity": number, "unit": string or null,
+        "unit_price": "decimal string", "discount_rate": "decimal string, 2% -> 0.02, none -> 0.00",
+        "tax_rate": "decimal string" or null, "line_total": "decimal string",
+        "hs_code": null, "country_of_origin": null}
+TOTALS = {"gross": string or null, "discount_total": string or null, "subtotal": string, "freight": string or null,
+          "taxes": [{"label": string or null, "rate": "decimal string" or null, "amount": "decimal string"}, ...],
+          "tax_total": string or null, "total": string}
+BANK = {"bank_name": string or null, "account_name": string or null, "account_number": string or null,
+        "routing_number": string or null, "iban": string or null, "swift": string or null}
+TRADE = {"incoterms": {"rule": "EXW|FCA|CPT|CIP|DAP|DPU|DDP|FAS|FOB|CFR|CIF", "place": string} or null,
+         "payment_method": string or null, "port_of_loading": string or null, "port_of_discharge": string or null,
+         "latest_shipment_date": "YYYY-MM-DD" or null, "partial_shipment": "allowed" | "not_allowed" | null,
+         "transshipment": "allowed" | "not_allowed" | null}
+
+Field meaning:
+- issuer: the company whose letterhead/logo is on the document (seller on an invoice, buyer on a purchase order).
+  tax_id: the issuer's tax number exactly as printed with its label (e.g. "VAT GB123456789", "EIN 12-3456789").
+- bill_to: "Bill to" block. ship_to: "Ship to" block. Fill both if both are printed, even if identical.
+- vendor: the "Vendor" / "Supplier" block of a purchase order.
+- deliver_to: "Deliver to" block. Fill it even if it is the same company as the issuer.
+- city: the city name only (not the street, not the postal code).
+- country: the country name only, as printed; never a state, province or region code.
+- description: the item name line only. details: the smaller description line printed under the item name.
+- unit: the unit of measure printed for the item; null if not printed.
+- discount_rate: from the discount column only; a tax rate is not a discount.
+- tax_rate: the item's tax rate only if the item table has a tax column; otherwise null.
+- Rates keep the printed digits: 8.2% -> "0.082", 8.25% -> "0.0825".
+- taxes: one entry per printed tax line. tax_total: the printed tax amount.
+- payment_terms: the short terms line (e.g. "Net 30 days").
+- payment_instructions: only a sentence that tells how to pay (bank account, IBAN, transfer, cheque, payment method).
+- bank: the bank details printed on the document. account_number: the "Account" number.
+  routing_number: the routing number. swift: the SWIFT/BIC code.
+- instructions: a sentence that asks the vendor to do something (e.g. "Please send an order confirmation.",
+  "Ship all items in one delivery."). It may be printed without a label, right below the payment terms;
+  it is still instructions, not payment_instructions and not notes.
+- notes: the text under a "Notes" label only. A sentence under "Notes" stays in notes even if it asks
+  for something.
+- other_fields: other printed "label: value" references. Use these names when they apply: order_id, order_date
+  (YYYY-MM-DD), customer_id, po_number, salesperson, account_number (purchase order), approved_by.
+  Leave out the ones not printed.
+- trade: only if Incoterms or other trade terms are printed; otherwise null. other_text: [].
+- Do not put footer text (thank-you lines, website, e-mail, phone at the bottom of the page) in any field.
+
+Rules:
+- Copy names, SKUs and texts exactly as printed, including accented letters (e.g. ö, é, å; do not change ö to ø).
+- Money values: digits and a dot only, no currency symbol, no thousands separator (e.g. "12814.65").
+- Discount amounts are positive numbers (e.g. "243.01").
+- Use null for anything not printed in the document. Do not guess.
+- Output JSON only, no explanation, no markdown fences."""
+
 PROMPTS = {  # --prompt 이름 -> (버전 문자열, 스키마 프롬프트)
     "v1": (PROMPT_VERSION, SCHEMA_PROMPT),
     "v2": ("v2-20261127", SCHEMA_PROMPT_V2),
-    "v3": ("v3-20261130", SCHEMA_PROMPT_V3),
+    "v3a": ("v3-20261130", SCHEMA_PROMPT_V3A),        # 첫 v3 초안 (dev_v3 결과의 버전 문자열 그대로)
+    "v3": ("v3.1-20261130", SCHEMA_PROMPT_V3),
     "s01": ("s01-20261130 (schema v0.1)", SCHEMA_PROMPT_S01),
+    "s02": ("s02-20261130 (schema v0.2)", SCHEMA_PROMPT_S02),
 }
