@@ -1,4 +1,4 @@
-# TradePilot 용어집 (통합본 v0.2, 추출 JSON 스키마 v0.1 반영)
+# TradePilot 용어집 (통합본 v0.3, 추출 JSON 스키마 v0.1 반영)
 
 작성: 한병준 / 2026.11.30 / 관련 작업: W-07 키워드 기반 RAG
 배경과 데이터 선정 이유: [`../RAG_데이터_점검.md`](../RAG_데이터_점검.md)
@@ -9,8 +9,8 @@
 | 파일 | 형식을 고른 이유 | 내용 | 규모 |
 | --- | --- | --- | --- |
 | `schema_field_labels.yaml` | YAML: 사람이 고치는 파일 | **스키마 칸 → 한국어 칸 이름 번역표**. 화면 표 제목, enum 값(인코텀즈·송장 종류·분할선적 허용 여부) 번역, `other_fields` 키 번역 | 63칸 + other_fields 키 13개 |
-| `glossary_core.yaml` | YAML: 사람이 고치는 파일 (설계서 2.2 형식) | **핵심 용어집**. 서버 문서에 실제로 나오는 표현 + 무역 핵심 용어. 대표 번역(`ko`), 쉬운 설명(`explain`), 찾을 칸(`fields`) | 205개 |
-| `glossary_all.jsonl` | JSONL: 자동 생성, 크고 한 줄에 한 항목 | 핵심 + 스키마 칸 이름 + 기존 용어집 4종 + 국가·통화·EN16931 코드표를 **한 스키마로 통합** | 8,894개 |
+| `glossary_core.yaml` | YAML: 사람이 고치는 파일 (설계서 2.2 형식) | **핵심 용어집**. 서버 문서에 실제로 나오는 표현 + 무역 핵심 용어. 대표 번역(`ko`), 쉬운 설명(`explain`), 찾을 칸(`fields`). 이규남 추가안 선별 반영(`refs: knlee`) | 233개 |
+| `glossary_all.jsonl` | JSONL: 자동 생성, 크고 한 줄에 한 항목 | 핵심 + 스키마 칸 이름 + 기존 용어집 4종 + 국가·통화·EN16931 코드표를 **한 스키마로 통합** | 8,922개 |
 | `hs_codes.jsonl` | JSONL | 관세청 HS부호 2026 (용량이 커서 분리, `items[].hs_code` 조회용) | 12,469개 |
 | `trade_qa.jsonl` | JSONL | KOTRA 무역투자 질의응답 (용어가 아니라 해설 문체·지식 참고용) | 291건 |
 | `validation_report.md` | 자동 생성 | 원천별 정합성 검증, 스키마 정합성, 서버 문서 대비 칸별 적중률, 스키마 검토 사항 | |
@@ -75,7 +75,7 @@ VLM이 문서를 스키마 v0.1 JSON으로 바꾼 뒤, 용어집은 **칸 단위
    - HS 코드는 `hs_codes.jsonl`에서 찾는다.
 3. **텍스트 칸 용어 매칭** (`payment_terms`, `payment_instructions`, `notes`, `instructions`, `other_text`)
    - `tier in (core, reference)`이고 `match_ok`이면서 `fields`에 그 칸이 들어 있는 항목만 쓴다. `core`가 우선이다.
-4. **번역이 겹치면 core 번역**을 쓴다. 출처 간 번역 불일치 74건은 `validation_report.md` 13장에 있다.
+4. **번역이 겹치면 core 번역**을 쓴다. 출처 간 번역 불일치 80건은 `validation_report.md` 13장에 있다.
 5. `low`, `trade_qa`는 해설 생성 때 참고하는 근거로만 쓴다.
 
 ## 다시 만들기
@@ -84,7 +84,7 @@ VLM이 문서를 스키마 v0.1 JSON으로 바꾼 뒤, 용어집은 **칸 단위
 pip install pyyaml openpyxl pypdf olefile
 python members/hbj/rag_data/glossary/build_glossary.py
 ```
-원천 파일은 `data/glossary_raw/`(git 제외)에 있어야 합니다. 출처 URL과 라이선스는 항목마다 `source`에 들어 있습니다.
+원천 파일은 `members/hbj/rag_data/raw/`(git 제외, `rag_data/.gitignore`)에 있어야 합니다. 이 폴더는 팀원 PC에 없으므로, 다시 만들려면 한병준에게 받거나 아래 출처에서 내려받아 같은 파일명으로 넣습니다. 출처 URL과 라이선스는 항목마다 `source`에 들어 있습니다.
 
 ## 검증 요약 (자세한 내용은 `validation_report.md`)
 

@@ -1,6 +1,6 @@
 """TradePilot 용어집 통합 빌드 + 정합성 검증.
 
-원천(data/glossary_raw/) 12종을 하나의 스키마로 합쳐 아래 파일을 만든다.
+원천(members/hbj/rag_data/raw/, git 제외) 12종을 하나의 스키마로 합쳐 아래 파일을 만든다.
   glossary_all.jsonl    용어 전체 (핵심 + 스키마 칸 이름 + 기존 용어집 4종 + 코드표)
   hs_codes.jsonl        관세청 HS부호 2026 (12,469건, 용량 때문에 분리)
   trade_qa.jsonl        KOTRA 무역투자 질의응답 (용어가 아닌 참고 지식)
@@ -32,8 +32,8 @@ import yaml
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
-RAW = ROOT / "data" / "glossary_raw"
-SCHEMA_DIR = ROOT / "schemas"
+RAW = HERE.parent / "raw"          # members/hbj/rag_data/raw (git 제외, rag_data/.gitignore)
+SCHEMA_DIR = ROOT / "schemas"      # 읽기만 함
 OUT = HERE
 
 # 핵심 용어가 fields를 따로 적지 않았을 때 찾는 칸 (스키마 v0.1 경로, '*'는 아무 칸)
@@ -68,8 +68,8 @@ SOURCES = {
               "url": "https://www.data.go.kr/data/15064534/fileData.do", "license": "이용허락범위 제한 없음"},
     "kotra": {"name": "대한무역투자진흥공사_국제비즈니스관련 용어정리 (2023-01-01)", "file": "kotra_intl_business_terms_20230101.hwp",
               "url": "https://www.data.go.kr/data/15004095/fileData.do", "license": "이용허락범위 제한 없음"},
-    "motie2013": {"name": "산업통상자원부 통상관련 용어집 (2013-06-11, PDF)", "file": "motie_trade_policy_terms_2013.pdf",
-                  "url": "https://www.motie.go.kr", "license": "확인 필요 (공공저작물, 출처 표시)"},
+    "motie2013": {"name": "산업통상부_통상 용어 정보 (통상관련 용어집, 2013-06-11, PDF)", "file": "motie_trade_policy_terms_2013.pdf",
+                  "url": "https://www.data.go.kr/data/3077130/fileData.do", "license": "공공누리 제3유형 (출처표시, 변경금지)"},
     "mofa": {"name": "외교부_국가_지역별 표준코드 (2026-07-15)", "file": "mofa_country_codes_20260715.csv",
              "url": "https://www.data.go.kr/data/15076566/fileData.do", "license": "이용허락범위 제한 없음"},
     "kf": {"name": "한국국제교류재단_국가코드 (2024-12-31)", "file": "kf_country_codes_20241231.csv",
@@ -886,12 +886,20 @@ def schema_gaps(corpus, okeys):
     conv = (ROOT / "tools" / "gold_to_schema.py").read_text(encoding="utf-8")
     bank, refs, dates, item = g.get("bank", {}), g.get("refs", {}), g.get("dates", {}), g.get("item_extra", {})
     n = lambda d, k: d.get(k, 0)
-    if 'bank.get("account_number")' in conv and n(bank, "invoice|account"):
-        note("gap", f"송장 계좌번호: gold 키는 `bank.account`({n(bank, 'invoice|account'):,}건)인데 변환기는 `bank.get(\"account_number\")`를 읽어 "
-                    "bank.account_number가 항상 null이 됨 → tools/gold_to_schema.py 수정 필요 (담당: 이규남)")
+    if 'bank.get("account")' not in conv and n(bank, "invoice|account"):
+        note("gap", f"송장 계좌번호: gold 키는 `bank.account`({n(bank, 'invoice|account'):,}건)인데 변환기가 이 키를 읽지 않아 "
+                    "bank.account_number가 항상 null이 됨 → tools/gold_to_schema.py 수정 필요")
+    elif n(bank, "invoice|account"):
+        note("gap", f"(해결됨) 송장 계좌번호 {n(bank, 'invoice|account'):,}건: 변환기가 gold `bank.account`를 읽도록 수정됨 (7687647)")
     if "routing" not in conv:
         note("gap", f"라우팅 번호: gold `bank.routing` 송장 {n(bank, 'invoice|routing'):,}건·발주서 {n(bank, 'purchase_order|routing'):,}건 인쇄, "
-                    "스키마 bank에 칸이 없고 변환기도 버림 → bank.routing 칸 추가 또는 other_fields.routing 제안")
+                    "스키마 bank에 칸이 없고 변환기도 버림 → bank.routing 칸 추가 또는 other_fields 보관 제안")
+    else:
+        rk = re.search(r'other\["(\w+)"\]\s*=\s*str\(routing\)', conv)
+        note("gap", f"(부분 해결) 라우팅 번호 송장 {n(bank, 'invoice|routing'):,}건·발주서 {n(bank, 'purchase_order|routing'):,}건: "
+                    f"변환기가 other_fields.{rk.group(1) if rk else '?'}로 보관. 스키마 bank.routing 칸 추가 여부는 W-02에서 결정")
+        if rk and rk.group(1) not in {x['key'] for x in okeys}:
+            note("gap", f"  - 번역표 other_fields_keys에 `{rk.group(1)}` 키 없음 → schema_field_labels.yaml에 추가 필요")
     if n(bank, "purchase_order|bank_name"):
         note("gap", f"발주서 은행 정보: 발주서 {n(bank, 'purchase_order|bank_name'):,}건에 은행명이 인쇄돼 있으나 "
                     "스키마 bank가 송장 전용이라 버려짐 → 발주서에도 bank 허용할지 W-02에서 결정")

@@ -106,9 +106,9 @@ other_fields_keys:
   - {key: po_number, ko: 발주 번호, doc_types: [invoice], count: 3817, glossary: [lbl_po_number]}
   - {key: salesperson, ko: 영업 담당자, doc_types: [invoice], count: 2093, glossary: [lbl_salesperson]}
   - {key: account_number, ko: 거래처 계정 번호, doc_types: [purchase_order], count: 7370, glossary: [lbl_account_no], note: "발주서의 이 값은 은행 계좌가 아니라 공급업체가 붙인 거래처 번호"}
-  # 아래는 문서에 인쇄되지만 v0.1 변환에서 빠지는 값 (W-02 검토 사항, validation_report.md 15장)
+  # 아래는 스키마 v0.1에 칸이 없어 other_fields로 가거나 변환에서 빠지는 값 (W-02 검토 사항, validation_report.md 16장)
   - {key: order_date, ko: 주문일, doc_types: [invoice], count: 6654, glossary: [lbl_order_date], note: "gold의 dates.order_date. 지금 gold_to_schema.py는 버림"}
-  - {key: routing, ko: 라우팅 번호(미국 은행 번호), doc_types: [invoice, purchase_order], count: 3548, glossary: [bank_routing], note: "gold의 bank.routing. 스키마 bank 블록에 칸이 없음"}
+  - {key: bank_routing, ko: 라우팅 번호(미국 은행 번호), doc_types: [invoice, purchase_order], count: 3548, glossary: [bank_routing], note: "gold의 bank.routing. 스키마 bank 블록에 칸이 없어 gold_to_schema.py가 other_fields.bank_routing으로 보관 (7687647)"}
   - {key: approved_by, ko: 승인자, doc_types: [purchase_order], glossary: [lbl_approved_by]}
   - {key: balance_due, ko: 미지급 잔액, glossary: [lbl_balance_due]}
   - {key: amount_paid, ko: 기지급액, glossary: [lbl_amount_paid]}
