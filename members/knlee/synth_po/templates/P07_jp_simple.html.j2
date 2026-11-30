@@ -1,0 +1,35 @@
+{% import '_macros.j2' as m with context %}<!doctype html><html><head><meta charset="utf-8"><style>
+{% include '_base.css' %}
+.meta { text-align: right; } .meta .ln { margin: 0; }
+.title { text-align: center; font-size: 1.6em; letter-spacing: 4px; border-bottom: 2px solid #333; padding-bottom: 4px; margin: 10px 0 14px; }
+.two { display: flex; justify-content: space-between; gap: 20px; }
+.two .v { flex: 1; } .two .v .pname { font-size: 1.2em; border-bottom: 1px solid #333; display: inline-block; }
+.two .b { flex: 1; text-align: right; position: relative; }
+.hanko { position: absolute; right: 0; top: 0; width: 54px; height: 54px; border: 2px solid #c0392b; color: #c0392b; font-size: .7em;
+         display: flex; align-items: center; justify-content: center; text-align: center; opacity: .8; }
+.intro { margin: 12px 0 6px; }
+table.items th { border-top: 1.5px solid #333; border-bottom: 1px solid #333; padding: 4px; font-weight: normal; }
+table.items td { border-bottom: 1px solid #ddd; padding: 4px; }
+.tw { display: flex; justify-content: flex-end; }
+table.totals { width: 75mm; }
+table.totals th { text-align: left; font-weight: normal; padding: 2px; } table.totals td { text-align: right; padding: 2px; }
+table.totals tr.grand th, table.totals tr.grand td { border-top: 1.5px solid #333; font-weight: bold; }
+.terms { margin-top: 10px; } .ln { margin: 1px 0; }
+.bank { margin-top: 6px; font-size: .92em; } .bank .bh { font-weight: bold; }
+</style></head><body><div class="page">
+<div class="meta">{{ m.kv_lines(d.hdr) }}</div>
+<div class="title">{{ d.title }}</div>
+<div class="two">
+  <div class="v"><div style="font-size:.85em">{{ m.segs(d.vendor_label) }}</div>{{ m.party(d.vendor) }}</div>
+  <div class="b">{% if d.sign.stamp %}<div class="hanko">{{ d.sign.stamp_text }}</div>{% endif %}<div style="padding-right:64px">{{ m.party(d.buyer) }}</div></div>
+</div>
+{% if d.deliver_to %}<div class="intro"><b>{{ m.segs(d.deliver_label) }}:</b> {{ P(d.deliver_to.name) }}, {% for line in d.deliver_to.lines %}{{ m.segs(line) }}{% if not loop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+<div class="intro">We are pleased to place our order as follows.</div>
+{{ m.items_table(d) }}
+<div class="tw">{{ m.totals_block(d) }}</div>
+<div class="terms">{{ m.kv_lines(d.terms) }}</div>
+{{ m.texts(d) }}
+{{ m.bank_block(d) }}
+{{ m.notes_instr(d) }}
+<div style="display:flex;justify-content:space-between;align-items:flex-end">{{ m.requested(d) }}{{ m.signature(d, side='', show_company=False) }}</div>
+</div></body></html>

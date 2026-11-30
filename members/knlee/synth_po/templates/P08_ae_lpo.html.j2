@@ -1,0 +1,41 @@
+{% import '_macros.j2' as m with context %}<!doctype html><html><head><meta charset="utf-8"><style>
+{% include '_base.css' %}
+.band { background: {{ S.accent }}; color: #fff; margin: -{{ S.pad }}mm -{{ S.pad }}mm 0; padding: 8mm {{ S.pad }}mm 5mm; display: flex; justify-content: space-between; }
+.band .co { font-size: 1.6em; font-weight: bold; }
+.band .ar { font-size: 1.3em; direction: rtl; }
+.tl { display: flex; justify-content: space-between; align-items: flex-end; margin: 14px 0 10px; }
+.tl .t { font-size: 1.6em; font-weight: bold; color: {{ S.accent }}; border-bottom: 3px solid #d4a017; }
+.two { display: flex; justify-content: space-between; gap: 16px; }
+.two > div:first-child { flex: 1.2; }
+table.kv { width: 85mm; }
+table.kv th, table.kv td { border: 1px solid #ccc; padding: 4px 8px; text-align: left; font-weight: normal; }
+table.kv td { font-weight: bold; }
+table.items { margin-top: 12px; }
+table.items th { background: {{ S.accent }}; color: #fff; padding: 5px; }
+table.items td { border-bottom: 1px solid #ccc; padding: 6px 5px; }
+.tw { display: flex; justify-content: flex-end; }
+table.totals { width: 85mm; margin-top: 6px; }
+table.totals th { text-align: left; font-weight: normal; padding: 2px 4px; } table.totals td { text-align: right; padding: 2px 4px; }
+table.totals tr.grand th, table.totals tr.grand td { font-weight: bold; }
+table.terms { margin-top: 10px; }
+table.terms th, table.terms td { border: 1px solid #ccc; padding: 4px 8px; text-align: left; }
+table.terms th { width: 30%; }
+.bank { margin-top: 6px; } .bank .bh { font-weight: bold; }
+</style></head><body><div class="page">
+<div class="band"><div><div class="co">{{ P(d.buyer.name) }}</div><div style="font-size:.9em">{{ m.segs(d.buyer.lines[0]) }} {% for line in d.buyer.lines[1:-1] %}· {{ m.segs(line) }} {% endfor %}</div></div>
+<div class="ar">شركة للتجارة العامة ذ.م.م</div></div>
+<div class="tl"><div class="t">{{ d.title }}</div><div>{{ m.segs(d.buyer.lines[-1]) }}</div></div>
+<div class="two">
+  <div><b>{{ m.segs(d.vendor_label) }}</b>{{ m.party(d.vendor) }}
+  {% if d.deliver_to %}<div style="margin-top:6px"><b>{{ m.segs(d.deliver_label) }}</b>{{ m.party(d.deliver_to) }}</div>{% endif %}</div>
+  <div>{{ m.kv_table(d.hdr) }}</div>
+</div>
+{{ m.items_table(d) }}
+<div class="tw">{{ m.totals_block(d) }}</div>
+{{ m.texts(d) }}
+{{ m.kv_table(d.terms, cls='terms') }}
+{{ m.bank_block(d) }}
+{{ m.notes_instr(d) }}
+{{ m.requested(d) }}
+{{ m.signature(d, show_company=False) }}
+</div></body></html>

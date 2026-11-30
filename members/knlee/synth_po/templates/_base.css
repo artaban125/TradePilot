@@ -1,0 +1,19 @@
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #fff; }
+body { font-family: {{ S.font }}; font-size: {{ S.fs }}px; color: #111; line-height: 1.35; }
+.page { width: 210mm; padding: {{ S.pad }}mm; position: relative; }  /* 넘치면 2쪽이 되어 검사에서 걸림 */
+table { border-collapse: collapse; width: 100%; }
+th, td { vertical-align: top; }
+.r { text-align: right; } .c { text-align: center; } .l { text-align: left; }
+.det { font-style: italic; color: #333; font-size: .92em; }
+.pname { font-weight: bold; }
+.sig { white-space: nowrap; font-family: "Segoe Script", "Brush Script MT", "URW Chancery L", cursive; font-size: 24px; color: #1b2f6b; transform: rotate(-4deg); margin: 4px 0 0 10px; }
+.stamp { display: inline-block; border: 3px double {{ S.accent }}; color: {{ S.accent }}; padding: 2px 12px; font-weight: bold;
+         letter-spacing: 2px; transform: rotate(-8deg); opacity: .8; margin: 2px 0 2px 30px; }
+.sigblock { width: 46%; margin-top: 10px; }
+.sigblock.right { margin-left: auto; text-align: left; }
+.sline { border-top: 1px solid #444; padding-top: 3px; margin-top: 2px; }
+.otext { margin-top: 6px; font-weight: bold; }
+.note, .instr, .req { margin-top: 6px; }
+.k-desc { width: 34%; }

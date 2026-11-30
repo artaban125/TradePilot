@@ -1,0 +1,46 @@
+{% import '_macros.j2' as m with context %}<!doctype html><html><head><meta charset="utf-8"><style>
+{% include '_base.css' %}
+.lh { text-align: center; }
+.lh .co { font-size: 1.9em; font-weight: bold; color: {{ S.accent }}; }
+.rule { border-top: 1px solid {{ S.accent }}; border-bottom: 3px solid {{ S.accent }}; height: 5px; margin: 6px 0 12px; }
+.title { text-align: center; font-size: 1.75em; font-weight: bold; }
+.sub { text-align: center; font-style: italic; margin-bottom: 12px; }
+.two { display: flex; justify-content: space-between; gap: 20px; }
+.two .l { flex: 1.4; } .two .rt { flex: 1; }
+.ln { margin: 1px 0; }
+table.items { margin-top: 10px; }
+table.items th, table.items td { border: 1px solid #222; padding: 4px 6px; }
+table.items th { background: #e6e6e6; }
+table.items tfoot td { font-weight: bold; }
+.terms { margin-top: 10px; }
+.sigs { display: flex; justify-content: space-between; margin-top: 22px; text-align: center; }
+.sigs > div { width: 45%; }
+.round { display: inline-block; width: 120px; height: 120px; border: 3px solid #c0392b; border-radius: 50%; color: #c0392b;
+         line-height: 112px; font-weight: bold; font-size: .9em; transform: rotate(-12deg); opacity: .75; margin-top: -40px; }
+.bank { margin-top: 8px; } .bank .bh { font-weight: bold; }
+</style></head><body><div class="page">
+<div class="lh"><div class="co">{{ P(d.buyer.name) }}</div>
+<div>{{ m.party_oneline(d.buyer) }}</div></div>
+<div class="rule"></div>
+<div class="title">{{ d.title }}</div><div class="sub">(ĐƠN ĐẶT HÀNG)</div>
+<div class="two">
+  <div class="l"><div><b>{{ m.segs(d.vendor_label) }}:</b> {{ P(d.vendor.name) }}</div>
+    <div><b>Address:</b> {% for line in d.vendor.lines %}{{ m.segs(line) }}{% if not loop.last %}, {% endif %}{% endfor %}</div>
+    {% if d.deliver_to %}<div><b>{{ m.segs(d.deliver_label) }}:</b> {{ P(d.deliver_to.name) }}, {% for line in d.deliver_to.lines %}{{ m.segs(line) }}{% if not loop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+  </div>
+  <div class="rt">{{ m.kv_lines(d.hdr, sep=' : ') }}</div>
+</div>
+<p>Dear Sir/Madam,<br>We would like to order the following goods:</p>
+{{ m.items_table(d, totals_in_table=True) }}
+{{ m.texts(d) }}
+<div class="terms">{{ m.kv_lines(d.terms, prefix='*') }}</div>
+{{ m.bank_block(d) }}
+{{ m.notes_instr(d) }}
+{{ m.requested(d) }}
+<div class="sigs">
+  <div><b>CONFIRMED BY SELLER</b><div class="sig">&nbsp;</div><div>{{ d.vendor.name.disp }}</div></div>
+  <div><b>FOR AND ON BEHALF OF BUYER</b><div class="sig">{{ d.sign.cursive }}</div>
+    {% if d.sign.stamp %}<div class="round">{{ d.sign.stamp_text }}</div>{% endif %}
+    <div>{% if d.sign.approver %}{{ m.segs(d.sign.approver.value) }}{% else %}{{ d.sign.cursive }}{% endif %}<br>{{ d.sign.title }}</div></div>
+</div>
+</div></body></html>

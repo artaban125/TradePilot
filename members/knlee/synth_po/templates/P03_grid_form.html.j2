@@ -1,0 +1,33 @@
+{% import '_macros.j2' as m with context %}<!doctype html><html><head><meta charset="utf-8"><style>
+{% include '_base.css' %}
+.ttl { display: flex; justify-content: space-between; align-items: baseline; border: 2px solid {{ S.line }}; border-bottom: none; padding: 6px 8px; }
+.ttl b { font-size: 1.6em; letter-spacing: 2px; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; border: 2px solid {{ S.line }}; }
+.cell { border: 1px solid {{ S.line }}; padding: 4px 6px; min-height: 44px; }
+.cell .cl { font-size: .75em; color: #555; text-transform: uppercase; letter-spacing: .5px; }
+.cell .party { margin-top: 2px; }
+.cell.span { grid-column: 1 / span 2; }
+.sub { display: grid; grid-template-columns: 1fr 1fr; }
+table.items { border: 2px solid {{ S.line }}; border-top: none; }
+table.items th { border: 1px solid {{ S.line }}; font-size: .8em; padding: 3px; background: #f0f0f0; }
+table.items td { border-left: 1px solid {{ S.line }}; border-right: 1px solid {{ S.line }}; padding: 4px; }
+table.items tbody tr:last-child td { padding-bottom: 30px; }
+table.items tfoot td { border: 1px solid {{ S.line }}; padding: 3px 4px; }
+table.items tr.grand td { font-weight: bold; }
+.foot { display: grid; grid-template-columns: 1.2fr 1fr; border: 2px solid {{ S.line }}; border-top: none; }
+.bank .bh { font-size: .75em; color: #555; text-transform: uppercase; }
+</style></head><body><div class="page">
+<div class="ttl"><b>{{ d.title }}</b><span>{{ m.segs(d.hdr[0].label) }}: <b>{{ m.segs(d.hdr[0].value) }}</b></span></div>
+<div class="grid">
+  <div class="cell"><div class="cl">{{ m.segs(d.vendor_label) }}</div>{{ m.party(d.vendor) }}</div>
+  <div class="cell"><div class="cl">Buyer</div>{{ m.party(d.buyer) }}</div>
+  <div class="cell">{% if d.deliver_to %}<div class="cl">{{ m.segs(d.deliver_label) }}</div>{{ m.party(d.deliver_to) }}{% else %}<div class="cl">Remarks</div>{% endif %}</div>
+  <div class="cell sub" style="padding:0">{% for r in d.hdr[1:] %}<div class="cell"><div class="cl">{{ m.segs(r.label) }}</div>{{ m.segs(r.value) }}</div>{% endfor %}</div>
+  {% for r in d.terms %}<div class="cell {{ 'span' if loop.last and loop.length is odd else '' }}"><div class="cl">{{ m.segs(r.label) }}</div>{{ m.segs(r.value) }}</div>{% endfor %}
+</div>
+{{ m.items_table(d, totals_in_table=True) }}
+<div class="foot">
+  <div class="cell">{{ m.texts(d) }}{{ m.notes_instr(d) }}{{ m.bank_block(d) }}{{ m.requested(d) }}</div>
+  <div class="cell">{{ m.signature(d, side='', show_company=True) }}</div>
+</div>
+</div></body></html>

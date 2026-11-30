@@ -1,0 +1,61 @@
+{#- 공통 매크로. 모든 값은 P()로 인쇄해야 정답에 기록된다. -#}
+{% macro segs(xs) %}{% for s in xs %}{{ P(s) }}{% endfor %}{% endmacro %}
+
+{% macro party(pt, cls='party') %}
+<div class="{{ cls }}"><div class="pname">{{ P(pt.name) }}</div>
+{% for line in pt.lines %}<div>{{ segs(line) }}</div>{% endfor %}</div>
+{% endmacro %}
+
+{% macro party_oneline(pt) %}{% for line in pt.lines %}{{ segs(line) }}{% if not loop.last %} &middot; {% endif %}{% endfor %}{% endmacro %}
+
+{% macro kv_table(rows, cls='kv') %}
+<table class="{{ cls }}">{% for r in rows %}<tr><th>{{ segs(r.label) }}</th><td>{{ segs(r.value) }}</td></tr>{% endfor %}</table>
+{% endmacro %}
+
+{% macro kv_lines(rows, prefix='', sep=': ', cls='ln') %}
+{% for r in rows %}<div class="{{ cls }}">{{ prefix }}<b>{{ segs(r.label) }}</b>{{ sep }}{{ segs(r.value) }}</div>{% endfor %}
+{% endmacro %}
+
+{% macro cell(it, key) -%}
+{%- if key == 'no' -%}{{ it.no }}
+{%- elif key == 'desc' -%}{{ P(it.description) }}{% if it.details %}<br><span class="det">{{ P(it.details) }}</span>{% endif %}
+{%- elif key == 'qty_unit' -%}{{ P(it.qty) }} {{ P(it.unit) }}
+{%- else -%}{{ P(it[key]) }}{%- endif -%}
+{%- endmacro %}
+
+{% macro items_table(d, cls='items', totals_in_table=False) %}
+<table class="{{ cls }}">
+<thead><tr>{% for c in d.cols %}<th class="{{ c.align }} k-{{ c.key }}">{{ segs(c.label) }}</th>{% endfor %}</tr></thead>
+<tbody>{% for it in d.lines %}<tr>{% for c in d.cols %}<td class="{{ c.align }} k-{{ c.key }}">{{ cell(it, c.key) }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+{% if totals_in_table %}<tfoot>{% for t in d.totals %}<tr class="{{ 'grand' if loop.last else '' }}"><td colspan="{{ d.cols|length - 1 }}" class="r">{{ segs(t.label) }}</td><td class="r">{{ segs(t.value) }}</td></tr>{% endfor %}</tfoot>{% endif %}
+</table>
+{% endmacro %}
+
+{% macro totals_block(d, cls='totals') %}
+<table class="{{ cls }}">{% for t in d.totals %}<tr class="{{ 'grand' if loop.last else '' }}"><th>{{ segs(t.label) }}</th><td>{{ segs(t.value) }}</td></tr>{% endfor %}</table>
+{% endmacro %}
+
+{% macro bank_block(d, cls='bank') %}
+{% if d.bank %}<div class="{{ cls }}"><div class="bh">{{ segs(d.bank.header) }}</div>
+{% for r in d.bank.rows %}<div>{{ segs(r.label) }}: {{ segs(r.value) }}</div>{% endfor %}</div>{% endif %}
+{% endmacro %}
+
+{% macro texts(d) %}
+{% for t in d.other_text %}<div class="otext">{{ P(t) }}</div>{% endfor %}
+{% endmacro %}
+
+{% macro notes_instr(d) %}
+{% if d.notes %}<div class="note"><b>{{ segs(d.notes.label) }}:</b> {{ segs(d.notes.value) }}</div>{% endif %}
+{% if d.instructions %}<div class="instr">{{ P(d.instructions) }}</div>{% endif %}
+{% endmacro %}
+
+{% macro signature(d, side='right', show_company=True) %}
+<div class="sigblock {{ side }}">
+{% if show_company %}<div class="sfor">For and on behalf of<br><b>{{ d.sign.company }}</b></div>{% endif %}
+<div class="sig">{{ d.sign.cursive }}</div>
+{% if d.sign.stamp %}<div class="stamp">{{ d.sign.stamp_text }}</div>{% endif %}
+<div class="sline">{% if d.sign.approver %}{{ segs(d.sign.approver.label) }}: {{ segs(d.sign.approver.value) }}{% else %}{{ d.sign.title }}{% endif %}</div>
+</div>
+{% endmacro %}
+
+{% macro requested(d) %}{% if d.requested %}<div class="req">{{ segs(d.requested.label) }}: {{ segs(d.requested.value) }}</div>{% endif %}{% endmacro %}

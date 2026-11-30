@@ -1,0 +1,44 @@
+{% import '_macros.j2' as m with context %}<!doctype html><html><head><meta charset="utf-8"><style>
+{% include '_base.css' %}
+.head { display: flex; justify-content: space-between; align-items: flex-start; }
+.logo { font-size: 1.7em; font-weight: bold; color: {{ S.accent }}; }
+.sender { font-size: .75em; color: #555; border-bottom: 1px solid #999; margin-top: 26px; display: inline-block; }
+.window { margin-top: 4px; min-height: 90px; width: 85mm; }
+table.kv { width: 75mm; }
+table.kv th { text-align: left; font-weight: normal; color: #444; padding: 1px 4px; font-size: .92em; }
+table.kv td { padding: 1px 4px; }
+.title { font-size: 1.5em; font-weight: bold; margin: 14px 0 6px; }
+table.items th { border-bottom: 2px solid #333; text-align: left; padding: 4px; font-size: .9em; }
+table.items th.r { text-align: right; }
+table.items td { border-bottom: 1px solid #ccc; padding: 4px; }
+.tw { display: flex; justify-content: flex-end; }
+table.totals { width: 85mm; margin-top: 6px; }
+table.totals th { text-align: left; font-weight: normal; padding: 2px 4px; }
+table.totals td { text-align: right; padding: 2px 4px; }
+table.totals tr.grand th, table.totals tr.grand td { font-weight: bold; border-top: 1px solid #333; border-bottom: 3px double #333; }
+table.terms { margin-top: 10px; }
+table.terms th { text-align: left; font-weight: bold; width: 38%; padding: 2px 4px; }
+table.terms td { padding: 2px 4px; }
+.footer { display: flex; gap: 10px; margin-top: 18px; border-top: 1px solid #999; padding-top: 6px; font-size: .78em; color: #444; }
+.footer > div { flex: 1; } .footer .bh { font-weight: bold; }
+</style></head><body><div class="page">
+<div class="head">
+  <div><div class="logo">{{ P(d.buyer.name) }}</div>
+    <div class="sender">{{ d.buyer.name.disp }} · {{ d.buyer.raw.street }} · {{ d.buyer.raw.pc }} {{ d.buyer.raw.city }}</div>
+    <div class="window"><div style="font-size:.8em;color:#666">{{ m.segs(d.vendor_label) }}</div>{{ m.party(d.vendor) }}</div></div>
+  <div style="margin-top:6px">{{ m.kv_table(d.hdr) }}</div>
+</div>
+<div class="title">{{ d.title }}</div>
+{% if d.deliver_to %}<div style="margin-bottom:6px"><b>{{ m.segs(d.deliver_label) }}:</b> {{ P(d.deliver_to.name) }}, {% for line in d.deliver_to.lines %}{{ m.segs(line) }}{% if not loop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+{{ m.items_table(d) }}
+<div class="tw">{{ m.totals_block(d) }}</div>
+{{ m.texts(d) }}
+{{ m.kv_table(d.terms, cls='terms') }}
+{{ m.notes_instr(d) }}
+<div style="display:flex;justify-content:space-between;align-items:flex-end"><div>{{ m.requested(d) }}<div style="margin-top:6px">Mit freundlichen Grüßen / Kind regards</div></div>{{ m.signature(d, side='', show_company=False) }}</div>
+<div class="footer">
+  <div>{% for line in d.buyer.lines %}<div>{{ m.segs(line) }}</div>{% endfor %}</div>
+  <div>{{ m.bank_block(d, cls='bank') }}</div>
+  <div>Geschäftsführer: {{ d.sign.cursive }}<br>Amtsgericht {{ d.buyer.raw.city }}</div>
+</div>
+</div></body></html>

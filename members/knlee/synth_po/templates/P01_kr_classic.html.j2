@@ -1,0 +1,38 @@
+{% import '_macros.j2' as m with context %}<!doctype html><html><head><meta charset="utf-8"><style>
+{% include '_base.css' %}
+.lh { text-align: center; }
+.lh .co { font-size: 2em; font-weight: bold; color: {{ S.accent }}; }
+.rule { border-top: 3px double {{ S.line }}; margin: 6px 0 10px; }
+.title { text-align: center; font-size: 1.7em; font-weight: bold; letter-spacing: 6px; margin: 6px 0 12px; }
+.two { display: flex; gap: 16px; justify-content: space-between; }
+.two > div { width: 50%; }
+.lbl { font-weight: bold; text-decoration: underline; margin-bottom: 3px; }
+table.kv th { text-align: left; font-weight: normal; padding: 2px 6px; border: 1px solid {{ S.line }}; background: #f3f3f3; width: 40%; }
+table.kv td { padding: 2px 6px; border: 1px solid {{ S.line }}; }
+table.items { margin-top: 12px; }
+table.items th { border: 1px solid {{ S.line }}; background: #e9e9e9; padding: 4px; }
+table.items td { border: 1px solid {{ S.line }}; padding: 4px; }
+table.items tfoot td { font-weight: bold; }
+table.items tr.grand td { background: #f3f3f3; }
+table.terms { margin-top: 10px; }
+table.terms th { text-align: left; width: 28%; padding: 3px 6px; border-bottom: 1px dotted #999; }
+table.terms td { padding: 3px 6px; border-bottom: 1px dotted #999; }
+.bank { margin-top: 8px; font-size: .95em; } .bank .bh { font-weight: bold; }
+</style></head><body><div class="page">
+<div class="lh"><div class="co">{{ P(d.buyer.name) }}</div>
+{% for line in d.buyer.lines %}<div>{{ m.segs(line) }}</div>{% endfor %}</div>
+<div class="rule"></div>
+<div class="title">{{ d.title }}</div>
+<div class="two">
+  <div><div class="lbl">{{ m.segs(d.vendor_label) }}</div>{{ m.party(d.vendor) }}
+  {% if d.deliver_to %}<div class="lbl" style="margin-top:6px">{{ m.segs(d.deliver_label) }}</div>{{ m.party(d.deliver_to) }}{% endif %}</div>
+  <div>{{ m.kv_table(d.hdr) }}</div>
+</div>
+{{ m.items_table(d, totals_in_table=True) }}
+{{ m.texts(d) }}
+<table class="terms">{% for r in d.terms %}<tr><th>{{ m.segs(r.label) }}</th><td>: {{ m.segs(r.value) }}</td></tr>{% endfor %}</table>
+{{ m.bank_block(d) }}
+{{ m.notes_instr(d) }}
+{{ m.requested(d) }}
+{{ m.signature(d) }}
+</div></body></html>
