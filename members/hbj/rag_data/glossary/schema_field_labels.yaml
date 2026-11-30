@@ -1,0 +1,117 @@
+# 추출 JSON 스키마(v0.1) 칸 → 한국어 칸 이름 고정 번역표
+#
+# - 화면의 한글 표 제목은 문서에 인쇄된 라벨이 아니라 이 스키마 칸 이름으로 정한다.
+#   (VLM이 라벨을 스키마 칸으로 바꿔 주므로, 거래처마다 라벨이 달라도 표 제목은 같다)
+# - 기준: schemas/common.schema.json, invoice.schema.json, purchase_order.schema.json (v0.1 초안)
+# - path 표기: 점(.)으로 잇고, 배열 원소는 [] (예: items[].unit_price, totals.taxes[].amount)
+# - ko가 문서 종류마다 다르면 {invoice: …, purchase_order: …}로 적는다
+# - values: enum 값의 한국어 표기
+# - glossary: 이 칸의 값을 해석할 때 쓰는 glossary_core.yaml 항목 id (값 → 용어 연결)
+# - build_glossary.py가 스키마의 모든 칸이 여기에 있는지, 여기에만 있는 칸은 없는지 검사한다.
+# - 작성: 한병준(초안, 2026.11.30). 스키마가 v1.0으로 확정되면(W-02) 다시 맞춘다.
+
+schema_version: "0.1"
+
+fields:
+  # ── 공통: 문서 정보 ──
+  - {path: schema_version, ko: 스키마 버전, show: false}
+  - {path: doc_type, ko: 문서 종류, values: {invoice: 송장(인보이스), purchase_order: 발주서}, glossary: [lbl_invoice, lbl_purchase_order]}
+  - {path: number, ko: 문서 번호, glossary: [lbl_number]}
+  - {path: issue_date, ko: 발행일, glossary: [lbl_date]}
+  - {path: currency, ko: 통화, note: "ISO 4217 코드 → glossary_all.jsonl의 currency_* 항목으로 한글 통화명"}
+
+  # ── 당사자 ──
+  - {path: parties, ko: 거래 당사자}
+  - {path: parties.issuer, ko: {invoice: 판매자(발행처), purchase_order: 구매자(발주처)}, note: "로고·회사 정보가 찍힌 쪽. 문서 종류에 따라 역할이 반대"}
+  - {path: parties.bill_to, ko: 청구처, doc_types: [invoice], glossary: [lbl_bill_to]}
+  - {path: parties.ship_to, ko: 배송지, doc_types: [invoice], glossary: [lbl_ship_to]}
+  - {path: parties.vendor, ko: 공급업체, doc_types: [purchase_order], glossary: [lbl_vendor]}
+  - {path: parties.deliver_to, ko: 납품 장소, doc_types: [purchase_order], glossary: [lbl_deliver_to]}
+  - {path: "parties.*.name", ko: 회사명}
+  - {path: "parties.*.city", ko: 도시}
+  - {path: "parties.*.country", ko: 국가, note: "영문 국가명 → glossary_all.jsonl의 country_* 항목으로 한글 국가명"}
+
+  # ── 품목 ──
+  - {path: items, ko: 품목}
+  - {path: "items[].sku", ko: 품목 코드, glossary: [lbl_item]}
+  - {path: "items[].description", ko: 품명, glossary: [lbl_description], note: "LLM 번역 대상 (고유명사 상품명은 원문 유지)"}
+  - {path: "items[].quantity", ko: 수량, glossary: [lbl_qty]}
+  - {path: "items[].unit", ko: 단위, glossary: [lbl_unit, unit_ea, unit_pcs, unit_set, unit_ctn, unit_kg, unit_mt, unit_cbm], note: "'EA' 외에 '5 kg pkg.' 같은 자유 문장도 들어옴 (발주서 예시)"}
+  - {path: "items[].unit_price", ko: 단가, glossary: [lbl_unit_price]}
+  - {path: "items[].discount_rate", ko: 할인율, glossary: [lbl_discount]}
+  - {path: "items[].tax_rate", ko: 세율, glossary: [lbl_tax_rate]}
+  - {path: "items[].line_total", ko: 금액, glossary: [lbl_amount]}
+  - {path: "items[].hs_code", ko: HS 코드, glossary: [tr_hs_code], note: "hs_codes.jsonl로 한글 품목명 조회"}
+  - {path: "items[].country_of_origin", ko: 원산지, glossary: [tr_country_of_origin]}
+
+  # ── 금액 ──
+  - {path: totals, ko: 금액 합계}
+  - {path: totals.gross, ko: 할인 전 금액, glossary: [lbl_gross]}
+  - {path: totals.discount_total, ko: 할인 합계, glossary: [lbl_discount]}
+  - {path: totals.subtotal, ko: 소계, glossary: [lbl_subtotal]}
+  - {path: totals.freight, ko: 운송비, glossary: [lbl_freight, lbl_shipping_handling]}
+  - {path: totals.taxes, ko: 세금 내역, glossary: [lbl_tax]}
+  - {path: "totals.taxes[].label", ko: 세금 종류, glossary: [tax_vat, tax_sales_tax, tax_gst, lbl_tax], note: "'VAT', 'Tax' 등 인쇄된 이름 → 용어집으로 한국어"}
+  - {path: "totals.taxes[].rate", ko: 세율, glossary: [lbl_tax_rate]}
+  - {path: "totals.taxes[].amount", ko: 세액}
+  - {path: totals.tax_total, ko: 세금 합계, glossary: [lbl_tax]}
+  - {path: totals.total, ko: 합계, glossary: [lbl_total]}
+
+  # ── 결제·비고 ──
+  - {path: payment_terms, ko: 결제 조건, glossary: [lbl_payment_terms], note: "값 해석: payment_term 항목 (Net N, Paid by credit card …)"}
+  - {path: notes, ko: 비고, glossary: [lbl_notes], note: "LLM 번역 대상. 값 해석: note_phrase 항목"}
+
+  # ── 송장만 ──
+  - {path: invoice_kind, ko: 송장 종류, doc_types: [invoice], values: {commercial: 상업송장, proforma: 견적송장}, glossary: [td_commercial_invoice, td_proforma_invoice]}
+  - {path: due_date, ko: 지급 기한, doc_types: [invoice], glossary: [lbl_due_date]}
+  - {path: payment_instructions, ko: 결제 안내, doc_types: [invoice], note: "LLM 번역 대상. 값 해석: payment_method 항목"}
+  - {path: bank, ko: 입금 계좌, doc_types: [invoice], glossary: [lbl_bank_details]}
+  - {path: bank.bank_name, ko: 은행명, doc_types: [invoice], glossary: [lbl_bank]}
+  - {path: bank.account_name, ko: 예금주, doc_types: [invoice], glossary: [bank_beneficiary]}
+  - {path: bank.account_number, ko: 계좌번호, doc_types: [invoice], glossary: [lbl_account_no]}
+  - {path: bank.iban, ko: 국제 은행 계좌번호(IBAN), doc_types: [invoice], glossary: [bank_iban]}
+  - {path: bank.swift, ko: SWIFT 코드, doc_types: [invoice], glossary: [bank_swift]}
+
+  # ── 발주서만 ──
+  - {path: delivery_date, ko: 납기일, doc_types: [purchase_order], glossary: [lbl_delivery_date]}
+  - {path: instructions, ko: 요청 사항, doc_types: [purchase_order], note: "LLM 번역 대상. 값 해석: note_confirm_order, note_quote_po, note_delivery_note"}
+  - {path: carrier, ko: 운송사, doc_types: [purchase_order], glossary: [lbl_carrier], note: "운송사 이름은 고유명사라 원문 유지"}
+  - {path: requested_by, ko: 요청자, doc_types: [purchase_order], glossary: [lbl_requested_by]}
+
+  # ── 무역 조건 (무역 문서에만, 없으면 trade: null) ──
+  - {path: trade, ko: 무역 조건}
+  - {path: trade.incoterms, ko: 인도 조건(인코텀즈), glossary: [inco_incoterms]}
+  - path: trade.incoterms.rule
+    ko: 인코텀즈 규칙
+    values: {EXW: 공장인도(EXW), FCA: 운송인인도(FCA), CPT: 운송비지급인도(CPT), CIP: 운송비·보험료지급인도(CIP), DAP: 도착장소인도(DAP), DPU: 도착지양하인도(DPU), DDP: 관세지급인도(DDP), FAS: 선측인도(FAS), FOB: 본선인도(FOB), CFR: 운임포함인도(CFR), CIF: 운임·보험료포함인도(CIF)}
+    glossary: [inco_exw, inco_fca, inco_cpt, inco_cip, inco_dap, inco_dpu, inco_ddp, inco_fas, inco_fob, inco_cfr, inco_cif]
+    note: "스키마 enum은 2020년판 11개만 허용. DDU·DAT 같은 구 조건이 인쇄돼 있으면 rule=null이 되고 원문은 other_text로 감 → 용어집 deprecated 항목으로 '구 조건, 확인 필요' 경고"
+  - {path: trade.incoterms.place, ko: 지정 장소, note: "장소명은 원문 유지"}
+  - {path: trade.payment_method, ko: 결제 방식, glossary: [pay_tt, tp_lc, tp_dp, tp_da, tp_cad, tp_oa, term_cia, term_cod]}
+  - {path: trade.port_of_loading, ko: 선적항, glossary: [tr_port_of_loading]}
+  - {path: trade.port_of_discharge, ko: 양하항(도착항), glossary: [tr_port_of_discharge]}
+  - {path: trade.latest_shipment_date, ko: 선적 기한, glossary: [tr_latest_shipment]}
+  - {path: trade.partial_shipment, ko: 분할선적, values: {allowed: 허용, not_allowed: 불허}, glossary: [tr_partial_shipment]}
+  - {path: trade.transshipment, ko: 환적, values: {allowed: 허용, not_allowed: 불허}, glossary: [tr_transshipment]}
+
+  # ── 스키마 밖 정보 ──
+  - {path: other_fields, ko: 기타 항목, note: "키는 아래 other_fields_keys로 번역, 모르는 키는 원문 표시"}
+  - {path: other_text, ko: 기타 문구, note: "LLM 번역 대상"}
+
+# other_fields에 자주 들어오는 키 (tools/gold_to_schema.py가 데이터셋 refs를 그대로 옮김)
+# count = 서버 문서 데이터 tradepilot_ft_v2/clean(17,139건)에서 값이 인쇄된 문서 수
+other_fields_keys:
+  - {key: customer_id, ko: 고객 번호, doc_types: [invoice], count: 9769, glossary: [lbl_customer_id]}
+  - {key: order_id, ko: 주문 번호, doc_types: [invoice], count: 6890, glossary: [lbl_order_no]}
+  - {key: po_number, ko: 발주 번호, doc_types: [invoice], count: 3817, glossary: [lbl_po_number]}
+  - {key: salesperson, ko: 영업 담당자, doc_types: [invoice], count: 2093, glossary: [lbl_salesperson]}
+  - {key: account_number, ko: 거래처 계정 번호, doc_types: [purchase_order], count: 7370, glossary: [lbl_account_no], note: "발주서의 이 값은 은행 계좌가 아니라 공급업체가 붙인 거래처 번호"}
+  # 아래는 문서에 인쇄되지만 v0.1 변환에서 빠지는 값 (W-02 검토 사항, validation_report.md 15장)
+  - {key: order_date, ko: 주문일, doc_types: [invoice], count: 6654, glossary: [lbl_order_date], note: "gold의 dates.order_date. 지금 gold_to_schema.py는 버림"}
+  - {key: routing, ko: 라우팅 번호(미국 은행 번호), doc_types: [invoice, purchase_order], count: 3548, glossary: [bank_routing], note: "gold의 bank.routing. 스키마 bank 블록에 칸이 없음"}
+  - {key: approved_by, ko: 승인자, doc_types: [purchase_order], glossary: [lbl_approved_by]}
+  - {key: balance_due, ko: 미지급 잔액, glossary: [lbl_balance_due]}
+  - {key: amount_paid, ko: 기지급액, glossary: [lbl_amount_paid]}
+  - {key: valid_until, ko: 유효 기한, glossary: [lbl_valid_until]}
+  - {key: vat_number, ko: 부가가치세 등록번호, glossary: [tax_vat_no], note: "스키마 party에 세금번호 칸이 없어 other_fields로 감"}
+  - {key: tax_id, ko: 납세자 번호, glossary: [tax_tax_id, tax_ein]}

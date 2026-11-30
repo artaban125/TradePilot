@@ -8,18 +8,25 @@
 - 실제로 처리할 문서(서버 `tradepilot_ft_v2/clean`, 17,139건)에 나오는 표현을 용어집이 거의 다루지 않는다.
 - 용어집은 **문서에서 뽑은 표현 목록 + 무역 핵심 용어**로 150~250개를 직접 큐레이션한다.
   기존 용어집과 아래 공식 코드표는 번역(`ko`)을 정하는 근거로 쓰고, 항목마다 `source`에 출처를 적는다.
+- **진행 상황 (11.30)**: 데이터를 내려받아 통합 용어집을 만들었고, 추출 JSON 스키마 v0.1(`schemas/`)에 맞췄다.
+  - 결과물: [`glossary/`](glossary/README.md)
+  - 핵심 용어 205개
+  - 스키마 칸 이름 번역표 63칸
+  - 전체 8,894개
 
 ## 2. 실제 문서 데이터에 나오는 표현 (17,139건 전수 집계)
 
-| 구분 | 결과 |
-| --- | --- |
-| 국제무역 용어 (Incoterms, L/C, T/T, D/P, B/L, HS code, packing list, consignee 등) | **0건** |
-| 결제조건 | 송장 5종 (`Paid by credit card` 54%, `Net 15/30/45/60 days`), 발주서 3종 (Net 30/45/60) |
-| 결제 안내 문장 | 11종 (bank transfer, wire transfer, ACH, check, PayPal, credit transfer) |
-| 은행·세금 정보 | IBAN·BIC/SWIFT 3,025건, routing no. 3,693건, VAT 5,740건, EIN 11,003건 |
-| 비고(notes) | 100종 (연체료, 반품·restocking fee, 보증, 무료배송, tracking) → 전부 직접 검수 가능 |
-| 칸 이름 | 약 40개 (Bill To, Ship To, Deliver To, Vendor, Requested By, PO Number, Due Date, Freight, Subtotal 등) |
-| 기타 | 통화 USD·GBP, 단위 EA, 운송사 8곳, 국가 약 30개 |
+| 구분 | 스키마 v0.1 칸 | 결과 |
+| --- | --- | --- |
+| 국제무역 용어 (Incoterms, L/C, T/T, D/P, B/L, HS code, packing list, consignee 등) | `trade.*` | **0건** (`trade: null`) |
+| 결제조건 | `payment_terms` | 송장 5종 (`Paid by credit card` 54%, `Net 15/30/45/60 days`), 발주서 3종 (Net 30/45/60) |
+| 결제 안내 문장 | `payment_instructions` | 11종 (bank transfer, wire transfer, ACH, check, PayPal, credit transfer) |
+| 발주서 요청 문장 | `instructions` | 1종 (주문 확인·PO 번호 기재 요청) |
+| 은행 정보 | `bank.*` | IBAN·BIC/SWIFT 3,025건, routing no. 3,693건 |
+| 세금·사업자 번호 | `totals.taxes[].label`, `other_fields` | VAT 5,740건, EIN 11,003건 |
+| 비고 | `notes` | 100종 (연체료, 반품·restocking fee, 보증, 무료배송, tracking) → 전부 직접 검수 가능 |
+| 칸 이름 | 스키마 칸 자체 | 약 40개 (Bill To, Ship To, Deliver To, Vendor, Requested By, PO Number, Due Date, Freight, Subtotal 등) |
+| 기타 | `currency`, `items[].unit`, `carrier`, `parties.*.country` | 통화 USD·GBP, 단위 EA, 운송사 8곳, 국가 약 30개 |
 
 원본이 AdventureWorks·Northwind 계열 상거래 문서라 무역 용어가 없다.
 **무역 용어 평가는 합성 무역 문서(W-03)로 해야 한다.**
@@ -69,14 +76,20 @@
 
 ## 5. 직접 만들어야 하는 것 (공개 데이터 없음)
 
-1. **칸 이름 고정 번역표** (약 60개): 서버 데이터의 라벨 목록에서 만든다.
-2. **결제조건 항목**: `Net {N}` 템플릿, Paid by credit card, Due on receipt, 2/10 Net 30, EOM
-3. **비고 문장 대응** (100종): 연체료·반품·보증 표현의 `keys`
-4. `rules.yaml`(조건 → 할 일 → 담당 부서), `doc_types.yaml`, `examples.yaml`
-5. 모든 항목의 `explain`(쉬운 설명): 기존 용어집 설명은 길고(중앙값 279자) 딱딱해서 그대로 쓸 수 없다.
+| 할 일 | 상태 |
+| --- | --- |
+| **칸 이름 고정 번역표**: 스키마 v0.1 칸 기준 | 완료: `glossary/schema_field_labels.yaml` (63칸 + `other_fields` 키 13개, enum 값 번역 포함) |
+| **결제조건 항목**: `Net {N}` 템플릿, Paid by credit card, Due on receipt, 2/10 Net 30, EOM | 완료 (초안): `glossary_core.yaml` |
+| **비고 문장 대응** (100종): 연체료·반품·보증 표현의 `keys` | 완료 (초안): 70/100종 매칭. 나머지는 무역 용어가 없는 문장 |
+| 모든 핵심 항목의 `explain`(쉬운 설명) | 초안 작성. **팀 검수 필요** (기존 용어집 설명은 길고 딱딱해서 그대로 못 씀) |
+| `rules.yaml`(조건 → 할 일 → 담당 부서), `doc_types.yaml`, `examples.yaml` | 남음 |
 
 ## 6. 팀 확인 필요
 
-- 큐레이션 규모(150~250개)와 담당 나누기 (이규남·한병준)
+- `glossary_core.yaml`의 `ko`·`explain` 검수 (이규남·한병준)
 - 합성 무역 문서(W-03)에 넣을 무역 용어를 이 목록(P1)에서 고를지
 - 공공누리 1유형 자료(관세청 HS부호)는 출처 표시를 README에 남긴다
+- **W-02 스키마 확정 때 같이 볼 것**: 서버 정답에는 인쇄돼 있는데 v0.1 변환에서 빠지는 값 (`glossary/validation_report.md` 16장)
+  - 송장 계좌번호 2,536건: `tools/gold_to_schema.py`가 gold 키 `account`가 아니라 `account_number`를 읽어서 항상 null이 됨
+  - 라우팅 번호 3,548건, 발주서 은행 정보 2,530건: 스키마 `bank`에 칸이 없거나 송장 전용
+  - 주문일 6,654건, 품목 상세 설명 8,278줄: 변환기가 버림 → `other_fields.order_date` 등 제안
