@@ -1,0 +1,3 @@
+# 서버 실행 결과 (results/ logs/ 는 루트 .gitignore 에서 이미 제외)
+reports/
+RUN_STATUS.md
