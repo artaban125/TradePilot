@@ -350,7 +350,8 @@ class Builder:
                 # 정해 둔 키 (팀 확정 11-30): 라벨이 Shipping Mark / Marks 어느 쪽이든 shipping_marks
                 terms.append(Row(self.lab("shipping_mark"), [F("other_fields.shipping_marks", f"{abbr} / {hdr[0].value[0].disp}")]))
             if r.random() < 0.2:
-                terms.append(Row(self.lab("origin"), [F("other_fields." + snake(self.L["origin"]), vendor_co["country"])]))
+                # 정해 둔 키: 라벨이 Origin / Country of Origin 어느 쪽이든 country_of_origin (12-01 수정, 전에는 라벨대로 origin)
+                terms.append(Row(self.lab("origin"), [F("other_fields.country_of_origin", vendor_co["country"])]))
             if r.random() < prof.get("p_docs", 0.1):
                 terms.append(Row(self.lab("documents"), [F("other_fields.documents_required", r.choice(pools.DOCS_REQUIRED))]))
         else:
