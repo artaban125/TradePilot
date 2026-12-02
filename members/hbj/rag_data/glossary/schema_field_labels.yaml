@@ -130,8 +130,7 @@ other_fields_keys:
   - {key: signed_by, ko: 서명자, glossary: [lbl_authorized_signature], note: "문서에 서명한 사람. 승인자(approved_by)와 다른 칸이라 서로 바꾸지 않는다"}
   - {key: delivery_terms, ko: 인도 조건(원문), glossary: [inco_incoterms], note: "trade.incoterms에 넣지 못하는 조건 원문: 2020 이전 조건(DDU·DAF 등), 컨테이너 조건(CY/CY) 등. 라벨 'Terms of Delivery'도 이 키"}
   - {key: country_of_origin, ko: 원산지(문서 전체), glossary: [tr_country_of_origin], note: "문서 단위 원산지 (채점기 정해 둔 키). 품목별 원산지는 items[].country_of_origin"}
-  # buyer('Buyer (if not consignee)', 수하인과 다른 구매자): 정해 둔 키로 추가할지 12-03 회의 안건. 정해지면 아래 줄을 살린다
-  # - {key: buyer, ko: 구매자(수하인과 다를 때), glossary: [lbl_buyer]}
+  - {key: buyer, ko: 구매자(수하인과 다를 때), doc_types: [invoice], glossary: [lbl_buyer], note: "12-02 정해 둔 키 추가 (한병준 승인). 'Buyer (if not consignee)': 물건 받는 곳(수하인)과 다른 구매자. 수령처(parties.ship_to)와 다른 칸"}
   # 그 밖에 자주 나오는 키
   - {key: balance_due, ko: 미지급 잔액, glossary: [lbl_balance_due]}
   - {key: amount_paid, ko: 기지급액, glossary: [lbl_amount_paid]}

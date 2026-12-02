@@ -4,8 +4,8 @@
 
 ## 1. 원천 파일
 
-- core: glossary_core.yaml (69,933 bytes, md5 17ae0e8331cb)
-- schema_labels: schema_field_labels.yaml (12,420 bytes, md5 47035acde585)
+- core: glossary_core.yaml (71,112 bytes, md5 8f8c0f7bdf92)
+- schema_labels: schema_field_labels.yaml (12,457 bytes, md5 13ac24a167a0)
 - motie: motie_tradecommission_dict_20240831.csv (168,650 bytes, md5 63f9d272ff91)
 - ksure: ksure_glossary_20200907.csv (1,212,185 bytes, md5 ecebb1f5e94b)
 - kotra: kotra_intl_business_terms_20230101.hwp (293,888 bytes, md5 c3e95b30ad30)
@@ -60,7 +60,7 @@
 
 - 페이지 159쪽
 - 색인 표제어: 국문 621개, 영문 656개
-- 본문 파싱 항목 626개 (색인 대비 누락 9개 ['우호․통상․항해조약', '재단․봉제 공정 기준', '아시아․태평양 경제사회 이사회', '덤핑마진 산정방식', '작업장에서의 기본원칙 및 권리에 관한 국제노동기구 선언', '실연자, 음반제작자 및 방송사업자의  보호를 위한 국제협약', '온라인서비스제공자', '공지예외적용기간'])
+- 본문 파싱 항목 626개 (색인 대비 누락 9개 ['덤핑마진 산정방식', '아시아․태평양 경제사회 이사회', '작업장에서의 기본원칙 및 권리에 관한 국제노동기구 선언', '실연자, 음반제작자 및 방송사업자의  보호를 위한 국제협약', '공지예외적용기간', '온라인서비스제공자', '남미․카리브 연안 국가군', '우호․통상․항해조약'])
 
 ## 7. 국가 코드 (외교부 + 국제교류재단 + EN16931)
 
@@ -115,8 +115,8 @@
 - ksure: 2056개, tier {'low': 1149, 'reference': 907}, match_ok 43개, 분류 {'finance': 460, 'general': 404, 'trade_payment': 283, 'insurance': 250, 'trade_document': 139, 'transport': 135, 'contract': 119, 'customs': 80, 'intl_org_agreement': 78, 'legal': 66, 'trade_remedy': 22, 'incoterms': 20}
 - kotra: 602개, tier {'low': 344, 'reference': 258}, match_ok 131개, 분류 {'transport': 112, 'general': 94, 'contract': 87, 'finance': 64, 'intl_org_agreement': 64, 'trade_payment': 49, 'customs': 34, 'legal': 33, 'trade_document': 30, 'insurance': 19, 'incoterms': 14, 'trade_remedy': 2}
 - motie2013: 626개, tier {'reference': 231, 'low': 395}, match_ok 202개, 분류 {'customs': 184, 'general': 153, 'intl_org_agreement': 151, 'trade_remedy': 38, 'finance': 31, 'transport': 22, 'insurance': 14, 'contract': 13, 'legal': 9, 'trade_payment': 5, 'trade_document': 5, 'incoterms': 1}
-- glossary_all 항목 8936개, id 중복 0개 []
-- tier별 {'core': 323, 'low': 2146, 'reference': 1595, 'code_table': 4872}
+- glossary_all 항목 8937개, id 중복 0개 []
+- tier별 {'core': 324, 'low': 2146, 'reference': 1595, 'code_table': 4872}
 - 키워드 매칭 사용(match_ok) 1047개
 - 품질 플래그 {'no_korean_name': 4417, 'no_english_key': 2201, 'long_definition': 1162, 'dated_2013': 626, 'single_common_word': 203, 'no_korean_term': 126, 'not_in_iso4217_current': 66, 'short_acronym': 55, 'outdated_incoterms': 4, 'empty_definition': 3, 'no_latin': 2}
 
@@ -173,7 +173,7 @@
 - enum `trade.transshipment` 2개 값: 번역 누락 [], 스키마에 없는 값 []
 - 번역표가 가리키는 핵심 용어 id 중 없는 것 0개 []
 - 핵심 용어 fields 경로 오류 0개 [], schema_field/schema_value 오류 0개 []
-- 칸 이름(field_label) 56개 중 스키마 칸 연결 58개, other_fields 키로 가는 라벨 23개
+- 칸 이름(field_label) 56개 중 스키마 칸 연결 62개, other_fields 키로 가는 라벨 28개
 - 인코텀즈 enum 11개 모두 핵심 용어와 1:1 연결. 구 조건 5개(inco_dat_old, inco_ddu_old, inco_des_old, inco_deq_old, inco_daf_old)는 enum 밖 → 경고용
 
 ## 16. 스키마 검토 사항 (v0.1 시험에서 나온 것, v0.2 반영 여부 표시)
