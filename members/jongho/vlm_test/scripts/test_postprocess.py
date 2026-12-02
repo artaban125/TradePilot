@@ -211,6 +211,33 @@ def r09_to_r14_checks():
 
 
 @case
+def r22_key_synonyms():
+    d = base("invoice")
+    d["other_fields"] = {"Name of Authorized Signatory": "J. DOE", "letter_of_credit_no": "LC-0001",
+                         "terms_of_delivery": "FOB", "approved_by": "K. LEE", "bl_no": "B-1", "bl_number": "B-2"}
+    res = postprocess(d)
+    of = res["doc"]["other_fields"]
+    assert of["signed_by"] == "J. DOE" and of["lc_number"] == "LC-0001" and of["delivery_terms"] == "FOB"
+    assert of["approved_by"] == "K. LEE"                                     # 승인자는 서명자로 바꾸지 않음
+    assert of["bl_no"] == "B-1" and of["bl_number"] == "B-2"                 # 정해 둔 키가 이미 있으면 덮어쓰지 않음
+    assert flag(res, "R-22", "fixed", "other_fields.name_of_authorized_signatory")   # R-17 snake_case 다음에 적용
+    assert not flag(res, "R-22", path="other_fields.bl_no")
+    assert list(of)[:2] == ["lc_number", "delivery_terms"]                   # 바꾼 키는 제자리 유지
+
+
+@case
+def r22_table_matches_knlee():
+    ks = Path(__file__).resolve().parents[3] / "knlee" / "vlm_ft" / "key_synonyms.py"
+    if not ks.exists():
+        return
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("key_synonyms", ks); m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    from postprocess import KEY_SYNONYMS
+    assert m.SYNONYMS == KEY_SYNONYMS, "key_synonyms.py 의 SYNONYMS 와 표가 다름"
+
+
+@case
 def gold_unchanged():
     d = base("invoice")
     res = postprocess(copy.deepcopy(d), pdf_text=PDF)

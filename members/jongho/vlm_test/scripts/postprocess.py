@@ -1,9 +1,10 @@
 """VLM 출력 규칙 후처리기 (스키마 v0.2).
 
-요건: 이규남 「VLM 출력 규칙 후처리기 요건」 v2 (2026-11-30), 규칙 R-01 ~ R-21.
+요건: 이규남 「VLM 출력 규칙 후처리기 요건」 v2 (2026-11-30), 규칙 R-01 ~ R-21. R-22 는 작업 지시 (2026-12-02).
 순서: [A] 형식 정리 → [E] 환각 차단 → [B] 내용 보정 → (검사는 tools/validate_json) → [D] 검산·일관성
   [A] R-01·R-02·최상위 빠진 칸: 팀 공용 tools/normalize_extraction.py 를 그대로 호출 (수정하지 않음)
-      R-03·R-04(날짜), R-15(하위 빠진 키), R-16(계좌 별칭), R-17(스키마 밖 하위 칸 → other_fields): 이 파일
+      R-03·R-04(날짜), R-15(하위 빠진 키), R-16(계좌 별칭), R-17(스키마 밖 하위 칸 → other_fields),
+      R-22(other_fields 키 동의어 → 정해 둔 키): 이 파일
   [E] R-18(프롬프트 예시 복사), R-19(인쇄 여부, 전자 PDF), R-20(인쇄 안 된 0 금액)
   [B] R-05·R-06(주 약자 → 나라), R-07(나라 표기 통일), R-08(공백), R-21(사업자 번호 → tax_id)
   [D] R-09 ~ R-14: 값은 바꾸지 않고 flags 만
@@ -69,6 +70,29 @@ COUNTRY_CANON = {"usa": "United States", "u.s.a.": "United States", "u.s.a": "Un
                  "uk": "United Kingdom", "u.k.": "United Kingdom", "great britain": "United Kingdom",
                  "gb": "United Kingdom", "gbr": "United Kingdom", "united kingdom": "United Kingdom",
                  "england": "United Kingdom"}
+
+
+# R-22 other_fields 키 동의어 → 정해 둔 키. 이규남 members/knlee/vlm_ft/key_synonyms.py SYNONYMS 와 같은 표
+# (무역 라벨의 의미로 정함, 평가 정답을 보고 맞춘 것 아님). 정해 둔 키로만 바꾸고, 그 키가 이미 있으면 덮어쓰지 않는다.
+# approved_by(승인자)와 signed_by(서명자)는 뜻이 달라 서로 바꾸지 않는다. 표를 고치면 두 파일을 같이 고칠 것.
+KEY_SYNONYMS = {
+    "signed_by": ["name_of_authorized_signatory", "authorized_signatory", "authorised_signatory",
+                  "name_of_authorised_signatory", "signatory", "signatory_name", "signature", "signed"],
+    "lc_number": ["letter_of_credit_no", "letter_of_credit_number", "lc_no", "l_c_no", "lc",
+                  "documentary_credit_no", "documentary_credit_number", "credit_no", "credit_number"],
+    "lc_date": ["letter_of_credit_date", "l_c_date", "date_of_lc", "date_of_issue_of_lc"],
+    "lc_issuing_bank": ["issuing_bank", "opening_bank", "lc_opening_bank", "lc_issuing_bank_name"],
+    "bl_number": ["bill_of_lading_no", "bill_of_lading_number", "bl_no", "b_l_no", "b_l_number"],
+    "delivery_terms": ["terms_of_delivery", "delivery_term", "delivery_condition", "delivery_conditions"],
+    "vessel": ["vessel_name", "name_of_vessel", "ocean_vessel", "carrying_vessel"],
+    "voyage_no": ["voyage", "voyage_number", "voy_no"],
+    "notify_party": ["notify", "notify_party_name", "notify_address"],
+    "shipping_marks": ["shipping_mark", "marks_and_numbers", "marks_and_nos", "marks_nos", "marks"],
+    "sailing_on_or_about": ["sailing_on_about", "on_or_about", "sailing_date_on_or_about"],
+    "po_number": ["purchase_order_no", "purchase_order_number", "po_no", "p_o_no"],
+    "country_of_origin": ["origin", "country_of_origin_of_goods", "made_in"],
+}
+KEY_ALIAS = {a: k for k, al in KEY_SYNONYMS.items() for a in al}
 
 
 def _load_json(p):
@@ -319,6 +343,18 @@ def stage_a(d, flags, raw_dates):
             put_other(sk, v, f"other_fields.{k}", k)
         else:
             labels.setdefault(k, k)
+    # R-22 other_fields 키 동의어 → 정해 둔 키 (R-17 의 snake_case 다음, R-21 보다 먼저)
+    if any(k in KEY_ALIAS for k in of):
+        new = {}
+        for k, v in of.items():
+            t = KEY_ALIAS.get(k)
+            if t and t not in of and t not in new:
+                new[t] = v
+                labels[t] = labels.pop(k, k)
+                flags.add("R-22", f"other_fields.{k}", "fixed", before=k, after=f"other_fields.{t}")
+            else:
+                new[k] = v
+        of.clear(); of.update(new)                       # 같은 dict 를 유지 (순서도 그대로)
     # R-15 회사·계좌·합계·품목 안의 빠진 키
     for role, p in (d.get("parties") or {}).items():
         if isinstance(p, dict):
@@ -524,6 +560,23 @@ def canon_doc(doc):
             if nv != v:
                 _set(doc, path, nv)
     return doc
+
+
+def canon_keys(doc):
+    """채점용: 정답의 other_fields 키에 R-22 와 같은 동의어 정리 (syn_list.py 와 같음). 바꾼 (원래 키, 새 키) 목록.
+    정답에도 같은 뜻의 다른 키가 섞여 있어서 (AI Hub T3·T5 terms_of_delivery) 정답을 고치기 전까지 쓴다."""
+    of = doc.get("other_fields") if isinstance(doc, dict) else None
+    if not isinstance(of, dict):
+        return []
+    changed, new = [], {}
+    for k, v in of.items():
+        t = KEY_ALIAS.get(snake(k))
+        if t and t not in of and t not in new:
+            new[t] = v; changed.append((k, t))
+        else:
+            new[k] = v
+    doc["other_fields"] = new
+    return changed
 
 
 def stage_b(d, flags, labels):
