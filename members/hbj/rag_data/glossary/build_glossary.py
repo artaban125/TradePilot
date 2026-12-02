@@ -886,12 +886,15 @@ def schema_gaps(corpus, okeys):
     conv = (ROOT / "tools" / "gold_to_schema.py").read_text(encoding="utf-8")
     bank, refs, dates, item = g.get("bank", {}), g.get("refs", {}), g.get("dates", {}), g.get("item_extra", {})
     n = lambda d, k: d.get(k, 0)
-    if 'bank.get("account")' not in conv and n(bank, "invoice|account"):
+    if 'get("account")' not in conv and n(bank, "invoice|account"):
         note("gap", f"송장 계좌번호: gold 키는 `bank.account`({n(bank, 'invoice|account'):,}건)인데 변환기가 이 키를 읽지 않아 "
                     "bank.account_number가 항상 null이 됨 → tools/gold_to_schema.py 수정 필요")
     elif n(bank, "invoice|account"):
         note("gap", f"(해결됨) 송장 계좌번호 {n(bank, 'invoice|account'):,}건: 변환기가 gold `bank.account`를 읽도록 수정됨 (7687647)")
-    if "routing" not in conv:
+    if "routing_number" in conv:
+        note("gap", f"(해결됨, v0.2) 라우팅 번호 송장 {n(bank, 'invoice|routing'):,}건·발주서 {n(bank, 'purchase_order|routing'):,}건: "
+                    "스키마 bank.routing_number 칸 추가, 변환기가 이 칸으로 옮김 (other_fields.bank_routing 폐지)")
+    elif "routing" not in conv:
         note("gap", f"라우팅 번호: gold `bank.routing` 송장 {n(bank, 'invoice|routing'):,}건·발주서 {n(bank, 'purchase_order|routing'):,}건 인쇄, "
                     "스키마 bank에 칸이 없고 변환기도 버림 → bank.routing 칸 추가 또는 other_fields 보관 제안")
     else:
@@ -900,7 +903,10 @@ def schema_gaps(corpus, okeys):
                     f"변환기가 other_fields.{rk.group(1) if rk else '?'}로 보관. 스키마 bank.routing 칸 추가 여부는 W-02에서 결정")
         if rk and rk.group(1) not in {x['key'] for x in okeys}:
             note("gap", f"  - 번역표 other_fields_keys에 `{rk.group(1)}` 키 없음 → schema_field_labels.yaml에 추가 필요")
-    if n(bank, "purchase_order|bank_name"):
+    common_props = json.loads((SCHEMA_DIR / "common.schema.json").read_text(encoding="utf-8")).get("properties", {})
+    if "bank" in common_props and n(bank, "purchase_order|bank_name"):
+        note("gap", f"(해결됨, v0.2) 발주서 은행 정보 {n(bank, 'purchase_order|bank_name'):,}건: bank를 공통 칸으로 옮겨 발주서에서도 씀")
+    elif n(bank, "purchase_order|bank_name"):
         note("gap", f"발주서 은행 정보: 발주서 {n(bank, 'purchase_order|bank_name'):,}건에 은행명이 인쇄돼 있으나 "
                     "스키마 bank가 송장 전용이라 버려짐 → 발주서에도 bank 허용할지 W-02에서 결정")
     if "order_date" not in conv and n(dates, "invoice|order_date"):
@@ -1058,7 +1064,7 @@ def main() -> int:
         "country": "7. 국가 코드 (외교부 + 국제교류재단 + EN16931)", "currency": "8. 통화 코드 (고비즈 + EN16931)",
         "en16931": "9. EN16931 코드 목록", "hs": "10. 관세청 HS부호", "qa": "11. KOTRA 무역투자 질의응답",
         "summary": "12. 통합 결과", "consistency": "13. 출처 간 번역 일관성", "corpus": "14. 문서 데이터 대비 적중률 (tradepilot_ft_v2, 스키마 칸별)",
-        "schema": "15. 추출 JSON 스키마(v0.1) 정합성", "gap": "16. 스키마 v0.1 검토 사항 (W-02 참고)",
+        "schema": "15. 추출 JSON 스키마 정합성", "gap": "16. 스키마 검토 사항 (v0.1 시험에서 나온 것, v0.2 반영 여부 표시)",
     }
     lines = ["# 용어집 통합 빌드 검증 결과 (자동 생성)", "",
              "`build_glossary.py`가 생성한 파일입니다. 수치는 빌드할 때마다 다시 계산됩니다.", ""]

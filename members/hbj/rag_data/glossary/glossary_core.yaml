@@ -9,7 +9,7 @@
 # - refs: ko를 정할 때 대조한 기존 용어집 (motie=무역위원회 단어사전, ksure=무역보험용어집,
 #         kotra=KOTRA 국제비즈니스 용어정리, motie2013=통상관련 용어집, en16931=EU 전자송장 코드표,
 #         corpus=서버 문서 데이터 tradepilot_ft_v2, knlee=이규남 추가안 members/knlee/glossary_additions.yaml 선별 반영)
-# - fields: 이 용어를 찾을 추출 JSON 칸 (스키마 v0.1 경로). 없으면 카테고리 기본값을 쓴다
+# - fields: 이 용어를 찾을 추출 JSON 칸 (스키마 v0.2 경로). 없으면 카테고리 기본값을 쓴다
 #           (build_glossary.py의 CATEGORY_FIELDS). 예: 수표(check)는 결제 칸에서만 찾아 비고의 동사 check와 구분
 # - schema_field: 칸 이름(field_label) 항목이 가리키는 스키마 칸. 화면 표 제목은 schema_field_labels.yaml이 정함
 # - schema_value: 스키마 enum 값과 연결 (예: trade.incoterms.rule = FOB, invoice_kind = proforma)
@@ -19,7 +19,7 @@
 
 version: 0.3
 updated: 2026-11-30
-schema_version: "0.1"   # schemas/*.schema.json 기준
+schema_version: "0.2"   # schemas/*.schema.json 기준 (12-02: v0.2 칸 경로 검사 통과, 무역 정해 둔 키 연결)
 
 terms:
 
@@ -45,7 +45,7 @@ terms:
 - {id: lbl_buyer, category: field_label, status: trade, keys: ["Buyer", "Purchaser"], ko: "구매자", explain: "물건을 사는 회사입니다.", schema_field: "parties.issuer", refs: [ksure]}
 - {id: lbl_requested_by, category: field_label, status: corpus, keys: ["Requested By", "requisitioner", "ordered by"], ko: "요청자", explain: "이 주문을 요청한 담당자입니다.", schema_field: "requested_by", refs: [corpus, knlee]}
 - {id: lbl_approved_by, category: field_label, status: corpus, keys: ["Approved By"], ko: "승인자", explain: "이 주문을 승인한 담당자입니다.", schema_field: "other_fields.approved_by", refs: [corpus]}
-- {id: lbl_authorized_signature, category: field_label, status: corpus, keys: ["Authorized Signature", "Signature"], ko: "서명(승인권자)", explain: "문서 내용을 확인했다는 책임자의 서명란입니다.", schema_field: "other_text", refs: [corpus]}
+- {id: lbl_authorized_signature, category: field_label, status: corpus, keys: ["Authorized Signature", "Signature"], ko: "서명(승인권자)", explain: "문서 내용을 확인했다는 책임자의 서명란입니다. 서명한 사람 이름은 서명자(signed_by) 칸입니다.", schema_field: "other_fields.signed_by", refs: [corpus]}
 - {id: lbl_account_no, category: field_label, status: corpus, keys: ["Account No.", "Account Number", "Account"], ko: "계정 번호", explain: "발주서에서는 공급업체가 우리 회사에 붙인 거래처 번호, 은행 정보 칸에서는 계좌번호입니다. 어느 칸에 있는지로 구분합니다.", schema_field: "other_fields.account_number", refs: [corpus], note: "스키마 v0.1에서 발주서 값은 other_fields.account_number(거래처 번호), 송장 은행 계좌는 bank.account_number로 들어오므로 칸으로 뜻 구분"}
 - {id: lbl_carrier, category: field_label, status: corpus, keys: ["Carrier", "Requested Carrier", "Ship Via", "Shipping Method", "shipping line", "shipping via"], ko: "운송사", explain: "물건을 실어 나르는 회사입니다.", schema_field: "carrier", refs: [corpus, motie2013, knlee]}
 - {id: lbl_salesperson, category: field_label, status: corpus, keys: ["Salesperson", "Sales Rep", "Sales Representative"], ko: "영업 담당자", explain: "판매자 쪽 담당 직원입니다.", schema_field: "other_fields.salesperson", refs: [corpus]}
@@ -80,7 +80,7 @@ terms:
 - {id: lbl_quote_no, category: field_label, status: trade, keys: ["Quotation No", "Quote No", "Quote Reference", "Quotation Number"], ko: "견적 번호", explain: "견적서에 붙은 번호입니다.", schema_field: "other_fields", refs: [knlee]}
 - {id: lbl_pi_no, category: field_label, status: trade, keys: ["PI No", "P/I No", "Proforma Invoice No"], ko: "견적송장 번호", explain: "견적송장(PI)에 붙은 번호입니다.", schema_field: "other_fields", refs: [knlee]}
 - {id: lbl_contract_no, category: field_label, status: trade, keys: ["Contract No", "Contract Number"], ko: "계약 번호", explain: "매매계약서 번호입니다.", schema_field: "other_fields", refs: [knlee]}
-- {id: lbl_bl_no, category: field_label, status: trade, keys: ["B/L No", "B/L Number", "Bill of Lading No"], ko: "선하증권 번호", explain: "선하증권(B/L)에 붙은 번호입니다.", schema_field: "other_fields", refs: [knlee]}
+- {id: lbl_bl_no, category: field_label, status: trade, keys: ["B/L No", "B/L Number", "Bill of Lading No"], ko: "선하증권 번호", explain: "선하증권(B/L)에 붙은 번호입니다.", schema_field: "other_fields.bl_number", refs: [knlee]}
 - {id: lbl_quotation, category: field_label, status: trade, keys: ["Quotation", "Quote", "Estimate"], ko: "견적서", explain: "물건값과 조건을 미리 알려 주는 문서입니다.", schema_field: "doc_type", refs: [motie2013, kotra, ksure]}
 - {id: lbl_valid_until, category: field_label, status: trade, keys: ["Valid Until", "Validity", "Expiry Date"], ko: "유효 기한", explain: "이 견적·조건이 유효한 마지막 날짜입니다.", schema_field: "other_fields.valid_until", refs: []}
 
@@ -286,7 +286,7 @@ terms:
 - {id: tr_transshipment, category: transport, status: trade, keys: ["Transshipment", "Transhipment"], ko: "환적", explain: "중간 항구에서 다른 배로 옮겨 싣는 것입니다.", fields: [trade.transshipment, notes, other_text], refs: [ksure]}
 - {id: tr_shipper, category: transport, status: trade, keys: ["Shipper", "Consignor", "Exporter"], ko: "송하인(수출자)", explain: "물건을 보내는 쪽입니다.", refs: [ksure, kotra]}
 - {id: tr_consignee, category: transport, status: trade, keys: ["Consignee"], ko: "수하인", explain: "도착지에서 물건을 받을 사람(회사)입니다.", refs: [motie, ksure, kotra]}
-- {id: tr_notify_party, category: transport, status: trade, keys: ["Notify Party"], ko: "착하통지처", explain: "물건이 도착하면 연락받을 곳입니다. 보통 수입자나 그 대리인입니다.", refs: [ksure]}
+- {id: tr_notify_party, category: transport, status: trade, keys: ["Notify Party"], ko: "착하통지처", explain: "물건이 도착하면 연락받을 곳입니다. 보통 수입자나 그 대리인입니다.", schema_field: "other_fields.notify_party", refs: [ksure]}
 - {id: tr_freight_prepaid, category: transport, status: trade, keys: ["Freight Prepaid"], ko: "운임 선불", explain: "보내는 쪽이 운임을 이미 냈다는 뜻입니다 (CFR·CIF 등).", refs: []}
 - {id: tr_freight_collect, category: transport, status: trade, keys: ["Freight Collect"], ko: "운임 후불(도착지 지급)", explain: "받는 쪽이 도착지에서 운임을 낸다는 뜻입니다 (FOB 등).", refs: []}
 - {id: tr_fcl, category: transport, status: trade, keys: ["FCL", "Full Container Load"], ko: "컨테이너 단독 적재(FCL)", explain: "컨테이너 하나를 한 화주의 물건으로 채워 보내는 방식입니다.", refs: []}

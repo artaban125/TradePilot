@@ -1,16 +1,17 @@
-# 추출 JSON 스키마(v0.1) 칸 → 한국어 칸 이름 고정 번역표
+# 추출 JSON 스키마(v0.2) 칸 → 한국어 칸 이름 고정 번역표
 #
 # - 화면의 한글 표 제목은 문서에 인쇄된 라벨이 아니라 이 스키마 칸 이름으로 정한다.
 #   (VLM이 라벨을 스키마 칸으로 바꿔 주므로, 거래처마다 라벨이 달라도 표 제목은 같다)
-# - 기준: schemas/common.schema.json, invoice.schema.json, purchase_order.schema.json (v0.1 초안)
+# - 기준: schemas/common.schema.json, invoice.schema.json, purchase_order.schema.json (v0.2)
 # - path 표기: 점(.)으로 잇고, 배열 원소는 [] (예: items[].unit_price, totals.taxes[].amount)
 # - ko가 문서 종류마다 다르면 {invoice: …, purchase_order: …}로 적는다
 # - values: enum 값의 한국어 표기
 # - glossary: 이 칸의 값을 해석할 때 쓰는 glossary_core.yaml 항목 id (값 → 용어 연결)
 # - build_glossary.py가 스키마의 모든 칸이 여기에 있는지, 여기에만 있는 칸은 없는지 검사한다.
-# - 작성: 한병준(초안, 2026.11.30). 스키마가 v1.0으로 확정되면(W-02) 다시 맞춘다.
+# - 작성: 한병준(초안, 2026.11.30). v0.2 반영(2026.12.02): bank 공통·routing_number·tax_id·details, other_fields 정해 둔 키(B안).
+#   스키마가 v1.0으로 확정되면(W-02) 다시 맞춘다.
 
-schema_version: "0.1"
+schema_version: "0.2"
 
 fields:
   # ── 공통: 문서 정보 ──
@@ -30,11 +31,13 @@ fields:
   - {path: "parties.*.name", ko: 회사명}
   - {path: "parties.*.city", ko: 도시}
   - {path: "parties.*.country", ko: 국가, note: "영문 국가명 → glossary_all.jsonl의 country_* 항목으로 한글 국가명"}
+  - {path: "parties.*.tax_id", ko: 세금 번호, glossary: [tax_tax_id, tax_vat_no, tax_ein, tax_eori], note: "v0.2. VAT·EIN 등 인쇄 그대로 (예: 'VAT GB656081621'). 앞 글자로 종류를 용어집에서 찾아 설명"}
 
   # ── 품목 ──
   - {path: items, ko: 품목}
   - {path: "items[].sku", ko: 품목 코드, glossary: [lbl_item]}
   - {path: "items[].description", ko: 품명, glossary: [lbl_description], note: "LLM 번역 대상 (고유명사 상품명은 원문 유지)"}
+  - {path: "items[].details", ko: 상세 설명, note: "v0.2. 품목 이름 아래 인쇄된 설명 줄. LLM 번역 대상"}
   - {path: "items[].quantity", ko: 수량, glossary: [lbl_qty]}
   - {path: "items[].unit", ko: 단위, glossary: [lbl_unit, unit_ea, unit_pcs, unit_set, unit_ctn, unit_kg, unit_mt, unit_cbm], note: "'EA' 외에 '5 kg pkg.' 같은 자유 문장도 들어옴 (발주서 예시)"}
   - {path: "items[].unit_price", ko: 단가, glossary: [lbl_unit_price]}
@@ -61,16 +64,20 @@ fields:
   - {path: payment_terms, ko: 결제 조건, glossary: [lbl_payment_terms], note: "값 해석: payment_term 항목 (Net N, Paid by credit card …)"}
   - {path: notes, ko: 비고, glossary: [lbl_notes], note: "LLM 번역 대상. 값 해석: note_phrase 항목"}
 
+  # ── 입금 계좌 (v0.2부터 송장·발주서 공통) ──
+  - {path: bank, ko: 입금 계좌, glossary: [lbl_bank_details]}
+  - {path: bank.bank_name, ko: 은행명, glossary: [lbl_bank]}
+  - {path: bank.account_name, ko: 예금주, glossary: [bank_beneficiary]}
+  - {path: bank.account_number, ko: 계좌번호, glossary: [lbl_account_no]}
+  - {path: bank.iban, ko: 국제 은행 계좌번호(IBAN), glossary: [bank_iban]}
+  - {path: bank.swift, ko: SWIFT 코드, glossary: [bank_swift]}
+  - {path: bank.routing_number, ko: 라우팅 번호(미국 은행 번호), glossary: [bank_routing], note: "v0.2. 미국 은행 식별 번호(ABA)"}
+
   # ── 송장만 ──
   - {path: invoice_kind, ko: 송장 종류, doc_types: [invoice], values: {commercial: 상업송장, proforma: 견적송장}, glossary: [td_commercial_invoice, td_proforma_invoice]}
   - {path: due_date, ko: 지급 기한, doc_types: [invoice], glossary: [lbl_due_date]}
   - {path: payment_instructions, ko: 결제 안내, doc_types: [invoice], note: "LLM 번역 대상. 값 해석: payment_method 항목"}
-  - {path: bank, ko: 입금 계좌, doc_types: [invoice], glossary: [lbl_bank_details]}
-  - {path: bank.bank_name, ko: 은행명, doc_types: [invoice], glossary: [lbl_bank]}
-  - {path: bank.account_name, ko: 예금주, doc_types: [invoice], glossary: [bank_beneficiary]}
-  - {path: bank.account_number, ko: 계좌번호, doc_types: [invoice], glossary: [lbl_account_no]}
-  - {path: bank.iban, ko: 국제 은행 계좌번호(IBAN), doc_types: [invoice], glossary: [bank_iban]}
-  - {path: bank.swift, ko: SWIFT 코드, doc_types: [invoice], glossary: [bank_swift]}
+
 
   # ── 발주서만 ──
   - {path: delivery_date, ko: 납기일, doc_types: [purchase_order], glossary: [lbl_delivery_date]}
@@ -98,20 +105,35 @@ fields:
   - {path: other_fields, ko: 기타 항목, note: "키는 아래 other_fields_keys로 번역, 모르는 키는 원문 표시"}
   - {path: other_text, ko: 기타 문구, note: "LLM 번역 대상"}
 
-# other_fields에 자주 들어오는 키 (tools/gold_to_schema.py가 데이터셋 refs를 그대로 옮김)
-# count = 서버 문서 데이터 tradepilot_ft_v2/clean(17,139건)에서 값이 인쇄된 문서 수
+# other_fields 키 → 한국어 표 제목. 정해 둔 키(스키마 v0.2 README + 11-30 팀 확정 B안)를 먼저, 그 밖에 자주 나오는 키를 뒤에 둔다.
+# 여기에 없는 키(문서 라벨 snake_case)는 원문 표시. 라벨 동의어 → 정해 둔 키 정리는 members/knlee/vlm_ft/key_synonyms.py
+# count = 서버 문서 데이터 tradepilot_ft_v2/clean(17,139건)에서 값이 인쇄된 문서 수 (무역 키는 AI Hub·합성 PO에서 나와 count 없음)
 other_fields_keys:
   - {key: customer_id, ko: 고객 번호, doc_types: [invoice], count: 9769, glossary: [lbl_customer_id]}
   - {key: order_id, ko: 주문 번호, doc_types: [invoice], count: 6890, glossary: [lbl_order_no]}
   - {key: po_number, ko: 발주 번호, doc_types: [invoice], count: 3817, glossary: [lbl_po_number]}
   - {key: salesperson, ko: 영업 담당자, doc_types: [invoice], count: 2093, glossary: [lbl_salesperson]}
   - {key: account_number, ko: 거래처 계정 번호, doc_types: [purchase_order], count: 7370, glossary: [lbl_account_no], note: "발주서의 이 값은 은행 계좌가 아니라 공급업체가 붙인 거래처 번호"}
-  # 아래는 스키마 v0.1에 칸이 없어 other_fields로 가거나 변환에서 빠지는 값 (W-02 검토 사항, validation_report.md 16장)
-  - {key: order_date, ko: 주문일, doc_types: [invoice], count: 6654, glossary: [lbl_order_date], note: "gold의 dates.order_date. 지금 gold_to_schema.py는 버림"}
-  - {key: bank_routing, ko: 라우팅 번호(미국 은행 번호), doc_types: [invoice, purchase_order], count: 3548, glossary: [bank_routing], note: "gold의 bank.routing. 스키마 bank 블록에 칸이 없어 gold_to_schema.py가 other_fields.bank_routing으로 보관 (7687647)"}
-  - {key: approved_by, ko: 승인자, doc_types: [purchase_order], glossary: [lbl_approved_by]}
+  - {key: order_date, ko: 주문일, doc_types: [invoice], count: 6654, glossary: [lbl_order_date], note: "gold의 dates.order_date (v0.2부터 정해 둔 키)"}
+  - {key: approved_by, ko: 승인자, glossary: [lbl_approved_by], note: "주문·문서를 승인한 사람. 서명자(signed_by)와 다른 칸이라 서로 바꾸지 않는다"}
+  # 무역 서류 정해 둔 키 (11-30 팀 확정 B안, 스키마 v0.3 후보). other_fields의 날짜는 인쇄 원문 그대로
+  - {key: notify_party, ko: 착하통지처, glossary: [tr_notify_party]}
+  - {key: vessel, ko: 선박명, glossary: [tr_vessel], note: "'Vessel / Voy.'는 vessel과 voyage_no로 나눔"}
+  - {key: voyage_no, ko: 항차, glossary: [tr_vessel]}
+  - {key: lc_number, ko: 신용장 번호, glossary: [tp_lc]}
+  - {key: lc_date, ko: 신용장 개설일, glossary: [tp_lc]}
+  - {key: lc_issuing_bank, ko: 신용장 개설은행, glossary: [tp_issuing_bank]}
+  - {key: bl_number, ko: 선하증권(B/L) 번호, glossary: [lbl_bl_no, td_bl]}
+  - {key: final_destination, ko: 최종 목적지, glossary: [tr_place_of_delivery]}
+  - {key: sailing_on_or_about, ko: 출항 예정일, note: "'Sailing on or about': 그날 전후에 출항한다는 뜻. 날짜는 인쇄 원문 그대로"}
+  - {key: shipping_marks, ko: 화인(포장 표시), glossary: [tr_shipping_marks]}
+  - {key: signed_by, ko: 서명자, glossary: [lbl_authorized_signature], note: "문서에 서명한 사람. 승인자(approved_by)와 다른 칸이라 서로 바꾸지 않는다"}
+  - {key: delivery_terms, ko: 인도 조건(원문), glossary: [inco_incoterms], note: "trade.incoterms에 넣지 못하는 조건 원문: 2020 이전 조건(DDU·DAF 등), 컨테이너 조건(CY/CY) 등. 라벨 'Terms of Delivery'도 이 키"}
+  - {key: country_of_origin, ko: 원산지(문서 전체), glossary: [tr_country_of_origin], note: "문서 단위 원산지 (채점기 정해 둔 키). 품목별 원산지는 items[].country_of_origin"}
+  # buyer('Buyer (if not consignee)', 수하인과 다른 구매자): 정해 둔 키로 추가할지 12-03 회의 안건. 정해지면 아래 줄을 살린다
+  # - {key: buyer, ko: 구매자(수하인과 다를 때), glossary: [lbl_buyer]}
+  # 그 밖에 자주 나오는 키
   - {key: balance_due, ko: 미지급 잔액, glossary: [lbl_balance_due]}
   - {key: amount_paid, ko: 기지급액, glossary: [lbl_amount_paid]}
   - {key: valid_until, ko: 유효 기한, glossary: [lbl_valid_until]}
-  - {key: vat_number, ko: 부가가치세 등록번호, glossary: [tax_vat_no], note: "스키마 party에 세금번호 칸이 없어 other_fields로 감"}
-  - {key: tax_id, ko: 납세자 번호, glossary: [tax_tax_id, tax_ein]}
+  - {key: vat_number, ko: 부가가치세 등록번호, glossary: [tax_vat_no], note: "v0.2부터 회사 세금 번호는 parties.*.tax_id. 그 밖(예: 상대방 번호)에 인쇄된 경우만"}

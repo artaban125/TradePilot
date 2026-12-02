@@ -1,6 +1,6 @@
 # rag_data — 키워드 RAG 용어집 (W-07)
 
-작성: 한병준 / 2026.11.30 / 기준 스키마: `schemas/` v0.1
+작성: 한병준 / 2026.11.30 / 기준 스키마: `schemas/` v0.2 (12-02 반영)
 
 **이 폴더만 보면 됩니다. 아래 순서로 읽어 주세요.**
 
@@ -10,7 +10,7 @@
 | 2 | [`glossary/README.md`](glossary/README.md) | 전원 | 파일 구성과 추출 JSON 스키마 칸과의 연결, 사용 방법 |
 | 3 | [`glossary/glossary_core.yaml`](glossary/glossary_core.yaml) | 이규남·한병준 | **검수 대상**: 핵심 용어 233개의 번역(`ko`)과 쉬운 설명(`explain`) |
 | 4 | [`glossary/schema_field_labels.yaml`](glossary/schema_field_labels.yaml) | 전원 (특히 W-02 스키마 확정 때) | 스키마 칸 → 화면 표 제목 한국어 번역표 |
-| 참고 | [`glossary/validation_report.md`](glossary/validation_report.md) 16장 | 김종호·이규남 | 스키마 v0.1에서 빠지는 값 (W-02 안건) |
+| 참고 | [`glossary/validation_report.md`](glossary/validation_report.md) 16장 | 김종호·이규남 | v0.1에서 빠지던 값과 v0.2 반영 여부 |
 | 참고 | [`knlee_additions_반영결과.md`](knlee_additions_반영결과.md) | 이규남 | `glossary_additions.yaml` 선별 반영 결과와 이유 |
 
 ## 읽지 않아도 되는 파일

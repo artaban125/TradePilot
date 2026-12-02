@@ -4,8 +4,8 @@
 
 ## 1. 원천 파일
 
-- core: glossary_core.yaml (69,737 bytes, md5 507d7bfc2594)
-- schema_labels: schema_field_labels.yaml (10,095 bytes, md5 d935270f67b3)
+- core: glossary_core.yaml (69,933 bytes, md5 17ae0e8331cb)
+- schema_labels: schema_field_labels.yaml (12,420 bytes, md5 47035acde585)
 - motie: motie_tradecommission_dict_20240831.csv (168,650 bytes, md5 63f9d272ff91)
 - ksure: ksure_glossary_20200907.csv (1,212,185 bytes, md5 ecebb1f5e94b)
 - kotra: kotra_intl_business_terms_20230101.hwp (293,888 bytes, md5 c3e95b30ad30)
@@ -18,9 +18,9 @@
 - kcs_hs: kcs_hs_codes_2026.xlsx (1,419,595 bytes, md5 f547e69ab7ee)
 - kotra_qa: kotra_trade_qa_20251113.csv (543,220 bytes, md5 9364f41d0ea2)
 - corpus: tradepilot_ft_v2_corpus_terms.json (87,583 bytes, md5 a26820f82707)
-- schema: schemas/common.schema.json (5,911 bytes, md5 d8d6e079cc6a)
-- schema: schemas/invoice.schema.json (1,365 bytes, md5 009bc5a5f16b)
-- schema: schemas/purchase_order.schema.json (1,377 bytes, md5 4094a66a3d30)
+- schema: schemas/common.schema.json (9,010 bytes, md5 a2e0468fec6a)
+- schema: schemas/invoice.schema.json (1,588 bytes, md5 539e38cd2082)
+- schema: schemas/purchase_order.schema.json (1,616 bytes, md5 958db70c697c)
 
 ## 2. 핵심 용어집 (glossary_core.yaml)
 
@@ -60,7 +60,7 @@
 
 - 페이지 159쪽
 - 색인 표제어: 국문 621개, 영문 656개
-- 본문 파싱 항목 626개 (색인 대비 누락 9개 ['실연자, 음반제작자 및 방송사업자의  보호를 위한 국제협약', '덤핑마진 산정방식', '아시아․태평양 경제사회 이사회', '온라인서비스제공자', '작업장에서의 기본원칙 및 권리에 관한 국제노동기구 선언', '공지예외적용기간', '남미․카리브 연안 국가군', '재단․봉제 공정 기준'])
+- 본문 파싱 항목 626개 (색인 대비 누락 9개 ['우호․통상․항해조약', '재단․봉제 공정 기준', '아시아․태평양 경제사회 이사회', '덤핑마진 산정방식', '작업장에서의 기본원칙 및 권리에 관한 국제노동기구 선언', '실연자, 음반제작자 및 방송사업자의  보호를 위한 국제협약', '온라인서비스제공자', '공지예외적용기간'])
 
 ## 7. 국가 코드 (외교부 + 국제교류재단 + EN16931)
 
@@ -115,8 +115,8 @@
 - ksure: 2056개, tier {'low': 1149, 'reference': 907}, match_ok 43개, 분류 {'finance': 460, 'general': 404, 'trade_payment': 283, 'insurance': 250, 'trade_document': 139, 'transport': 135, 'contract': 119, 'customs': 80, 'intl_org_agreement': 78, 'legal': 66, 'trade_remedy': 22, 'incoterms': 20}
 - kotra: 602개, tier {'low': 344, 'reference': 258}, match_ok 131개, 분류 {'transport': 112, 'general': 94, 'contract': 87, 'finance': 64, 'intl_org_agreement': 64, 'trade_payment': 49, 'customs': 34, 'legal': 33, 'trade_document': 30, 'insurance': 19, 'incoterms': 14, 'trade_remedy': 2}
 - motie2013: 626개, tier {'reference': 231, 'low': 395}, match_ok 202개, 분류 {'customs': 184, 'general': 153, 'intl_org_agreement': 151, 'trade_remedy': 38, 'finance': 31, 'transport': 22, 'insurance': 14, 'contract': 13, 'legal': 9, 'trade_payment': 5, 'trade_document': 5, 'incoterms': 1}
-- glossary_all 항목 8922개, id 중복 0개 []
-- tier별 {'core': 309, 'low': 2146, 'reference': 1595, 'code_table': 4872}
+- glossary_all 항목 8936개, id 중복 0개 []
+- tier별 {'core': 323, 'low': 2146, 'reference': 1595, 'code_table': 4872}
 - 키워드 매칭 사용(match_ok) 1047개
 - 품질 플래그 {'no_korean_name': 4417, 'no_english_key': 2201, 'long_definition': 1162, 'dated_2013': 626, 'single_common_word': 203, 'no_korean_term': 126, 'not_in_iso4217_current': 66, 'short_acronym': 55, 'outdated_incoterms': 4, 'empty_definition': 3, 'no_latin': 2}
 
@@ -161,10 +161,10 @@
 - 빈도 1,000 이상 라벨·문구 90종 중 미매칭 37종: Bank: Northern Trust Bank(1807), Union Foods Corp.(1600), GM(1589), SP(1522), Iris Distribution Inc.(1468), ID(1468), www.irisdistribution.com(1468), JM(1448), Juniper Merchants Inc.(1448), your customers(1448), Federal Shipping(1357), Bank: First Commerce Bank(1344), United Package(1334), Speedy Express(1309), RequestedCarrier(1299), QF(1172), Quarry Foods PLC(1172), www.unionfoods.com(1103), Iris Wheelworks LLC(1071), www.iriswheelworks.com(1071), IW(1071), all.(1071), Delta Sports & Co. Ltd(1056), www.deltasports.co.uk(1056), DS(1056), Boreal Components Co.(1055), Components.(1055), BC(1055), VO(1054), Vantage Outdoor Corp.(1054)
 - 참고 용어집(match_ok) 키가 문서 데이터에서 걸린 경우 0종 (오매칭 후보 포함):
 
-## 15. 추출 JSON 스키마(v0.1) 정합성
+## 15. 추출 JSON 스키마 정합성
 
-- 스키마 v0.1 칸 75개 (송장 63, 발주서 58), enum 칸 ['doc_type', 'invoice_kind', 'trade.incoterms.rule', 'trade.partial_shipment', 'trade.transshipment']
-- 칸 이름 번역표 63칸: 스키마에 있는데 번역표에 없는 칸 0개 [], 번역표에만 있는 칸 0개 []
+- 스키마 v0.2 칸 82개 (송장 68, 발주서 69), enum 칸 ['doc_type', 'invoice_kind', 'trade.incoterms.rule', 'trade.partial_shipment', 'trade.transshipment']
+- 칸 이름 번역표 66칸: 스키마에 있는데 번역표에 없는 칸 0개 [], 번역표에만 있는 칸 0개 []
 - 문서 종류 표시 불일치 0개 []
 - enum `doc_type` 2개 값: 번역 누락 [], 스키마에 없는 값 []
 - enum `invoice_kind` 2개 값: 번역 누락 [], 스키마에 없는 값 []
@@ -173,14 +173,12 @@
 - enum `trade.transshipment` 2개 값: 번역 누락 [], 스키마에 없는 값 []
 - 번역표가 가리키는 핵심 용어 id 중 없는 것 0개 []
 - 핵심 용어 fields 경로 오류 0개 [], schema_field/schema_value 오류 0개 []
-- 칸 이름(field_label) 56개 중 스키마 칸 연결 57개, other_fields 키로 가는 라벨 21개
+- 칸 이름(field_label) 56개 중 스키마 칸 연결 58개, other_fields 키로 가는 라벨 23개
 - 인코텀즈 enum 11개 모두 핵심 용어와 1:1 연결. 구 조건 5개(inco_dat_old, inco_ddu_old, inco_des_old, inco_deq_old, inco_daf_old)는 enum 밖 → 경고용
 
-## 16. 스키마 v0.1 검토 사항 (W-02 참고)
+## 16. 스키마 검토 사항 (v0.1 시험에서 나온 것, v0.2 반영 여부 표시)
 
 - (해결됨) 송장 계좌번호 2,536건: 변환기가 gold `bank.account`를 읽도록 수정됨 (7687647)
-- (부분 해결) 라우팅 번호 송장 2,536건·발주서 1,012건: 변환기가 other_fields.bank_routing로 보관. 스키마 bank.routing 칸 추가 여부는 W-02에서 결정
-- 발주서 은행 정보: 발주서 2,530건에 은행명이 인쇄돼 있으나 스키마 bank가 송장 전용이라 버려짐 → 발주서에도 bank 허용할지 W-02에서 결정
-- 주문일: 송장 6,654건에 인쇄(gold `dates.order_date`), 변환기가 버림 → other_fields.order_date 제안
-- 품목 상세 설명: 송장 8,278개 품목 줄에 인쇄(gold `items[].extra.details`), 변환기가 버림 → items[].description에 붙이거나 other_text 제안
+- (해결됨, v0.2) 라우팅 번호 송장 2,536건·발주서 1,012건: 스키마 bank.routing_number 칸 추가, 변환기가 이 칸으로 옮김 (other_fields.bank_routing 폐지)
+- (해결됨, v0.2) 발주서 은행 정보 2,530건: bank를 공통 칸으로 옮겨 발주서에서도 씀
 - other_fields로 가는 gold refs 키 ['account_number', 'customer_id', 'order_id', 'po_number', 'salesperson'] 중 번역표(other_fields_keys)에 없는 키 []
