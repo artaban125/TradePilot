@@ -6,6 +6,7 @@
   품목    items.description, quantity, unit, unit_price, line_total, discount_rate
   무역    trade.* (incoterms.rule·place, payment_method, port_of_loading·discharge, latest_shipment_date, …)
   새 칸   items.hs_code, items.country_of_origin, other_fields 정해 둔 키, other_text
+          (12-02부터 other_fields.buyer 를 새 칸으로 채점. 이전 보고서는 기타에 들어 있었음)
   기타    그 밖 (due/delivery_date, payment_*, instructions, notes, bank, taxes, 합계 보조, sku·details·tax_rate,
           tax_id, AI Hub 외 city, other_fields 정해 두지 않은 키)
 정확도 = 정답에 값이 있는 칸 중 맞힌 비율. 환각률 = 정답이 비어 있는 칸 중 예측이 값을 쓴 비율 (묶음별).
@@ -32,7 +33,7 @@ from prompt_s05 import ALL_PROMPTS  # noqa: E402
 FIXED_KEYS = {"order_id", "order_date", "customer_id", "po_number", "salesperson", "account_number", "approved_by",
               "notify_party", "vessel", "voyage_no", "lc_number", "lc_date", "lc_issuing_bank", "bl_number",
               "final_destination", "sailing_on_or_about", "shipping_marks", "signed_by", "delivery_terms",
-              "country_of_origin"}
+              "country_of_origin", "buyer"}   # buyer: 12-02 정해 둔 키 추가 (한병준, 용어집 44cae74)
 ITEM_MAIN = ["description", "quantity", "unit", "unit_price", "line_total", "discount_rate"]
 ITEM_NEW = ["hs_code", "country_of_origin"]
 ITEM_ETC = ["sku", "details", "tax_rate"]
@@ -198,7 +199,8 @@ def main():
     pct = lambda c: f"{100 * c['ok'] / (c['ok'] + c['wrong']):.1f}%" if c["ok"] + c["wrong"] else "-"
     hal = lambda c: f"{100 * c['halluc'] / (c['halluc'] + c['null_ok']):.1f}%" if c["halluc"] + c["null_ok"] else "-"
     srcs = [s for s in ("hf", "aihub", "synth_po") if doc[s]["n"]]
-    L = ["**목표 범위 정확도** (설계서: 기본·당사자·품목·금액·무역. 금액 = totals.*, 새 칸·기타 제외)", "",
+    L = ["※ 12-02부터 buyer 를 새 칸으로 채점 (이전 보고서는 기타). 목표 범위 점수에는 영향 없음.", "",
+         "**목표 범위 정확도** (설계서: 기본·당사자·품목·금액·무역. 금액 = totals.*, 새 칸·기타 제외)", "",
          "| 데이터 | 문서 | " + " | ".join(TARGET_GROUPS) + " | 목표 범위 | 환각률 |",
          "|---" * (len(TARGET_GROUPS) + 4) + "|"]
     for s in srcs + ["전체"]:
