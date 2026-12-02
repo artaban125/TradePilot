@@ -20,7 +20,7 @@
 - T5 서명란은 줄 위치로 나눔: 직함 → other_fields.signatory_title, 이름 → signed_by, 맨 위 잘린 조각 → other_text.
 - 날짜를 YYYY-MM-DD로 바꾸는 것은 스키마 정식 날짜 칸(issue_date 등)만. other_fields 의 날짜는 인쇄 원문 그대로.
 - 2020 이전 인코텀즈(DEQ·DES·DAF·DDU)는 trade.incoterms 에 넣지 않고 other_fields.delivery_terms 로.
-- T3의 인도 조건 칸은 인코텀즈가 아니라 컨테이너 조건(CY/CY 등)+장소라 other_fields.terms_of_delivery 로.
+- T3의 인도 조건 칸은 인코텀즈가 아니라 컨테이너 조건(CY/CY 등)+장소라 other_fields.delivery_terms 로 (라벨이 "Terms of Delivery"여도 정해 둔 키, 12-02).
 - meta.arithmetic_consistent: 수량×단가=금액, 품목 합=합계 여부 (AI Hub는 대부분 false → 검산 평가에서 제외).
 """
 from __future__ import annotations
@@ -494,7 +494,7 @@ def build(tname: str, j: dict) -> tuple[dict, dict]:
         trade("port_of_discharge", T("pod"))
         dterm = T("delivery_terms")
         if dterm:
-            of["terms_of_delivery"] = dterm
+            of["delivery_terms"] = dterm
             first = dterm.split()[0].upper()
             if first in INCOTERMS:
                 trade("incoterms", {"rule": first, "place": dterm.split(" ", 1)[1] if " " in dterm else None})
@@ -588,7 +588,7 @@ def build(tname: str, j: dict) -> tuple[dict, dict]:
             if first and first[0].upper() in INCOTERMS:
                 trade("incoterms", {"rule": first[0].upper(), "place": " ".join(first[1:]) or None})
             else:
-                of["terms_of_delivery"] = tl[0]
+                of["delivery_terms"] = tl[0]
             if len(tl) >= 2:
                 g["payment_terms"] = " ".join(tl[1:])
                 trade("payment_method", " ".join(tl[1:]))

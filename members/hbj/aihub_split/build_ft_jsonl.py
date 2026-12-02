@@ -15,7 +15,7 @@
     docs/<doc_id>/scan.jpg (링크), gold.json (링크)
     README.md
 
-주의: other_fields 키 이름은 팀 확정 전이다. 확정되면 build_gold_v02.py 를 고쳐 정답을 다시 만들고 이 스크립트를 다시 실행한다.
+주의: other_fields 키는 B안(11-30 확정)을 따른다. 정답 규칙이 바뀌면 build_gold_v02.py 로 정답을 다시 만들고 이 스크립트를 다시 실행한다.
 """
 from __future__ import annotations
 
