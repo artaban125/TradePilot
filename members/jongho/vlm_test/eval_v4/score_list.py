@@ -10,6 +10,8 @@
           tax_id, AI Hub 외 city, other_fields 정해 두지 않은 키)
 정확도 = 정답에 값이 있는 칸 중 맞힌 비율. 환각률 = 정답이 비어 있는 칸 중 예측이 값을 쓴 비율 (묶음별).
 표기 통일(나라 이름·공백)은 정답·예측 양쪽에 똑같이 적용. AI Hub(arithmetic_consistent=false)는 검산 flags(R-09·R-10)를 뺀다.
+보고서 맨 위 = 설계서 목표 범위 (기본·당사자·품목·금액·무역, 금액 = totals.*) — 이규남 target_score.py 와 같은 계산.
+정답 other_fields 키에도 후처리 R-22 와 같은 동의어 정리를 적용한다 (PP.canon_keys = syn_list.py, 정답 수정 전까지).
 
   python score_list.py --list <eval_v4_dev.jsonl> --pred-dir <results> --prompt s05 --report <md>
   python score_list.py --list <eval_v4_dev.jsonl> --self          # 정답 = 예측 (100% 이어야 함)
@@ -36,6 +38,14 @@ ITEM_ETC = ["sku", "details", "tax_rate"]
 TRADE = ["incoterms.rule", "incoterms.place", "payment_method", "port_of_loading", "port_of_discharge",
          "latest_shipment_date", "partial_shipment", "transshipment"]
 GROUPS = ["기본", "당사자", "품목", "무역", "새 칸", "기타"]
+# 설계서 목표 범위 "필드 F1 (기본·당사자·품목·금액·무역)": compare() 결과를 그대로 쓰고 묶음만 다시 모은다
+# (금액 = totals.*, 그래서 기본의 totals.total 과 기타의 totals.* 가 금액으로 감). 이규남 target_score.py 와 같은 계산.
+TARGET_GROUPS = ["기본", "당사자", "품목", "금액", "무역"]
+
+
+def target_group(grp, k):
+    g = "금액" if k.startswith("totals.") else grp
+    return g if g in TARGET_GROUPS else None
 
 
 def g(d, path):
@@ -137,6 +147,8 @@ def main():
     wrong = collections.defaultdict(collections.Counter); ex = {}
     doc = collections.defaultdict(collections.Counter); secs = collections.defaultdict(list)
     flags = collections.defaultdict(collections.Counter)
+    tgt = collections.defaultdict(collections.Counter)   # (source, 목표 묶음)
+    gold_syn = collections.Counter()                      # 정답 키 동의어 정리 (R-22 와 같은 표)
     for r in rows:
         gold = json.loads(r["target"]); src, dt = r["source"], r["doc_type"]
         if a.self:
@@ -166,11 +178,16 @@ def main():
                 flags[src][fl["action"]] += 1
         if raw is not None:
             doc[src]["viol_post"] += bool(S.validate(pred))
-        gold, pred = PP.canon_doc(json.loads(json.dumps(gold))), PP.canon_doc(pred if isinstance(pred, dict) else {})
+        gold = json.loads(json.dumps(gold))
+        for k0, k1 in PP.canon_keys(gold):
+            gold_syn[f"{src}: {PP.snake(k0)} → {k1}"] += 1
+        gold, pred = PP.canon_doc(gold), PP.canon_doc(pred if isinstance(pred, dict) else {})
         res = compare(gold, pred, dt, src)
         allok = True
         for grp, k, rr in res:
             acc[(src, grp)][rr] += 1; tacc[(src, r["template"], grp)][rr] += 1
+            if target_group(grp, k):
+                tgt[(src, target_group(grp, k))][rr] += 1
             if rr in ("wrong", "halluc"):
                 allok = allok and rr != "wrong"
                 wrong[src][(k, rr)] += 1
@@ -179,9 +196,19 @@ def main():
 
     pct = lambda c: f"{100 * c['ok'] / (c['ok'] + c['wrong']):.1f}%" if c["ok"] + c["wrong"] else "-"
     hal = lambda c: f"{100 * c['halluc'] / (c['halluc'] + c['null_ok']):.1f}%" if c["halluc"] + c["null_ok"] else "-"
-    L = ["| 데이터 | 문서 | " + " | ".join(GROUPS) + " | 전체 | 환각률 | 스키마 위반 (정리 전→후) | JSON 실패 | 평균 시간 |",
-         "|---" * (len(GROUPS) + 7) + "|"]
     srcs = [s for s in ("hf", "aihub", "synth_po") if doc[s]["n"]]
+    L = ["**목표 범위 정확도** (설계서: 기본·당사자·품목·금액·무역. 금액 = totals.*, 새 칸·기타 제외)", "",
+         "| 데이터 | 문서 | " + " | ".join(TARGET_GROUPS) + " | 목표 범위 | 환각률 |",
+         "|---" * (len(TARGET_GROUPS) + 4) + "|"]
+    for s in srcs + ["전체"]:
+        ss = srcs if s == "전체" else [s]
+        c = {grp: sum((tgt[(x, grp)] for x in ss), collections.Counter()) for grp in TARGET_GROUPS}
+        tot = sum(c.values(), collections.Counter())
+        L.append(f"| {s} | {sum(doc[x]['n'] for x in ss)} | " + " | ".join(pct(c[grp]) for grp in TARGET_GROUPS)
+                 + f" | **{pct(tot)}** ({tot['ok']}/{tot['ok'] + tot['wrong']}) | {hal(tot)} |")
+    L += ["", "**칸 묶음별 정확도** (전체 = 새 칸·기타 포함)", "",
+          "| 데이터 | 문서 | " + " | ".join(GROUPS) + " | 전체 | 환각률 | 스키마 위반 (정리 전→후) | JSON 실패 | 평균 시간 |",
+          "|---" * (len(GROUPS) + 7) + "|"]
     for s in srcs + ["전체"]:
         ss = srcs if s == "전체" else [s]
         c = {grp: sum((acc[(x, grp)] for x in ss), collections.Counter()) for grp in GROUPS}
@@ -209,6 +236,9 @@ def main():
         L += ["", "**후처리 flags** (AI Hub 검산 R-09~R-11 제외): " +
               ", ".join(f"{s} fixed {flags[s]['fixed']} / review {flags[s]['review']} / error {flags[s]['error']}"
                         for s in srcs)]
+    if gold_syn:
+        L += ["", "**정답 키 동의어 정리** (예측의 R-22 와 같은 표를 정답에도 적용, 정답 수정 전까지): " +
+              ", ".join(f"{k} {c}건" for k, c in gold_syn.most_common())]
     text = "\n".join(L)
     print(text)
     if a.report:
