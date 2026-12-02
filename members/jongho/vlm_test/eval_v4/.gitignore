@@ -1,0 +1,6 @@
+# AI Hub 정답이 들어 있음 (GitHub 재배포 금지) — 서버에서만 생성·보관
+data/
+results/
+logs/
+reports/
+__pycache__/
