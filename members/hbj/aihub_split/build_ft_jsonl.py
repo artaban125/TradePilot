@@ -96,7 +96,7 @@ def main() -> None:
          "- mode는 모두 `scan` (PDF 텍스트 없음). `docs/<id>/scan.jpg`는 원본 PNG로의 링크.",
          "- target은 스키마 v0.2 정답 JSON 문자열(인쇄된 값만). 프롬프트는 같은 v0.2 프롬프트(s02 계열)와 짝을 맞춘다.",
          "- 금액 검산이 맞지 않는 합성 문서다 (gold_v02/*.meta.json의 arithmetic_consistent=false). 검산 평가에는 쓰지 않는다.",
-         "- other_fields 키 이름은 팀 확정 전 (임시). 확정되면 정답을 다시 만들고 이 목록도 다시 만든다.",
+         "- other_fields 키는 11-30 팀 확정 B안(정해 둔 키)을 따른다. 12-02: T3·T5 terms_of_delivery → delivery_terms 통일 (정답 키 37종 중 이름만 다르던 유일한 키).",
          "- 기존 데이터와 섞을 때: 이 파일들의 줄을 data/train/<새 폴더>/train.jsonl 에 이어 붙이면 된다 (doc_dir가 저장소 기준 경로)."]
     (out / "README.md").write_text("\n".join(L) + "\n", encoding="utf-8")
     print("\n".join(L))
