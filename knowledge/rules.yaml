@@ -1,16 +1,20 @@
-# TradePilot 대응 규칙 (상황별 안내 규칙) — 초안 v0.1
+# TradePilot 대응 규칙 (상황별 안내 규칙) v0.2
 #
 # - 무엇: 문서에서 어떤 상황(when)이 보이면 무엇을 하라고 안내할지(todo) 정해 둔 규칙. 설계서 W-07 "조건별 대응 규칙 40~60개"
 #   용어집이 "이 말이 무슨 뜻인지"라면, 대응 규칙은 "그래서 무엇을 해야 하는지".
 # - 쓰는 곳: [3] 코드 검증 경고(flags) + [4] 키워드 RAG(용어집 매칭) → 맞는 규칙을 찾아 [6] LLM 해석에 넣음.
 #   LLM은 여기 적힌 할 일·담당 부서 안에서만 부서별 체크리스트를 쓴다 (할 일을 지어내지 않게).
-# - 기준: 이규남 「대응 규칙 예시 초안」(12-01), 김종호 postprocess.py 검사 규칙 R-09~R-20, 스키마 v0.2, glossary_core.yaml
-# - 검사: python members/hbj/rag_data/rules/check_rules.py (칸 경로·용어 id·검사 규칙 ID·등급·부서)
-# - 작성: 한병준 (초안, 2026.12.02). explain·todo는 팀 검수 전 초안이다 (이규남과 나눠 검수).
+# - 기준: 이규남 「대응 규칙 예시 초안」(12-01), 김종호 postprocess.py 검사 규칙 R-09~R-19, 스키마 v0.2, glossary_core.yaml v0.4
+# - 검사: python members/hbj/rag_data/rules/check_rules.py (칸 경로·용어 id·검사 규칙 ID·등급·부서·문서 종류별 키)
+# - 작성: 한병준 v0.1(2026.12.02) → v0.2(2026.12.02): 관점 확정(송장=구매자, 발주서=판매자)과 설명·할 일 전수 검수
+#
+# 관점 (12-02 확정, 기획서 "해외 거래처의 인보이스·발주서 수신")
+#   송장(invoice)          = 해외 판매자가 우리에게 보낸 청구서 → 우리 회사는 구매자(수입자). 지급·입고·수입 통관
+#   발주서(purchase_order) = 해외 고객이 우리에게 보낸 주문서 → 우리 회사는 판매자(수출자). 수주·생산·출하·수출 통관·수금
 #
 # 칸
 #   id        CHK(검산 경고) / MIS(빠진 칸) / DDY(기한) / PAY(결제 조건) / INC(인코텀즈) / TRN(운송·서류·특약)
-#   when      규칙이 걸리는 상황. 아래 조건 (여러 개 적으면 모두 맞아야 함)
+#   when      규칙이 걸리는 상황 (여러 개 적으면 모두 맞아야 함)
 #               flag: R-10            코드 검증 경고의 규칙 ID (path: 를 붙이면 그 칸 경고만)
 #               missing: [칸, …]       칸이 null·빈 값 (모두 비었을 때)
 #               equals: {칸: 값}       칸 값이 같을 때 (enum 값)
@@ -19,20 +23,17 @@
 #               dday: {field: 칸, min: N, max: N}   오늘부터 그 날짜까지 남은 날 (음수 = 지남)
 #   doc_types 걸리는 문서 종류 (없으면 송장·발주서 모두)
 #   title     상황 한 줄 (화면 경고 제목)
-#   explain   그 상황이 무슨 뜻인지 쉬운 말로. 문서 종류마다 다르면 {invoice: …, purchase_order: …}
-#   todo      사용자가 할 일 (체크리스트 항목). 문서 종류마다 다르면 {invoice: […], purchase_order: […]}
-#   level     확인 필요(틀렸거나 빠져 바로 확인) / 주의(기한·비용 위험) / 참고(알아 두면 좋은 것)
+#   explain   그 상황이 무슨 뜻인지 쉬운 말로
+#   todo      사용자가 할 일 (체크리스트 항목)
+#   level     확인 필요(틀렸거나 빠져 바로 확인) / 주의(기한·비용·대금 위험) / 참고(알아 두면 좋은 것)
 #   dept      담당 부서: 경리 · 구매 · 생산 · 물류 (여러 개 가능. 빈 목록 = 부서와 무관하게 문서를 확인할 일)
 #   glossary  해설에 같이 쓸 glossary_core.yaml 항목 id
-#
-# 관점 (회의 확인 필요): 대응규칙_예시.md를 따라 "우리 회사 = 구매자(수입자)"로 썼다.
-#   송장 = 해외 판매자가 우리에게 보낸 청구서, 발주서 = 우리가 공급처에 낸 주문서.
-#   (기획서의 "해외 거래처의 발주서를 수신" = 우리가 판매자인 경우라면 발주서 규칙의 todo를 다시 써야 한다)
+#   explain·todo·level·dept는 관점에 따라 다르면 {invoice: …, purchase_order: …}로 나눠 적는다.
 
-version: 0.1
+version: 0.2
 updated: 2026-12-02
 schema_version: "0.2"
-perspective: buyer
+perspective: {invoice: buyer, purchase_order: seller}
 
 rules:
 
@@ -42,19 +43,21 @@ rules:
 - id: CHK-01
   when: {flag: R-09}
   title: 품목 금액이 수량×단가와 다름
-  explain: 어떤 품목 줄의 금액이 수량에 단가를 곱한 값(할인 반영)과 맞지 않습니다. 문서 오기이거나 글자를 잘못 읽었을 수 있습니다.
+  explain: 어떤 품목 줄의 금액이 수량에 단가를 곱한 값(할인 반영)과 맞지 않습니다. 문서가 잘못 적혔거나 글자를 잘못 읽었을 수 있습니다.
   todo:
     invoice: [원본에서 해당 품목의 수량·단가·금액을 다시 확인, 문서 자체가 틀렸으면 거래처에 수정 송장 요청]
-    purchase_order: [원본에서 해당 품목의 수량·단가·금액을 다시 확인, 우리 발주서가 틀렸으면 정정 발주서를 다시 보내기]
+    purchase_order: [원본에서 해당 품목의 수량·단가·금액을 다시 확인, 우리 견적서·단가표와 대조, 다르면 고객에게 정정 발주서 요청]
   level: 확인 필요
-  dept: [경리, 구매]
+  dept: {invoice: [경리, 구매], purchase_order: [경리]}
   glossary: [lbl_qty, lbl_unit_price, lbl_amount]
 
 - id: CHK-02
   when: {flag: R-10, path: totals.subtotal}
   title: 품목 금액의 합이 소계와 다름
   explain: 품목 금액을 모두 더한 값이 소계와 다릅니다. 합계 줄을 품목으로 잘못 읽었거나 품목 줄이 빠졌을 수도 있습니다.
-  todo: [원본 이미지와 품목 표를 한 줄씩 대조 (합계 줄이 품목에 섞였는지·빠진 줄이 있는지), 문서 자체가 틀렸으면 거래처에 수정 송장 요청]
+  todo:
+    invoice: [원본 이미지와 품목 표를 한 줄씩 대조 (합계 줄이 섞였는지·빠진 줄이 있는지), 문서 자체가 틀렸으면 거래처에 수정 송장 요청]
+    purchase_order: [원본 이미지와 품목 표를 한 줄씩 대조 (합계 줄이 섞였는지·빠진 줄이 있는지), 문서 자체가 틀렸으면 고객에게 정정 발주서 요청]
   level: 확인 필요
   dept: [경리]
   glossary: [lbl_subtotal, lbl_amount]
@@ -62,8 +65,10 @@ rules:
 - id: CHK-03
   when: {flag: R-10, path: totals.total}
   title: 소계(또는 품목 합)+운송비+세금이 총액과 다름
-  explain: 소계에 운송비와 세금을 더한 값이 총액과 맞지 않습니다. 소계가 없으면 품목 금액의 합으로 비교합니다. 할인·보험료·수수료처럼 표에 없는 금액이 더해졌거나, 합계 줄이 품목으로 들어갔을 수 있습니다 (예 품목 합이 총액의 2배).
-  todo: [품목 표에 합계 줄이 섞였는지 원본과 대조, 총액에 들어간 금액 항목(보험료·수수료 등)을 원본에서 확인, 설명되지 않는 차액은 거래처에 문의한 뒤 지급]
+  explain: 소계에 운송비와 세금을 더한 값이 총액과 맞지 않습니다. 소계가 없으면 품목 금액의 합으로 비교합니다. 보험료·수수료처럼 표에 없는 금액이 더해졌거나, 합계 줄이 품목으로 들어갔을 수 있습니다 (예 품목 합이 총액의 2배).
+  todo:
+    invoice: [품목 표에 합계 줄이 섞였는지 원본과 대조, 총액에 들어간 금액 항목(보험료·수수료 등)을 원본에서 확인, 설명되지 않는 차액은 거래처에 문의한 뒤 지급]
+    purchase_order: [품목 표에 합계 줄이 섞였는지 원본과 대조, 총액에 들어간 금액 항목을 원본에서 확인, 설명되지 않는 차액은 고객에게 확인한 뒤 주문 확인(수주)]
   level: 확인 필요
   dept: [경리]
   glossary: [lbl_total, lbl_subtotal, lbl_freight, lbl_tax]
@@ -83,23 +88,26 @@ rules:
   explain: 지급 기한이나 납기일이 문서 발행일보다 앞섭니다. 날짜를 잘못 적었거나 날짜 형식(월/일 순서)을 다르게 읽었을 수 있습니다.
   todo: [원본에서 날짜와 날짜 형식(미국식 월/일, 유럽식 일/월)을 확인, 날짜가 틀렸으면 거래처에 확인]
   level: 확인 필요
-  dept: [경리, 구매]
+  dept: {invoice: [경리], purchase_order: [생산]}
   glossary: [lbl_date, lbl_due_date, lbl_delivery_date]
 
 - id: CHK-06
   when: {flag: R-13}
+  doc_types: [invoice]
   title: 결제 조건(Net N일)과 지급 기한이 맞지 않음
   explain: 결제 조건으로 계산한 날짜(발행일+N일)와 문서에 적힌 지급 기한이 다릅니다.
   todo: [어느 날짜를 기준으로 지급할지 거래처에 확인, 확인 전에는 둘 중 이른 날짜로 송금 일정 잡기]
   level: 주의
   dept: [경리]
-  glossary: [lbl_payment_terms, lbl_due_date]
+  glossary: [term_net_days, lbl_due_date]
 
 - id: CHK-07
   when: {flag: R-14}
   title: 통화 표시와 통화 칸이 맞지 않음
   explain: 문서에 인쇄된 통화 기호(£·€·$ 등)와 추출한 통화가 다릅니다. '$'는 미국·캐나다·호주 달러 등 여러 나라가 씁니다.
-  todo: [원본에서 통화 코드(USD·CAD 등)를 확인, 코드가 없으면 거래처에 어느 나라 통화인지 확인한 뒤 송금]
+  todo:
+    invoice: [원본에서 통화 코드(USD·CAD 등)를 확인, 코드가 없으면 거래처에 어느 나라 통화인지 확인한 뒤 송금]
+    purchase_order: [원본에서 통화 코드를 확인, 우리 견적 통화와 같은지 대조, 다르면 고객에게 확인]
   level: 확인 필요
   dept: [경리]
 
@@ -125,7 +133,9 @@ rules:
 - id: MIS-01
   when: {missing: [totals.total]}
   title: 총액이 없음
-  explain: 지급하거나 확인할 총액을 문서에서 찾지 못했습니다.
+  explain:
+    invoice: 지급할 총액을 문서에서 찾지 못했습니다.
+    purchase_order: 주문 총액을 문서에서 찾지 못했습니다.
   todo: [원본에서 총액(Total·Amount Due)을 확인, 없으면 거래처에 총액 확인]
   level: 확인 필요
   dept: [경리]
@@ -135,7 +145,9 @@ rules:
   when: {missing: [currency]}
   title: 통화가 없음
   explain: 금액의 통화를 알 수 없습니다. '$'만 있으면 어느 나라 달러인지 단정할 수 없습니다.
-  todo: [원본에서 통화 코드 확인, 없으면 거래처에 통화 확인 (송금 전 필수)]
+  todo:
+    invoice: [원본에서 통화 코드 확인, 없으면 송금 전에 거래처에 통화 확인]
+    purchase_order: [원본에서 통화 코드 확인, 없으면 우리 견적 통화로 받는 것이 맞는지 고객에게 확인]
   level: 주의
   dept: [경리]
 
@@ -153,19 +165,19 @@ rules:
   when: {missing: [delivery_date]}
   doc_types: [purchase_order]
   title: 납기일이 없음 (발주서)
-  explain: 언제까지 납품할지 적혀 있지 않습니다.
-  todo: [공급처에 납기 확인, 생산 일정에 필요한 날짜를 발주서에 적어 다시 보내기]
+  explain: 언제까지 납품해야 하는지 적혀 있지 않습니다.
+  todo: [고객에게 희망 납기 확인, 우리 생산·출하 가능일을 회신]
   level: 확인 필요
-  dept: [구매]
+  dept: [생산, 물류]
   glossary: [lbl_delivery_date]
 
 - id: MIS-05
   when: {missing: [items]}
   title: 품목이 없음
   explain: 품목 표를 찾지 못했습니다. 품목이 다른 장(첨부)에 있거나 읽지 못했을 수 있습니다.
-  todo: [원본의 모든 장을 확인, 품목 명세가 따로 있으면 함께 받기]
+  todo: [원본의 모든 장을 확인, 품목 명세가 따로 있으면 거래처에 함께 받기]
   level: 확인 필요
-  dept: [구매]
+  dept: {invoice: [구매], purchase_order: [생산]}
 
 - id: MIS-06
   when: {missing: [bank]}
@@ -180,18 +192,21 @@ rules:
 - id: MIS-07
   when: {missing: [number]}
   title: 문서 번호가 없음
-  explain: 문서 번호가 없어 송금 메모나 다른 서류와 맞춰 보기 어렵습니다.
-  todo: [원본에서 번호 확인, 없으면 거래처에 번호 요청 (송금 시 메모에 적기 위해)]
+  explain: 문서 번호가 없어 다른 서류와 맞춰 보기 어렵습니다.
+  todo:
+    invoice: [원본에서 번호 확인, 없으면 거래처에 번호 요청 (송금 메모에 적기 위해)]
+    purchase_order: [원본에서 발주 번호 확인, 없으면 고객에게 요청 (우리 송장·출하 서류에 적어야 함)]
   level: 참고
   dept: [경리]
-  glossary: [lbl_number]
+  glossary: [lbl_number, lbl_po_number]
 
 - id: MIS-08
   when: {present: trade, missing: [trade.incoterms, other_fields.delivery_terms]}
-  doc_types: [invoice]
-  title: 인도 조건이 없음 (무역 송장)
+  title: 인도 조건이 없음 (무역 문서)
   explain: 운송비·보험·위험을 어디까지 누가 부담하는지 적혀 있지 않습니다.
-  todo: [계약서·견적서의 인도 조건 확인, 없으면 거래처에 인코텀즈 확인]
+  todo:
+    invoice: [계약서·견적서의 인도 조건 확인, 없으면 거래처에 인코텀즈 확인]
+    purchase_order: [우리 견적서의 인도 조건 확인, 발주서에 없으면 고객에게 인코텀즈 확인 (운송비를 가격에 넣었는지 달라짐)]
   level: 주의
   dept: [물류]
   glossary: [inco_incoterms]
@@ -201,6 +216,7 @@ rules:
 # ─────────────────────────────────────────────
 - id: DDY-01
   when: {dday: {field: due_date, min: 0, max: 3}}
+  doc_types: [invoice]
   title: 지급 기한 3일 이내
   explain: 곧 돈을 보내야 합니다. 해외 송금은 도착까지 1~3영업일이 걸릴 수 있습니다.
   todo: [송금 일정 잡기, 송금 전 계좌 정보 재확인]
@@ -210,6 +226,7 @@ rules:
 
 - id: DDY-02
   when: {dday: {field: due_date, max: -1}}
+  doc_types: [invoice]
   title: 지급 기한이 지남
   explain: 지급 기한이 지났습니다. 연체 이자나 수수료가 붙을 수 있습니다.
   todo: [이미 송금했는지 확인, 안 했으면 바로 송금하고 거래처에 알리기, 연체 이자 조항 확인]
@@ -221,17 +238,19 @@ rules:
   when: {dday: {field: delivery_date, min: 0, max: 7}}
   doc_types: [purchase_order]
   title: 납기일 7일 이내
-  explain: 곧 물건이 들어올 예정입니다.
-  todo: [공급처에 출고 여부 확인, 입고·검수 일정 잡기]
+  explain: 납품 기한이 다가옵니다.
+  todo: [생산 완료·출하 준비 상태 확인, 늦어질 것 같으면 고객에게 미리 알리기]
   level: 주의
-  dept: [구매, 생산]
+  dept: [생산, 물류]
   glossary: [lbl_delivery_date]
 
 - id: DDY-04
   when: {dday: {field: trade.latest_shipment_date, min: 0, max: 7}}
   title: 선적 기한 7일 이내
-  explain: 계약상 물건을 배에 실어야 하는 마지막 날이 다가옵니다.
-  todo: [거래처에 선적 예정일(ETD) 확인, 신용장 거래면 기한 연장이 필요한지 확인]
+  explain: 계약상 물건을 배(비행기)에 실어야 하는 마지막 날이 다가옵니다.
+  todo:
+    invoice: [거래처에 선적 예정일(ETD) 확인, 신용장 거래면 기한 연장이 필요한지 확인]
+    purchase_order: [선박(항공편) 예약과 수출 통관 준비 상태 확인, 기한을 못 지킬 것 같으면 고객에게 기한 연장(신용장이면 조건 변경) 요청]
   level: 주의
   dept: [물류]
   glossary: [tr_latest_shipment, tr_etd]
@@ -240,7 +259,9 @@ rules:
   when: {dday: {field: trade.latest_shipment_date, max: -1}}
   title: 선적 기한이 지남
   explain: 선적 기한이 지났습니다. 신용장 거래라면 서류가 조건에 맞지 않아 대금 지급이 거절될 수 있습니다.
-  todo: [실제 선적일(B/L 날짜) 확인, 늦었으면 거래처와 기한 연장·신용장 조건 변경 협의]
+  todo:
+    invoice: [실제 선적일(B/L 날짜) 확인, 늦었으면 거래처와 기한 연장·신용장 조건 변경 협의]
+    purchase_order: [실제 선적일(B/L 날짜) 확인, 늦었으면 고객에게 신용장 조건 변경(Amend)을 요청한 뒤 서류 제출]
   level: 확인 필요
   dept: [물류, 경리]
   glossary: [tr_latest_shipment, td_bl, tp_lc]
@@ -251,8 +272,10 @@ rules:
 - id: PAY-01
   when: {glossary: [pay_tt, pay_wire_transfer, pay_bank_transfer]}
   title: 전신환 송금(T/T)
-  explain: 은행을 통해 거래처 계좌로 돈을 직접 보내는 방식입니다. 송금 수수료를 누가 낼지 정해 두는 경우가 많습니다.
-  todo: [송금 전 계좌·SWIFT 코드 재확인, 송금 수수료 부담 주체 확인]
+  explain: 은행을 통해 상대 계좌로 돈을 직접 보내는 방식입니다. 송금 수수료를 누가 낼지 정해 두는 경우가 많습니다.
+  todo:
+    invoice: [송금 전 계좌·SWIFT 코드 재확인, 송금 수수료 부담 주체 확인]
+    purchase_order: [우리 입금 계좌가 고객에게 정확히 전달됐는지 확인, 송금 수수료 부담 주체 확인]
   level: 참고
   dept: [경리]
   glossary: [pay_tt, bank_swift, bank_charges]
@@ -270,17 +293,21 @@ rules:
 - id: PAY-03
   when: {glossary: [tp_lc, tp_irrevocable_lc]}
   title: 신용장(L/C) 결제
-  explain: 우리 쪽 은행이 대금 지급을 보증하는 방식입니다. 판매자가 신용장 조건에 맞는 서류를 내야 대금이 나갑니다.
-  todo: [신용장 번호·개설은행·유효기간 확인, 선적 기한·서류 조건이 송장과 맞는지 확인]
-  level: 참고
-  dept: [경리]
-  glossary: [tp_lc, tp_issuing_bank, tr_latest_shipment]
+  explain: 구매자 쪽 은행이 대금 지급을 보증하는 방식입니다. 판매자가 신용장 조건에 맞는 서류를 내야 대금이 지급됩니다.
+  todo:
+    invoice: [신용장 번호·개설은행·유효기간 확인, 선적 기한·서류 조건이 송장과 맞는지 확인]
+    purchase_order: [통지은행을 통해 신용장을 받았는지 확인, 선적 기한·유효기간·요구 서류를 맞출 수 있는지 확인, 맞추기 어려우면 고객에게 조건 변경 요청]
+  level: {invoice: 참고, purchase_order: 주의}
+  dept: {invoice: [경리], purchase_order: [경리, 물류]}
+  glossary: [tp_lc, tp_issuing_bank, tp_advising_bank, tr_latest_shipment]
 
 - id: PAY-04
   when: {glossary: [tp_sight_lc]}
   title: 일람불(At Sight)
-  explain: 서류가 은행에 제시되면 바로 대금을 지급하는 조건입니다.
-  todo: [서류 도착 시점에 결제 자금 준비]
+  explain: 서류가 은행에 제시되면 바로 대금이 지급되는 조건입니다.
+  todo:
+    invoice: [서류 도착 시점에 결제 자금 준비]
+    purchase_order: [선적 후 신용장 조건에 맞는 서류를 빨리 준비해 은행에 제출]
   level: 참고
   dept: [경리]
   glossary: [tp_sight_lc]
@@ -288,17 +315,21 @@ rules:
 - id: PAY-05
   when: {glossary: [tp_usance]}
   title: 기한부(Usance) 결제
-  explain: 서류를 받은 뒤 정해진 날짜(예 선적 후 90일)에 대금을 지급하는 조건입니다.
-  todo: [만기일 계산해 지급 일정에 등록, 이자(인수 수수료) 부담 주체 확인]
+  explain: 서류가 제시된 뒤 정해진 날짜(예 선적 후 90일)에 대금이 지급되는 조건입니다.
+  todo:
+    invoice: [만기일을 계산해 지급 일정에 등록, 이자(인수 수수료) 부담 주체 확인]
+    purchase_order: [대금을 받는 만기일을 수금 일정에 등록, 이자 부담 주체 확인, 자금이 급하면 은행 매입(네고) 검토]
   level: 참고
   dept: [경리]
-  glossary: [tp_usance]
+  glossary: [tp_usance, tp_nego]
 
 - id: PAY-06
   when: {glossary: [tp_dp]}
   title: 지급인도(D/P)
-  explain: 은행에 대금을 내야 물건을 찾을 수 있는 선적 서류를 받는 방식입니다.
-  todo: [은행에서 서류 도착 통지가 오면 대금 지급, 서류를 받아 통관 준비]
+  explain: 구매자가 은행에 대금을 내야, 물건을 찾을 수 있는 선적 서류를 받는 방식입니다.
+  todo:
+    invoice: [은행에서 서류 도착 통지가 오면 대금 지급, 서류를 받아 수입 통관 준비]
+    purchase_order: [선적 후 우리 은행에 서류를 넘겨 추심 의뢰, 구매자가 대금을 내지 않으면 물건이 묶일 수 있으니 거래처 신용 확인]
   level: 참고
   dept: [경리, 물류]
   glossary: [tp_dp, tp_collection]
@@ -306,17 +337,21 @@ rules:
 - id: PAY-07
   when: {glossary: [tp_da]}
   title: 인수인도(D/A)
-  explain: 어음을 인수(지급 약속)하면 서류를 먼저 받고, 만기일에 대금을 내는 방식입니다.
-  todo: [어음 만기일을 지급 일정에 등록, 서류를 받아 통관 준비]
-  level: 참고
-  dept: [경리, 물류]
+  explain: 구매자가 어음을 인수(지급 약속)하면 서류를 먼저 받고, 만기일에 대금을 내는 외상 방식입니다.
+  todo:
+    invoice: [어음 만기일을 지급 일정에 등록, 서류를 받아 수입 통관 준비]
+    purchase_order: [구매자가 물건을 먼저 찾아가 대금을 못 받을 위험이 있으니 거래처 신용 확인, 무역보험(단기수출보험) 가입 검토, 만기일을 수금 일정에 등록]
+  level: {invoice: 참고, purchase_order: 주의}
+  dept: [경리]
   glossary: [tp_da, tp_draft]
 
 - id: PAY-08
   when: {glossary: [tp_cad]}
   title: 서류상환 지급(CAD)
-  explain: 선적 서류를 받는 것과 동시에 대금을 지급하는 방식입니다.
-  todo: [서류 도착 시점에 결제 자금 준비]
+  explain: 선적 서류를 넘겨주는 것과 동시에 대금을 주고받는 방식입니다.
+  todo:
+    invoice: [서류를 받을 때 결제 자금 준비]
+    purchase_order: [대금을 받은 뒤에 서류를 넘기는지 확인]
   level: 참고
   dept: [경리]
   glossary: [tp_cad]
@@ -324,34 +359,41 @@ rules:
 - id: PAY-09
   when: {glossary: [tp_oa]}
   title: 외상 거래(O/A)
-  explain: 물건을 먼저 받고 약속한 날짜에 대금을 보내는 외상 방식입니다.
-  todo: [약속한 지급일을 일정에 등록]
-  level: 참고
+  explain: 판매자가 물건을 먼저 보내고, 구매자가 약속한 날짜에 대금을 보내는 외상 방식입니다.
+  todo:
+    invoice: [약속한 지급일을 일정에 등록]
+    purchase_order: [약속한 수금일을 일정에 등록, 거래처 신용 확인과 무역보험 가입 검토]
+  level: {invoice: 참고, purchase_order: 주의}
   dept: [경리]
   glossary: [tp_oa]
 
 - id: PAY-10
   when: {glossary: [term_cia, term_cwo]}
   title: 선지급(대금 먼저)
-  explain: 물건을 받기 전에 대금을 먼저 보내는 조건입니다. 대금을 보낸 뒤 물건이 오지 않을 위험이 있습니다.
-  todo: [거래처 신용·거래 이력 확인, 송금 전 계좌 재확인, 선적 일정 서면 확인]
-  level: 주의
-  dept: [경리]
+  explain: 물건을 보내기 전에 대금을 먼저 내는 조건입니다.
+  todo:
+    invoice: [거래처 신용·거래 이력 확인, 송금 전 계좌 재확인, 선적 일정을 서면으로 확인]
+    purchase_order: [대금 입금을 확인한 뒤 생산·출하 시작]
+  level: {invoice: 주의, purchase_order: 참고}
+  dept: {invoice: [경리], purchase_order: [경리, 생산]}
   glossary: [term_cia, term_cwo]
 
 - id: PAY-11
   when: {glossary: [term_deposit_balance, term_installment]}
   title: 선금·잔금 나눠 지급
   explain: 대금을 선금과 잔금(또는 여러 번)으로 나눠 내는 조건입니다.
-  todo: [선금·잔금 금액과 지급 시점(예 선적 전)을 각각 일정에 등록]
+  todo:
+    invoice: [선금·잔금 금액과 지급 시점(예 선적 전, B/L 사본 받은 뒤)을 각각 일정에 등록]
+    purchase_order: [선금 입금을 확인한 뒤 생산 시작, 잔금 받을 시점(예 선적 전)을 수금 일정에 등록]
   level: 참고
-  dept: [경리]
+  dept: {invoice: [경리], purchase_order: [경리, 생산]}
   glossary: [term_deposit_balance, term_installment]
 
 - id: PAY-12
   when: {glossary: [term_early_discount]}
+  doc_types: [invoice]
   title: 조기 지급 할인
-  explain: 정해진 날 안에 내면 대금을 깎아 주는 조건입니다 (예 2/10 Net 30 = 10일 안에 내면 2% 할인).
+  explain: 정해진 날 안에 내면 대금을 깎아 주는 조건입니다 (예 2/10 Net 30 = 10일 안에 내면 2% 할인, 아니면 30일 안에 전액).
   todo: [할인 기한 안에 지급할지 결정, 할인 금액 계산]
   level: 참고
   dept: [경리]
@@ -359,6 +401,7 @@ rules:
 
 - id: PAY-13
   when: {glossary: [note_late_payment, note_monthly_interest, note_admin_fee]}
+  doc_types: [invoice]
   title: 연체 이자·수수료 조항
   explain: 기한을 넘기면 이자나 수수료가 붙는다는 조항이 있습니다.
   todo: [지급 기한을 넘기지 않도록 일정에 등록, 이자율·수수료 확인]
@@ -370,38 +413,44 @@ rules:
   when: {glossary: [term_paid_by_credit_card, pay_credit_card, pay_corporate_card]}
   doc_types: [invoice]
   title: 카드로 결제된 송장
-  explain: 이미 카드로 결제했다는 표시입니다. 다시 송금하면 이중 지급이 됩니다.
-  todo: [카드 결제 내역과 금액 대조, 송금 대상에서 빼기]
+  explain: 카드로 결제하는 송장입니다. 이미 결제했다고 적혀 있으면 다시 송금할 때 이중 지급이 됩니다.
+  todo: [카드 결제 내역과 금액 대조, 이미 결제됐으면 송금 대상에서 빼기]
   level: 주의
   dept: [경리]
   glossary: [term_paid_by_credit_card, pay_credit_card]
 
 - id: PAY-15
   when: {glossary: [term_cod]}
-  title: 착불 결제(COD)
-  explain: 물건을 받을 때 대금을 내는 조건입니다.
-  todo: [도착 예정일에 결제 준비, 받을 때 수량·상태 확인]
+  title: 물품 인도 시 지급(COD)
+  explain: 물건을 넘겨받을 때 대금을 내는 조건입니다.
+  todo:
+    invoice: [도착 예정일에 결제 준비, 받을 때 수량·상태 확인]
+    purchase_order: [인도할 때 대금을 받을 방법(운송사 대리 수금 등) 확인]
   level: 참고
   dept: [경리, 물류]
   glossary: [term_cod]
 
 # ─────────────────────────────────────────────
-# 5. 인코텀즈 (trade.incoterms.rule enum). 구매자(수입자) 관점의 할 일
+# 5. 인코텀즈 (trade.incoterms.rule enum). 송장 = 구매자 할 일, 발주서 = 판매자 할 일
 # ─────────────────────────────────────────────
 - id: INC-EXW
   when: {equals: {trade.incoterms.rule: EXW}}
   title: 공장인도(EXW)
-  explain: 판매자 공장·창고에서 물건을 넘겨받습니다. 그 뒤의 수출 통관·운송·보험·위험은 모두 우리 부담입니다.
-  todo: [포워더에게 현지 픽업·수출 통관·운송 수배, 운송 보험 가입, 수입 통관·관세 준비]
-  level: 주의
-  dept: [물류, 경리]
+  explain: 판매자 공장·창고에서 물건을 넘깁니다. 그 뒤의 수출 통관·운송·보험·위험은 모두 구매자 부담입니다.
+  todo:
+    invoice: [포워더에게 현지 픽업·수출 통관·운송 수배, 운송 보험 가입, 수입 통관·관세 준비]
+    purchase_order: [출고 준비일을 고객에게 알리기, 고객 쪽 수출 통관에 필요한 서류(송장·포장명세서) 준비]
+  level: {invoice: 주의, purchase_order: 참고}
+  dept: {invoice: [물류, 경리], purchase_order: [물류]}
   glossary: [inco_exw, tr_forwarder]
 
 - id: INC-FCA
   when: {equals: {trade.incoterms.rule: FCA}}
   title: 운송인인도(FCA)
-  explain: 판매자가 수출 통관을 마치고 우리가 지정한 운송인에게 넘기면 그때부터 운송비와 위험은 우리 부담입니다.
-  todo: [운송인(포워더) 지정해 판매자에게 알리기, 운송 보험 가입, 수입 통관·관세 준비]
+  explain: 판매자가 수출 통관을 마치고 구매자가 지정한 운송인에게 넘기면, 그때부터 운송비와 위험은 구매자 부담입니다.
+  todo:
+    invoice: [운송인(포워더)을 지정해 판매자에게 알리기, 운송 보험 가입, 수입 통관·관세 준비]
+    purchase_order: [수출 통관, 고객이 지정한 운송인에게 정한 장소·날짜에 인도]
   level: 참고
   dept: [물류]
   glossary: [inco_fca, tr_forwarder]
@@ -409,8 +458,10 @@ rules:
 - id: INC-FAS
   when: {equals: {trade.incoterms.rule: FAS}}
   title: 선측인도(FAS)
-  explain: 판매자가 선적항에서 배 옆까지 물건을 가져다 놓으면, 배에 싣는 것부터는 우리 부담입니다.
-  todo: [선박 수배·선적, 해상 보험 가입, 수입 통관·관세 준비]
+  explain: 판매자가 선적항에서 배 옆까지 물건을 가져다 놓으면, 배에 싣는 것부터는 구매자 부담입니다.
+  todo:
+    invoice: [선박 수배·선적, 해상 보험 가입, 수입 통관·관세 준비]
+    purchase_order: [수출 통관, 고객이 정한 배 옆(부두)까지 기한 안에 운송]
   level: 참고
   dept: [물류]
   glossary: [inco_fas]
@@ -418,8 +469,10 @@ rules:
 - id: INC-FOB
   when: {equals: {trade.incoterms.rule: FOB}}
   title: 본선인도(FOB)
-  explain: 판매자가 선적항에서 배에 실어 주면, 그 뒤 해상 운임과 위험은 우리 부담입니다.
-  todo: [선박(포워더) 수배, 해상 보험 가입, 수입 통관·관세 준비]
+  explain: 판매자가 선적항에서 배에 실어 주면, 그 뒤 해상 운임과 위험은 구매자 부담입니다.
+  todo:
+    invoice: [선박(포워더) 수배, 해상 보험 가입, 수입 통관·관세 준비]
+    purchase_order: [수출 통관, 고객이 지정한 배에 싣기까지 운송·비용 부담, 선적 일정을 고객 쪽 선사와 맞추기]
   level: 참고
   dept: [물류]
   glossary: [inco_fob, tr_port_of_loading]
@@ -427,70 +480,84 @@ rules:
 - id: INC-CFR
   when: {equals: {trade.incoterms.rule: CFR}}
   title: 운임포함인도(CFR)
-  explain: 판매자가 도착항까지 운임을 내지만, 위험은 배에 실은 때 우리에게 넘어옵니다. 보험은 포함되지 않습니다.
-  todo: [해상 보험 가입 (판매자 운임에 보험 없음), 도착항에서 수입 통관·관세 준비]
-  level: 주의
+  explain: 판매자가 도착항까지 운임을 내지만, 위험은 배에 실은 때 구매자에게 넘어갑니다. 보험은 포함되지 않습니다.
+  todo:
+    invoice: [해상 보험 가입 (판매자 운임에 보험 없음), 도착항에서 수입 통관·관세 준비]
+    purchase_order: [도착항까지 선박 예약·운임 지급, 수출 통관, 보험은 고객 몫이라는 것 확인]
+  level: {invoice: 주의, purchase_order: 참고}
   dept: [물류]
   glossary: [inco_cfr, tr_insurance_premium]
 
 - id: INC-CIF
   when: {equals: {trade.incoterms.rule: CIF}}
   title: 운임·보험료포함인도(CIF)
-  explain: 판매자가 도착항까지 운임과 보험료를 냅니다. 위험은 배에 실은 때 우리에게 넘어오고, 판매자 보험은 최소 조건입니다.
-  todo: [보험 증권을 받아 보상 범위 확인, 부족하면 추가 보험 검토, 도착항에서 수입 통관·관세 준비]
+  explain: 판매자가 도착항까지 운임과 보험료를 냅니다. 위험은 배에 실은 때 구매자에게 넘어가고, 판매자 보험은 최소 보장입니다.
+  todo:
+    invoice: [보험 증권을 받아 보상 범위 확인, 부족하면 추가 보험 검토, 도착항에서 수입 통관·관세 준비]
+    purchase_order: [도착항까지 선박 예약·운임 지급, 적하보험 가입 (최소 ICC(C), 보통 계약 금액의 110%), 수출 통관]
   level: 참고
-  dept: [물류]
+  dept: {invoice: [물류], purchase_order: [물류, 경리]}
   glossary: [inco_cif, td_insurance]
 
 - id: INC-CPT
   when: {equals: {trade.incoterms.rule: CPT}}
   title: 운송비지급인도(CPT)
-  explain: 판매자가 목적지까지 운송비를 내지만, 위험은 첫 운송인에게 넘긴 때 우리에게 넘어옵니다. 보험은 포함되지 않습니다.
-  todo: [운송 보험 가입, 수입 통관·관세 준비]
-  level: 주의
+  explain: 판매자가 목적지까지 운송비를 내지만, 위험은 첫 운송인에게 넘긴 때 구매자에게 넘어갑니다. 보험은 포함되지 않습니다.
+  todo:
+    invoice: [운송 보험 가입, 수입 통관·관세 준비]
+    purchase_order: [목적지까지 운송 계약·운송비 지급, 수출 통관]
+  level: {invoice: 주의, purchase_order: 참고}
   dept: [물류]
   glossary: [inco_cpt]
 
 - id: INC-CIP
   when: {equals: {trade.incoterms.rule: CIP}}
   title: 운송비·보험료지급인도(CIP)
-  explain: 판매자가 목적지까지 운송비와 보험료를 냅니다. 위험은 첫 운송인에게 넘긴 때 우리에게 넘어옵니다.
-  todo: [보험 증권을 받아 보상 범위 확인, 수입 통관·관세 준비]
+  explain: 판매자가 목적지까지 운송비와 보험료를 냅니다. 위험은 첫 운송인에게 넘긴 때 구매자에게 넘어갑니다.
+  todo:
+    invoice: [보험 증권을 받아 보상 범위 확인, 수입 통관·관세 준비]
+    purchase_order: [목적지까지 운송 계약·운송비 지급, 보험 가입 (2020년판은 넓은 보장 ICC(A) 수준, 보통 110%), 수출 통관]
   level: 참고
-  dept: [물류]
+  dept: {invoice: [물류], purchase_order: [물류, 경리]}
   glossary: [inco_cip, td_insurance]
 
 - id: INC-DAP
   when: {equals: {trade.incoterms.rule: DAP}}
   title: 도착장소인도(DAP)
-  explain: 판매자가 지정한 도착 장소까지 운송합니다. 내리는 작업과 수입 통관·관세·부가세는 우리 부담입니다.
-  todo: [하역 인력·장비 준비, 관세사에 수입 통관 의뢰, 관세·부가세 자금 준비]
-  level: 참고
+  explain: 판매자가 지정한 도착 장소까지 운송합니다. 물건을 내리는 작업과 수입 통관·관세·부가세는 구매자 부담입니다.
+  todo:
+    invoice: [하역 인력·장비 준비, 관세사에 수입 통관 의뢰, 관세·부가세 자금 준비]
+    purchase_order: [도착 장소까지 운송 전체를 수배·부담, 도착 전 운송 중 위험은 우리 부담이라 보험 검토]
+  level: {invoice: 참고, purchase_order: 주의}
   dept: [물류, 경리]
   glossary: [inco_dap, tr_customs_broker]
 
 - id: INC-DPU
   when: {equals: {trade.incoterms.rule: DPU}}
   title: 도착지양하인도(DPU)
-  explain: 판매자가 도착 장소에서 물건을 내려 주기까지 합니다. 수입 통관·관세·부가세는 우리 부담입니다.
-  todo: [관세사에 수입 통관 의뢰, 관세·부가세 자금 준비]
-  level: 참고
+  explain: 판매자가 도착 장소에서 물건을 내려 주기까지 합니다. 수입 통관·관세·부가세는 구매자 부담입니다.
+  todo:
+    invoice: [관세사에 수입 통관 의뢰, 관세·부가세 자금 준비]
+    purchase_order: [도착 장소까지 운송과 하역을 수배·부담, 운송 중 위험은 우리 부담이라 보험 검토]
+  level: {invoice: 참고, purchase_order: 주의}
   dept: [물류, 경리]
   glossary: [inco_dpu, tr_customs_broker]
 
 - id: INC-DDP
   when: {equals: {trade.incoterms.rule: DDP}}
   title: 관세지급인도(DDP)
-  explain: 판매자가 수입 관세까지 내고 우리 쪽 장소까지 가져다줍니다.
-  todo: [수입 신고를 누구 명의로 하는지 확인, 부가세 처리(매입세액 공제 서류) 방법 확인]
-  level: 참고
+  explain: 판매자가 수입 관세까지 내고 구매자 쪽 지정 장소까지 가져다줍니다. 판매자 부담이 가장 큽니다.
+  todo:
+    invoice: [수입 신고를 누구 명의로 하는지 확인, 부가세 처리(매입세액 공제 서류) 방법 확인]
+    purchase_order: [상대국 수입 통관·관세·부가세를 처리할 현지 관세사 수배, 관세 비용을 가격에 넣었는지 확인]
+  level: {invoice: 참고, purchase_order: 주의}
   dept: [물류, 경리]
-  glossary: [inco_ddp]
+  glossary: [inco_ddp, tr_customs_broker]
 
 - id: INC-OLD
   when: {glossary: [inco_ddu_old, inco_dat_old, inco_des_old, inco_deq_old, inco_daf_old]}
   title: 지금은 쓰지 않는 인도 조건
-  explain: DDU·DAT·DES·DEQ·DAF는 2020년판 인코텀즈에서 없어진 조건이라 해석이 달라질 수 있습니다.
+  explain: DDU·DAT·DES·DEQ·DAF는 2020년판 인코텀즈에 없는 조건이라 해석이 달라질 수 있습니다.
   todo: [거래처와 현행 조건(DAP·DPU 등)으로 바꿀지 확인, 운송비·관세 부담 주체를 서면으로 확인]
   level: 주의
   dept: [물류]
@@ -513,16 +580,20 @@ rules:
   when: {equals: {trade.partial_shipment: not_allowed}}
   title: 분할 선적 불허
   explain: 물건을 한 번에 모두 실어야 합니다.
-  todo: [전량 선적 일정을 거래처와 확인]
+  todo:
+    invoice: [전량 선적 일정을 거래처와 확인]
+    purchase_order: [전량을 한 번에 실을 수 있게 생산 일정 맞추기]
   level: 참고
-  dept: [물류]
+  dept: {invoice: [물류], purchase_order: [생산, 물류]}
   glossary: [tr_partial_shipment]
 
 - id: TRN-03
   when: {equals: {trade.transshipment: not_allowed}}
   title: 환적 불허
   explain: 중간 항구에서 다른 배로 옮겨 싣지 않고 바로 와야 합니다.
-  todo: [직항 노선인지 포워더에게 확인]
+  todo:
+    invoice: [직항 노선인지 거래처에 확인]
+    purchase_order: [직항 선박으로 예약]
   level: 참고
   dept: [물류]
   glossary: [tr_transshipment]
@@ -531,7 +602,9 @@ rules:
   when: {present: other_fields.bl_number}
   title: 선하증권(B/L) 번호
   explain: 배에 실은 화물의 증서 번호입니다. 이 번호로 화물 위치를 조회할 수 있습니다.
-  todo: [선사 누리집에서 B/L 번호로 도착 예정일 조회, 원본 B/L 또는 서렌더 여부 확인]
+  todo:
+    invoice: [선사 누리집에서 B/L 번호로 도착 예정일 조회, 원본 B/L을 받는지 서렌더(원본 없이 인도)인지 확인]
+    purchase_order: [B/L 번호를 고객에게 알리기, 결제 조건에 맞게 원본 B/L 발송 또는 서렌더 처리]
   level: 참고
   dept: [물류]
   glossary: [td_bl, lbl_bl_no]
@@ -540,7 +613,9 @@ rules:
   when: {present: other_fields.notify_party}
   title: 착하통지처
   explain: 화물이 도착하면 선사가 연락하는 곳입니다.
-  todo: [착하통지처가 우리 회사나 우리 관세사인지 확인]
+  todo:
+    invoice: [착하통지처가 우리 회사나 우리 관세사인지 확인]
+    purchase_order: [발주서·신용장에 적힌 착하통지처를 B/L에 그대로 적기]
   level: 참고
   dept: [물류]
   glossary: [tr_notify_party]
@@ -549,7 +624,9 @@ rules:
   when: {glossary: [tr_country_of_origin, td_co]}
   title: 원산지 표시
   explain: 물건을 만든 나라입니다. 자유무역협정(FTA) 상대국 물품이면 원산지증명서로 관세를 줄일 수 있습니다.
-  todo: [FTA 협정세율 적용 대상인지 관세사에 확인, 대상이면 거래처에 원산지증명서 요청]
+  todo:
+    invoice: [FTA 협정세율 적용 대상인지 관세사에 확인, 대상이면 거래처에 원산지증명서 요청]
+    purchase_order: [고객이 원산지증명서를 요구하는지 확인, 필요하면 발급(상공회의소·세관) 준비]
   level: 참고
   dept: [물류, 경리]
   glossary: [tr_country_of_origin, td_co]
@@ -558,31 +635,37 @@ rules:
   when: {present: "items[].hs_code"}
   title: HS 코드
   explain: 세관이 품목을 구분하는 번호로, 관세율이 이 번호로 정해집니다.
-  todo: [HS 코드로 관세율·수입 요건(인증·허가) 확인]
+  todo:
+    invoice: [HS 코드로 관세율·수입 요건(인증·허가) 확인]
+    purchase_order: [수출 신고에 쓸 HS 코드가 우리 품목 분류와 같은지 확인]
   level: 참고
   dept: [물류]
   glossary: [tr_hs_code]
 
 - id: TRN-08
   when: {glossary: [note_liquidated_damages]}
-  title: 납기 지연 위약금
-  explain: 정한 날까지 납품하지 못하면 위약금을 낸다는 조항입니다.
-  todo: [납기일과 위약금 계산 방식 확인, 지연이 예상되면 미리 상대방에게 알리기]
+  doc_types: [purchase_order]
+  title: 납기 지연 위약금(지체상금)
+  explain: 정한 날까지 납품하지 못하면 대금에서 위약금이 깎인다는 조항입니다.
+  todo: [납기일과 위약금 계산 방식 확인, 생산 일정이 납기를 맞출 수 있는지 확인, 지연이 예상되면 고객에게 미리 알리기]
   level: 주의
-  dept: [구매, 생산]
+  dept: [생산, 경리]
   glossary: [note_liquidated_damages]
 
 - id: TRN-09
   when: {glossary: [note_subject_to_inspection, td_inspection]}
   title: 검사 조건
-  explain: 물건을 받은 뒤(또는 선적 전) 검사해야 하는 조건이 있습니다.
-  todo: [검사 기준·기한 확인, 입고 즉시 수량·품질 검사 후 결과 기록]
+  explain: 선적 전이나 물건을 받은 뒤 검사해야 하는 조건이 있습니다.
+  todo:
+    invoice: [검사 기준·기한 확인, 입고 즉시 수량·품질 검사 후 결과 기록]
+    purchase_order: [검사 기관·기준·일정 확인, 선적 전 검사를 받고 검사증명서 준비]
   level: 참고
-  dept: [구매, 생산]
+  dept: {invoice: [구매, 생산], purchase_order: [생산, 물류]}
   glossary: [note_subject_to_inspection, td_inspection]
 
 - id: TRN-10
   when: {glossary: [note_damaged]}
+  doc_types: [invoice]
   title: 파손 신고 기한
   explain: 파손·불량은 정해진 기간 안에 알려야 보상받을 수 있습니다.
   todo: [입고 즉시 포장·상태 확인, 파손이 있으면 사진을 남기고 기한 안에 신고]
@@ -594,7 +677,9 @@ rules:
   when: {glossary: [tr_demurrage]}
   title: 체선료·지체료
   explain: 컨테이너를 정해진 기간 안에 찾아가거나 돌려주지 않으면 하루 단위로 비용이 붙습니다.
-  todo: [무료 보관 기간 확인, 도착 후 통관·반출 일정 미리 잡기]
+  todo:
+    invoice: [무료 보관 기간 확인, 도착 후 통관·반출 일정 미리 잡기]
+    purchase_order: [선적항 컨테이너 반입 마감일을 지키기, 누가 비용을 부담하는지 계약 확인]
   level: 주의
   dept: [물류]
   glossary: [tr_demurrage]

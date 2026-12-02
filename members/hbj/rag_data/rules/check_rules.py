@@ -4,7 +4,8 @@
 - when 조건 종류와 값: 칸 경로는 스키마 v0.2 번역표(schema_field_labels.yaml)에 있는지,
   flag는 김종호 후처리기(postprocess.py)에 있는 규칙 ID인지, glossary는 glossary_core.yaml에 있는 id인지,
   equals 값은 스키마 enum 값인지
-- level·dept·doc_types 허용 값, explain·todo가 문서 종류별 dict면 doc_types와 맞는지
+- level·dept·doc_types 허용 값, explain·todo·level·dept가 문서 종류별 dict면 doc_types와 맞는지
+  (관점: 송장 = 우리가 구매자, 발주서 = 우리가 판매자. 관점에 따라 다른 값은 {invoice: …, purchase_order: …})
 - 묶음별 개수와 부서·등급 분포 출력
 
 사용: python members/hbj/rag_data/rules/check_rules.py [rules.yaml]
@@ -30,6 +31,11 @@ LEVELS = {"확인 필요", "주의", "참고"}
 DEPTS = {"경리", "구매", "생산", "물류"}
 DOC_TYPES = {"invoice", "purchase_order"}
 WHEN_KEYS = {"flag", "path", "missing", "equals", "present", "glossary", "dday"}
+
+
+def per_doc(v, dt):
+    """문서 종류별 dict면 그 문서의 값, 아니면 그대로."""
+    return v.get(dt) if isinstance(v, dict) else v
 
 
 def main() -> int:
@@ -73,24 +79,34 @@ def main() -> int:
         for g in (w.get("glossary") or []) + (r.get("glossary") or []):
             if g not in core_ids:
                 e(f"용어집에 없는 id {g}")
-        if r.get("level") not in LEVELS:
-            e(f"등급 {r.get('level')}")
-        if set(r.get("dept") or []) - DEPTS:
-            e(f"부서 {sorted(set(r['dept']) - DEPTS)}")
         dts = set(r.get("doc_types") or DOC_TYPES)
         if dts - DOC_TYPES:
             e(f"문서 종류 {sorted(dts - DOC_TYPES)}")
-        for k in ("explain", "todo"):
+        for k in ("explain", "todo", "level", "dept"):
             if isinstance(r.get(k), dict) and set(r[k]) != dts:
                 e(f"{k} 문서 종류별 키 {sorted(r[k])} ≠ doc_types {sorted(dts)}")
+        for dt in dts:
+            lv, dp = per_doc(r.get("level"), dt), per_doc(r.get("dept"), dt)
+            if lv not in LEVELS:
+                e(f"등급 {dt}: {lv}")
+            if not isinstance(dp, list) or set(dp) - DEPTS:
+                e(f"부서 {dt}: {dp}")
+            if not per_doc(r.get("todo"), dt) or not per_doc(r.get("explain"), dt):
+                e(f"{dt} 설명·할 일 없음")
 
     group = collections.Counter(r["id"].split("-")[0] for r in rules)
-    level = collections.Counter(r.get("level") for r in rules)
-    dept = collections.Counter(d for r in rules for d in (r.get("dept") or ["(공통)"]))
+    level, dept, per_dt = collections.Counter(), collections.Counter(), collections.Counter()
+    for r in rules:
+        for dt in r.get("doc_types") or DOC_TYPES:
+            per_dt[dt] += 1
+            level[f"{dt}:{per_doc(r.get('level'), dt)}"] += 1
+            for d in per_doc(r.get("dept"), dt) or ["(공통)"]:
+                dept[f"{dt}:{d}"] += 1
     used_flags = sorted({(r.get("when") or {}).get("flag") for r in rules} - {None})
     print(f"규칙 {len(rules)}개 {dict(group)}")
-    print(f"등급 {dict(level)}")
-    print(f"부서 {dict(dept)}")
+    print(f"문서 종류별 걸리는 규칙 {dict(per_dt)}")
+    print(f"등급 {dict(sorted(level.items()))}")
+    print(f"부서 {dict(sorted(dept.items()))}")
     print(f"검사 규칙 ID 연결 {used_flags} / 후처리기 검사·환각 규칙 중 연결 안 된 것 "
           f"{sorted(flags - set(used_flags) - {f'R-{i:02d}' for i in range(1, 9)} - {'R-15', 'R-16', 'R-17', 'R-21', 'R-22'})}")
     print(f"오류 {len(errs)}개")
