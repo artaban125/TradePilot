@@ -57,5 +57,8 @@ P
 # 3) 기본 모델
 st "3) 모델 받기 $MODEL @ $REV"
 $PY -c "from huggingface_hub import snapshot_download as s; print('[model]', s('$MODEL', revision='$REV'))"
+# 김종호 run_eval.MODELS 는 revision 없이(main) 찾고 학습은 HF_HUB_OFFLINE=1 → 4090 캐시처럼 refs/main 을 이 판으로 둔다
+mkdir -p "$HF_HOME/hub/models--${MODEL/\//--}/refs"
+printf %s "$REV" > "$HF_HOME/hub/models--${MODEL/\//--}/refs/main"
 df -h "$W" | tail -1
 st "SETUP_DONE"
