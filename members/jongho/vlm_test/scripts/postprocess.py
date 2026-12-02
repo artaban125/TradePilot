@@ -564,7 +564,7 @@ def canon_doc(doc):
 
 def canon_keys(doc):
     """채점용: 정답의 other_fields 키에 R-22 와 같은 동의어 정리 (syn_list.py 와 같음). 바꾼 (원래 키, 새 키) 목록.
-    정답에도 같은 뜻의 다른 키가 섞여 있어서 (AI Hub T3·T5 terms_of_delivery) 정답을 고치기 전까지 쓴다."""
+    정답 수정 완료 (AI Hub T3·T5 terms_of_delivery 12-02, 합성 PO origin 12-01). 안전용으로 유지."""
     of = doc.get("other_fields") if isinstance(doc, dict) else None
     if not isinstance(of, dict):
         return []
@@ -676,6 +676,13 @@ def stage_d(d, flags, pdf_text=None):
         calc = sub + (_dec(t.get("freight")) or 0) + tax_sum
         if abs(calc - tot) > _TOL:
             flags.add("R-10", "totals.total", "error", reason=f"소계+운송비+세금 = {calc}, 문서 총액 = {tot}")
+    elif sub is None and tot is not None and lts and None not in lts and not _dec(t.get("discount_total")):
+        # 소계가 없으면 품목 금액 합으로 총액 검산 (합계 줄이 품목에 섞이고 소계가 빠진 경우를 잡음).
+        # 문서 할인(discount_total)이 있으면 품목 합과 총액 관계를 정할 수 없어 건너뜀.
+        calc = sum(lts) + (_dec(t.get("freight")) or 0) + tax_sum
+        if abs(calc - tot) > _TOL:
+            flags.add("R-10", "totals.total", "error",
+                      reason=f"소계 없음: 품목 금액 합계+운송비+세금 = {calc}, 문서 총액 = {tot}")
     if taxes and tax is not None and abs(sum(taxes) - tax) > _TOL:                        # R-11
         flags.add("R-11", "totals.tax_total", "error", reason=f"세금 줄 합계 = {sum(taxes)}, 세금 합계 = {tax}")
     iss = d.get("issue_date")

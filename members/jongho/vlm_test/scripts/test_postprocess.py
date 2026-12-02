@@ -211,6 +211,24 @@ def r09_to_r14_checks():
 
 
 @case
+def r10_no_subtotal():
+    d = base("invoice")
+    it = d["items"][0]
+    d["items"] = [dict(it, description="TOTAL", quantity=None, unit_price=None, line_total="300.00"),
+                  dict(it, quantity=10, unit_price="10.00", line_total="100.00"),
+                  dict(it, quantity=5, unit_price="40.00", line_total="200.00")]
+    d["totals"] |= {"subtotal": None, "total": "300.00"}
+    res = postprocess(d)
+    assert flag(res, "R-10", "error", "totals.total"), "합계 줄이 품목에 섞이고 소계가 없으면 총액 검산으로 잡아야 함"
+    d["items"] = d["items"][1:]
+    assert not flag(postprocess(d), "R-10"), "품목 합 = 총액이면 경고 없음"
+    d["totals"]["freight"] = "15.00"; d["totals"]["total"] = "315.00"
+    assert not flag(postprocess(d), "R-10"), "운송비 포함"
+    d["totals"] |= {"discount_total": "30.00", "total": "285.00"}
+    assert not flag(postprocess(d), "R-10"), "문서 할인이 있으면 건너뜀"
+
+
+@case
 def r22_key_synonyms():
     d = base("invoice")
     d["other_fields"] = {"Name of Authorized Signatory": "J. DOE", "letter_of_credit_no": "LC-0001",

@@ -11,7 +11,8 @@
 정확도 = 정답에 값이 있는 칸 중 맞힌 비율. 환각률 = 정답이 비어 있는 칸 중 예측이 값을 쓴 비율 (묶음별).
 표기 통일(나라 이름·공백)은 정답·예측 양쪽에 똑같이 적용. AI Hub(arithmetic_consistent=false)는 검산 flags(R-09·R-10)를 뺀다.
 보고서 맨 위 = 설계서 목표 범위 (기본·당사자·품목·금액·무역, 금액 = totals.*) — 이규남 target_score.py 와 같은 계산.
-정답 other_fields 키에도 후처리 R-22 와 같은 동의어 정리를 적용한다 (PP.canon_keys = syn_list.py, 정답 수정 전까지).
+정답 other_fields 키에도 후처리 R-22 와 같은 동의어 정리를 적용한다 (PP.canon_keys = syn_list.py).
+  정답 수정 완료 (AI Hub terms_of_delivery 12-02 한병준, 합성 PO origin 12-01 이규남). 안전용으로 유지 (두 번 해도 결과 같음).
 
   python score_list.py --list <eval_v4_dev.jsonl> --pred-dir <results> --prompt s05 --report <md>
   python score_list.py --list <eval_v4_dev.jsonl> --self          # 정답 = 예측 (100% 이어야 함)
@@ -237,7 +238,7 @@ def main():
               ", ".join(f"{s} fixed {flags[s]['fixed']} / review {flags[s]['review']} / error {flags[s]['error']}"
                         for s in srcs)]
     if gold_syn:
-        L += ["", "**정답 키 동의어 정리** (예측의 R-22 와 같은 표를 정답에도 적용, 정답 수정 전까지): " +
+        L += ["", "**정답 키 동의어 정리** (예측의 R-22 와 같은 표를 정답에도 적용, 안전용 — 정답 수정 후에는 0건이어야 함): " +
               ", ".join(f"{k} {c}건" for k, c in gold_syn.most_common())]
     text = "\n".join(L)
     print(text)
