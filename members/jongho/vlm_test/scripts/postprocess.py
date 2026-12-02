@@ -91,6 +91,7 @@ KEY_SYNONYMS = {
     "sailing_on_or_about": ["sailing_on_about", "on_or_about", "sailing_date_on_or_about"],
     "po_number": ["purchase_order_no", "purchase_order_number", "po_no", "p_o_no"],
     "country_of_origin": ["origin", "country_of_origin_of_goods", "made_in"],
+    "buyer": ["buyer_if_not_consignee", "buyer_if_other_than_consignee", "buyer_other_than_consignee"],
 }
 KEY_ALIAS = {a: k for k, al in KEY_SYNONYMS.items() for a in al}
 
