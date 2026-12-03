@@ -9,6 +9,7 @@ import datetime as dt
 import re
 import sys
 
+import extraction
 from config import ROOT
 
 _PP = str(ROOT / "members/jongho/vlm_test/scripts")
@@ -88,7 +89,7 @@ def key_date(doc: dict, today: dt.date) -> dict:
 
 
 def validate(doc: dict, pdf_text: str | None, today: dt.date) -> dict:
-    out = postprocess(doc, pdf_text=pdf_text)
+    out = postprocess(doc, pdf_text=pdf_text, prompt_text=extraction.prompt_text())
     d, flags = out["doc"], out["flags"]
     issues = []
     for f in flags:

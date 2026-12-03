@@ -8,8 +8,10 @@
 from __future__ import annotations
 
 import json
+import re
 
 import llm
+from translation import numbers
 
 DEPT = {"경리": "finance", "재무": "finance", "구매": "purchasing", "생산": "production", "물류": "logistics"}
 RULES_MD = ("해설 규칙: 3~4문단, 문단 사이는 빈 줄 하나. 문단 안에서 줄을 바꾸지 않는다. 순서는 ① 무슨 문서(누가 어느 나라에서 누구에게 무엇을) "
@@ -44,7 +46,7 @@ def facts(doc: dict, ko: dict, issues: list, kd: dict, cur_ko: str | None) -> di
         "품목 수": len(doc.get("items") or []),
         "할인 전 합계": _money(t.get("gross")), "할인": _money(t.get("discount_total")), "소계": _money(t.get("subtotal")),
         "운송비": _money(t.get("freight")), "세금": _money(t.get("tax_total")), "총액": _money(t.get("total")),
-        "결제 조건": doc.get("payment_terms"),
+        "결제 조건": ko.get("payment_terms") or doc.get("payment_terms"),
         kd["label"]: _date_ko(kd["value"]), "기한 추정": kd["estimated"],
         "은행": (doc.get("bank") or {}).get("bank_name"),
         "인도 조건": " ".join(x for x in [((doc.get("trade") or {}).get("incoterms") or {}).get("rule"), ((doc.get("trade") or {}).get("incoterms") or {}).get("place")] if x) or None,
@@ -76,6 +78,15 @@ def _template(f: dict, kd: dict) -> str:
     return "\n\n".join(paras)
 
 
+def wrong_numbers(text: str, f: dict) -> list[str]:
+    """해설에 있지만 사실에 없는 숫자와 날짜."""
+    src = json.dumps(f, ensure_ascii=False)
+    have = numbers(src)
+    bad = [n for n in numbers(text) if n not in have]
+    dates = lambda s: {(m, d) for m, d in re.findall(r"(\d{1,2})월\s*(\d{1,2})일", s)}  # noqa: E731
+    return bad + [f"{m}월 {d}일" for m, d in dates(text) - dates(src)]
+
+
 def explanation(doc, ko, issues, kd, cur_ko, mock: dict | None) -> tuple[str, str]:
     """반환 (해설, 출처: mock|llm|template)."""
     if mock is not None and mock.get("explanation"):
@@ -83,8 +94,8 @@ def explanation(doc, ko, issues, kd, cur_ko, mock: dict | None) -> tuple[str, st
     f = facts(doc, ko, issues, kd, cur_ko)
     if llm.available():
         text = llm.generate(RULES_MD, "사실(JSON):\n" + json.dumps(f, ensure_ascii=False))
-        paras = [p.strip() for p in text.replace("\r", "").split("\n\n") if p.strip()]
-        if 2 <= len(paras) <= 5:
+        paras = [re.sub(r"^[①-⑩]\s*", "", p.strip()) for p in text.replace("\r", "").split("\n\n") if p.strip()]
+        if 2 <= len(paras) <= 5 and not wrong_numbers(text, f):   # 숫자를 지어냈으면 정해진 틀로 쓴다
             return "\n\n".join(p.replace("\n", " ") for p in paras), "llm"
     return _template(f, kd), "template"
 

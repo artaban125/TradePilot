@@ -3,7 +3,7 @@
 - mock 모드: backend/mock/demo_*.json 의 extraction 을 돌려준다. 파일 이름으로 시나리오를 고른다.
 - model 모드: 김종호 님 평가 코드(members/jongho/vlm_test)의 입력 만들기·JSON 파싱·프롬프트를 그대로 쓰고,
   이규남 님 run_list_4bit.py 와 같은 4비트 NF4 설정으로 모델을 한 번만 올려 둔다 (설계서 6장 "GPU 상주").
-  ※ ws157에서 아직 실행해 보지 않음. 최종 모델·프롬프트가 정해지면 VLM_MODEL / VLM_PROMPT 만 바꾼다.
+  최종 모델(12-03 확정): models/qwen25vl-ft-v4-full5k-s06-bf16gc-merged, 프롬프트 s06.
 """
 from __future__ import annotations
 
@@ -58,7 +58,7 @@ class _Vlm:
                                      bnb_4bit_compute_dtype=torch.bfloat16, llm_int8_skip_modules=["visual", "lm_head"])
             cls.processor = AutoProcessor.from_pretrained(VLM_MODEL)
             cls.model = AutoModelForImageTextToText.from_pretrained(
-                VLM_MODEL, quantization_config=bnb, device_map="cuda:0", attn_implementation="sdpa").eval()
+                VLM_MODEL, dtype=torch.bfloat16, quantization_config=bnb, device_map="cuda:0", attn_implementation="sdpa").eval()
 
     @classmethod
     def ready(cls) -> bool:
@@ -73,6 +73,11 @@ def _jongho():
     from run_eval import build_inputs, load_image, parse_json  # noqa: PLC0415
     from prompt_s05 import ALL_PROMPTS, TEXT_HINT  # noqa: PLC0415
     return build_inputs, load_image, parse_json, ALL_PROMPTS, TEXT_HINT
+
+
+def prompt_text() -> str | None:
+    """후처리기가 '프롬프트 예시를 베낀 값'을 찾을 때 쓰는 프롬프트 글. 평가(score_list.py)와 같게 넘긴다."""
+    return _jongho()[3][VLM_PROMPT][1] if MODE == "model" else None
 
 
 def load_model() -> None:

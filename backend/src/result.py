@@ -36,6 +36,8 @@ def term_spans(text: str, terms: list[dict]) -> list[dict]:
 def unique_terms(terms: list[dict]) -> list[dict]:
     out = {}
     for t in terms:
+        if t.get("category") == "product":      # 품목 용어는 번역을 고정하는 데만 쓰고 해설에는 보이지 않는다
+            continue
         e = out.setdefault(t["id"], {"id": t["id"], "ko": t.get("ko"), "matched": t.get("matched"), "explain": t.get("explain"),
                                      "category": t.get("category"), "tier": t.get("tier"), "paths": []})
         if t["path"] not in e["paths"]:

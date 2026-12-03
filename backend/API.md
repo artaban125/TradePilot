@@ -108,7 +108,7 @@ PDF·PNG·JPG, 20MB 이하, PDF는 1페이지만.
              "ko": "여행용 자전거", "source": "format|raw|code_table|glossary|llm|needs_review|pending",
              "review_reason": null}],
  "terms": [{"id": "term_net_days", "ko": "30일 이내 지급 (Net 30)", "matched": "Net 30", "explain": "...",
-            "category": "payment_term", "tier": "core", "paths": ["payment_terms"]}],
+            "category": "payment_term", "tier": "core", "paths": ["payment_terms"]}],   // 품목 용어(category product)는 뺌
  "explanation": {"text": "문단\n\n문단...", "term_spans": [{"start": 120, "end": 129, "term_id": "term_net_days"}]},
  "checklist": [{"dept": "finance|purchasing|production|logistics", "text": "...", "due": "2024-10-21",
                 "due_text": null, "important": true, "needs_check": true, "source_fields": ["totals.total"]}],

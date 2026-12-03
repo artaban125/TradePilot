@@ -86,7 +86,19 @@ class Fields(unittest.TestCase):
         self.assertEqual(field("trade.payment_method", "R/C"), ("glossary", "선지급 신용장(R/C)"))
         self.assertEqual(field("payment_terms", "CREDIT"), ("glossary", "신용카드 결제(CREDIT)"))
         self.assertEqual(terms("credit note and A/P ledger", "notes"), [("td_credit_note", "credit note", "대변표(금액 차감 통지서)", True)])
-        self.assertEqual(field("payment_terms", "Irrevocable L/C at 60 days sight")[0], "llm")
+        self.assertEqual(field("other_text[0]", "of Korea"), ("code_table", "대한민국"))
+        for raw, ko in [                                              # 용어와 비율만으로 된 조건은 LLM 없이 순서대로 조립
+                ("T/T 30% in advance, 70% against copy of B/L", "전신환 송금(T/T) 30% 선지급, 70% 선하증권(B/L) 사본을 받고 지급"),
+                ("Irrevocable L/C at 60 days sight", "취소불능신용장, 일람 후 60일 지급"),
+                ("Net 60 days from invoice date", "송장 발행일부터 60일 이내 지급"),
+                ("T/T within 30 days after B/L date", "전신환 송금(T/T), 선하증권(B/L) 발행 후 30일 이내"),
+                ("30% advanced USD (with order) 70% balance USD (within 3 days after B/L issued)",
+                 "30% 선금 USD (주문 시) 70% 잔금 USD (선하증권(B/L) 발행 후 3일 이내)")]:
+            self.assertEqual(field("payment_terms", raw), ("glossary", ko))
+        self.assertEqual(field("other_fields.payment_schedule", "9 % : Upon signing the contract / 82 % : Upon cargo arrival at the discharge port / "
+                               "60 % : After inspection within 71 days from cargo arrival at the discharging port"),
+                         ("glossary", "9% : 계약 체결 시 / 82% : 화물이 도착항에 도착했을 때 / 60% : 화물이 도착항에 도착한 날부터 71일 이내 검사 후"))
+        self.assertEqual(field("payment_terms", "T/T 30% in advance unless agreed otherwise")[0], "llm")
         self.assertEqual(field("other_fields.delivery_terms", "CY/CY BUSAN, KOREA"),
                          ("glossary", "컨테이너 야적장 간 운송(CY/CY) BUSAN, KOREA"))
 
@@ -180,6 +192,18 @@ class Rules(unittest.TestCase):
         for d in ({"doc_type": "invoice"}, {"doc_type": "invoice", "items": None, "totals": "x", "parties": []},
                   {"doc_type": None, "notes": "hi there"}, {"doc_type": "invoice", "due_date": "soon", "items": [None, "x"]}):
             R.retrieve(d, None, TODAY)
+
+
+class Server(unittest.TestCase):
+    def test_product_terms_hidden_on_screen(self):
+        from result import unique_terms
+        o = R.retrieve({"doc_type": "invoice", "payment_terms": "Net 30", "items": [{"description": "Green Coffee Beans"}]})
+        self.assertIn("item_green_coffee", [t["id"] for t in o["terms"]])
+        self.assertEqual({t["category"] for t in unique_terms(o["terms"])}, {"payment_term"})
+
+    def test_balance_phrase(self):
+        f, _ = R.field("payment_terms", "T/T 30% in advance, balance against B/L copy", "invoice")
+        self.assertEqual(f["ko"], "전신환 송금(T/T) 30% 선지급, 잔금 선하증권(B/L) 사본을 받고 지급")
 
 
 if __name__ == "__main__":
