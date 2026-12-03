@@ -1,5 +1,5 @@
 """로컬 LLM (A.X 4.0 Light, 4비트) 하나를 올려 두고 번역(LLM 1차)·해설(LLM 2차)이 같이 쓴다 (설계서 1장).
-※ ws157에서 아직 실행해 보지 않음. 이규남 님 LLM 1차 코드가 나오면 generate() 안만 바꾼다.
+※ 12.03 ws157 model 모드에서 실행 확인. 이규남 님 LLM 1차 코드가 나오면 generate() 안만 바꾼다.
 """
 from __future__ import annotations
 
@@ -46,7 +46,8 @@ def generate(system: str, user: str, max_new_tokens: int = MAX_NEW_TOKENS) -> st
 
     _Llm.load()
     msgs = [{"role": "system", "content": system}, {"role": "user", "content": user}]
-    ids = _Llm.tok.apply_chat_template(msgs, add_generation_prompt=True, return_tensors="pt").to(_Llm.model.device)
+    # transformers 5.x 는 apply_chat_template 이 dict(BatchEncoding)를 돌려준다 → return_dict=True 로 고정
+    enc = _Llm.tok.apply_chat_template(msgs, add_generation_prompt=True, return_tensors="pt", return_dict=True).to(_Llm.model.device)
     with torch.inference_mode():
-        out = _Llm.model.generate(ids, max_new_tokens=max_new_tokens, do_sample=False)
-    return _Llm.tok.decode(out[0, ids.shape[1]:], skip_special_tokens=True).strip()
+        out = _Llm.model.generate(**enc, max_new_tokens=max_new_tokens, do_sample=False)
+    return _Llm.tok.decode(out[0, enc["input_ids"].shape[1]:], skip_special_tokens=True).strip()
