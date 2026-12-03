@@ -86,7 +86,7 @@ rules:
   when: {flag: R-12}
   title: 지급 기한·납기일이 발행일보다 이름
   explain: 지급 기한이나 납기일이 문서 발행일보다 앞섭니다. 날짜를 잘못 적었거나 날짜 형식(월/일 순서)을 다르게 읽었을 수 있습니다.
-  todo: [원본에서 날짜와 날짜 형식(미국식 월/일, 유럽식 일/월)을 확인, 날짜가 틀렸으면 거래처에 확인]
+  todo: ["원본에서 날짜와 날짜 형식(미국식 월/일, 유럽식 일/월)을 확인", 날짜가 틀렸으면 거래처에 확인]
   level: 확인 필요
   dept: {invoice: [경리], purchase_order: [생산]}
   glossary: [lbl_date, lbl_due_date, lbl_delivery_date]
@@ -383,7 +383,7 @@ rules:
   title: 선금·잔금 나눠 지급
   explain: 대금을 선금과 잔금(또는 여러 번)으로 나눠 내는 조건입니다.
   todo:
-    invoice: [선금·잔금 금액과 지급 시점(예 선적 전, B/L 사본 받은 뒤)을 각각 일정에 등록]
+    invoice: ["선금·잔금 금액과 지급 시점(예 선적 전, B/L 사본 받은 뒤)을 각각 일정에 등록"]
     purchase_order: [선금 입금을 확인한 뒤 생산 시작, 잔금 받을 시점(예 선적 전)을 수금 일정에 등록]
   level: 참고
   dept: {invoice: [경리], purchase_order: [경리, 생산]}
@@ -494,7 +494,7 @@ rules:
   explain: 판매자가 도착항까지 운임과 보험료를 냅니다. 위험은 배에 실은 때 구매자에게 넘어가고, 판매자 보험은 최소 보장입니다.
   todo:
     invoice: [보험 증권을 받아 보상 범위 확인, 부족하면 추가 보험 검토, 도착항에서 수입 통관·관세 준비]
-    purchase_order: [도착항까지 선박 예약·운임 지급, 적하보험 가입 (최소 ICC(C), 보통 계약 금액의 110%), 수출 통관]
+    purchase_order: [도착항까지 선박 예약·운임 지급, "적하보험 가입 (최소 ICC(C), 보통 계약 금액의 110%)", 수출 통관]
   level: 참고
   dept: {invoice: [물류], purchase_order: [물류, 경리]}
   glossary: [inco_cif, td_insurance]
@@ -516,7 +516,7 @@ rules:
   explain: 판매자가 목적지까지 운송비와 보험료를 냅니다. 위험은 첫 운송인에게 넘긴 때 구매자에게 넘어갑니다.
   todo:
     invoice: [보험 증권을 받아 보상 범위 확인, 수입 통관·관세 준비]
-    purchase_order: [목적지까지 운송 계약·운송비 지급, 보험 가입 (2020년판은 넓은 보장 ICC(A) 수준, 보통 110%), 수출 통관]
+    purchase_order: [목적지까지 운송 계약·운송비 지급, "보험 가입 (2020년판은 넓은 보장 ICC(A) 수준, 보통 110%)", 수출 통관]
   level: 참고
   dept: {invoice: [물류], purchase_order: [물류, 경리]}
   glossary: [inco_cip, td_insurance]
