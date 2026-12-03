@@ -1,0 +1,61 @@
+# 핵심 용어집 추가분 (W-07). 형식은 members/hbj/rag_data/glossary/glossary_core.yaml 과 같다.
+# - dev 정답 554건(HF·AI Hub·합성 PO)에 나오지만 핵심 용어집에 없던 표현. retrieval.py 가 핵심 용어집과 함께 읽는다.
+# - lock: false 는 문장 속 그 자리를 ko 로 바꾸지 않는 용어 (해설·규칙에만 씀)
+# - 작성: 이규남 2026-12-03 (한병준 검수 전)
+version: 0.2
+updated: 2026-12-03
+terms:
+# ── 결제 ──
+- {id: add_days_sight, category: trade_payment, keys: ["days after sight"], pattern: '\b(\d{1,3})\s+days(?:\s+after)?\s+sight\b', ko: 일람 후 정기 지급, display: "일람 후 {N}일 지급", explain: "은행이나 구매자가 어음(서류)을 확인한 날부터 정해진 날수 뒤에 돈을 내는 조건입니다."}
+- {id: add_in_advance, category: payment_term, keys: ["in advance"], ko: 선지급, explain: "물건을 보내기 전에 돈을 먼저 내는 것입니다."}
+- {id: add_invoice_value, category: payment_term, keys: ["invoice value", "invoice amount"], fields: [payment_terms, payment_instructions, notes, instructions, other_fields, other_text], ko: 송장 금액, explain: "송장에 적힌 금액입니다."}
+# ── 컨테이너 인도 조건 ──
+- {id: add_cy_cy, category: transport, keys: ["CY/CY", "CY-CY"], fields: [other_fields, notes, other_text], ko: "컨테이너 야적장 간 운송(CY/CY)", explain: "출발항 컨테이너 야적장에서 도착항 컨테이너 야적장까지 컨테이너째로 운송하는 조건입니다."}
+- {id: add_cy_cfs, category: transport, keys: ["CY/CFS", "CY-CFS"], fields: [other_fields, notes, other_text], ko: "컨테이너 야적장→화물 집하장 운송(CY/CFS)", explain: "컨테이너째로 실어 보내고, 도착지 화물 집하장(CFS)에서 화물을 꺼내 나누어 주는 조건입니다."}
+- {id: add_cfs_cy, category: transport, keys: ["CFS/CY", "CFS-CY"], fields: [other_fields, notes, other_text], ko: "화물 집하장→컨테이너 야적장 운송(CFS/CY)", explain: "출발지 화물 집하장(CFS)에서 여러 화물을 컨테이너에 넣고, 도착지에서는 컨테이너째로 넘기는 조건입니다."}
+- {id: add_cfs_cfs, category: transport, keys: ["CFS/CFS", "CFS-CFS"], fields: [other_fields, notes, other_text], ko: "화물 집하장 간 운송(CFS/CFS)", explain: "출발지 화물 집하장(CFS)에서 컨테이너에 넣고, 도착지 화물 집하장에서 꺼내 나누어 주는 조건입니다. 소량 화물에 씁니다."}
+# ── 선적·검사·보험 ──
+- {id: add_shipping_schedule, category: transport, keys: ["shipping schedule", "shipment schedule"], ko: 선적 일정, explain: "물건을 언제 어느 배(비행기)로 보낼지 정한 일정입니다."}
+- {id: add_before_shipment, category: transport, keys: ["before shipment", "prior to shipment"], fields: [payment_terms, payment_instructions, "trade.*", notes, instructions, other_fields, other_text], ko: 선적 전, explain: "물건을 배나 비행기에 싣기 전입니다."}
+- {id: add_icc_a, category: transport, keys: ["ICC (A)", "ICC(A)", "Institute Cargo Clauses (A)"], ko: "협회적하약관 A 조건(ICC(A))", explain: "보장 범위가 가장 넓은 화물 보험 조건입니다."}
+- {id: add_icc_b, category: transport, keys: ["ICC (B)", "ICC(B)", "Institute Cargo Clauses (B)"], ko: "협회적하약관 B 조건(ICC(B))", explain: "보장 범위가 중간인 화물 보험 조건입니다."}
+- {id: add_icc_c, category: transport, keys: ["ICC (C)", "ICC(C)", "Institute Cargo Clauses (C)"], ko: "협회적하약관 C 조건(ICC(C))", explain: "보장 범위가 가장 좁은 화물 보험 조건입니다."}
+- {id: add_sgs, category: transport, keys: ["SGS inspection"], ko: SGS 검사, explain: "국제 검사 기관인 SGS가 물건을 확인하는 검사입니다."}
+- {id: add_written_approval, category: trade_document, keys: ["prior written approval", "prior written consent"], ko: 사전 서면 승인, explain: "미리 문서로 받은 승인입니다."}
+# ── 단위 ──
+- {id: add_unit_box, category: unit, keys: ["Box", "Boxes", "BX"], ko: 상자, explain: "상자 단위입니다."}
+- {id: add_unit_ct, category: unit, keys: ["CT"], ko: 상자, explain: "포장 상자(Carton) 단위입니다."}
+- {id: add_unit_bag, category: unit, keys: ["Bag", "Bags"], ko: 포대, explain: "포대(자루) 단위입니다."}
+- {id: add_unit_case, category: unit, keys: ["Case", "Cases"], ko: 상자(케이스), explain: "상자(케이스) 단위입니다."}
+- {id: add_unit_drum, category: unit, keys: ["Drum", "Drums"], ko: 드럼, explain: "드럼통 단위입니다."}
+- {id: add_unit_bale, category: unit, keys: ["Bale", "Bales"], ko: 베일(압축 묶음), explain: "면화·섬유처럼 눌러 묶은 짐 단위입니다."}
+- {id: add_unit_bundle, category: unit, keys: ["Bundle", "Bundles"], ko: 묶음, explain: "묶음 단위입니다."}
+- {id: add_unit_dozen, category: unit, keys: ["Dozen", "Dozens", "Doz", "DZ"], ko: 다스(12개), explain: "12개를 한 묶음으로 세는 단위입니다."}
+- {id: add_unit_units, category: unit, keys: ["Unit", "Units"], ko: 개, explain: "물건 수를 세는 단위입니다."}
+- {id: add_unit_pair, category: unit, keys: ["Pair", "Pairs", "PR", "PRS"], ko: 쌍(켤레), explain: "두 개가 한 짝인 물건을 세는 단위입니다."}
+- {id: add_unit_lb, category: unit, keys: ["Pound", "Pounds", "LB", "LBS"], ko: 파운드(무게), explain: "무게 단위입니다. 1파운드는 약 0.45kg입니다."}
+- {id: add_unit_ton, category: unit, keys: ["Ton", "Tons"], ko: 톤, explain: "무게 단위입니다."}
+- {id: add_unit_mt, category: unit, keys: ["M/T", "metric tons"], ko: 톤, explain: "1,000kg 무게 단위입니다."}
+- {id: add_unit_st, category: unit, keys: ["ST", "short ton", "short tons"], ko: 쇼트톤(ST), explain: "미국에서 쓰는 톤입니다. 1쇼트톤은 약 907kg(2,000파운드)으로, 한국에서 쓰는 톤(1,000kg)보다 가볍습니다."}
+- {id: add_unit_lt, category: unit, keys: ["LT", "long ton", "long tons"], ko: 롱톤(LT), explain: "영국에서 쓰던 톤입니다. 1롱톤은 약 1,016kg(2,240파운드)으로, 한국에서 쓰는 톤(1,000kg)보다 조금 무겁습니다."}
+- {id: add_unit_inch, category: unit, keys: ["Inch", "Inches"], ko: 인치, explain: "길이 단위입니다. 1인치는 2.54cm입니다."}
+- {id: add_unit_ft, category: unit, keys: ["Foot", "Feet", "FT"], ko: 피트, explain: "길이 단위입니다. 1피트는 약 30.5cm입니다."}
+- {id: add_unit_yd, category: unit, keys: ["Yard", "Yards", "YD", "YDS"], ko: 야드, explain: "길이 단위입니다. 1야드는 약 91cm입니다."}
+- {id: add_unit_m, category: unit, keys: ["Meter", "Meters", "Metre", "Metres"], ko: 미터, explain: "길이 단위입니다."}
+- {id: add_unit_sqm, category: unit, keys: ["SQM", "SM", "square meter", "square meters"], ko: 제곱미터, explain: "넓이 단위입니다."}
+- {id: add_unit_sf, category: unit, keys: ["SF", "SQFT", "square feet", "square foot"], ko: 제곱피트, explain: "넓이 단위입니다. 1제곱피트는 약 0.093제곱미터입니다."}
+- {id: add_unit_cft, category: unit, keys: ["CFT", "cubic feet", "cubic foot"], ko: 세제곱피트, explain: "부피 단위입니다. 1세제곱피트는 약 0.028세제곱미터입니다."}
+- {id: add_unit_roll, category: unit, keys: ["Roll", "Rolls"], ko: 롤(두루마리), explain: "두루마리로 감은 물건을 세는 단위입니다."}
+# ── AI Hub 송장의 결제 방식 약어 (이규남이 찾은 결제조건 분류표로 확정, 2026-12-03) ──
+# - 근거: AI Hub 에 나오는 약어 9종(A/P COW T/T R/C C/P CAD D/P D/A L/C)이 그 표에 모두 있고, 비표준 표기 COW 까지 같음
+# - same_as: 대응 규칙을 찾을 때 이 용어로도 본다
+# - CREDIT·DEBIT 은 CASH·CHECK 와 한 묶음(T4 양식)으로만 나와 외상이 아니라 결제 수단으로 봄
+- {id: add_cow, category: trade_payment, keys: ["COW"], fields: [payment_terms, trade.payment_method], same_as: term_cwo, ko: 주문 시 현금 지급(COW), explain: "주문할 때 대금을 함께 내는 조건입니다. 표준 약어는 CWO(Cash With Order)입니다."}
+- {id: add_ap, category: trade_payment, keys: ["A/P"], fields: [payment_terms, trade.payment_method], same_as: term_cia, ko: 선지급(A/P), explain: "물건을 보내기 전에 대금을 먼저 내는 조건(Advanced Payment)입니다."}
+- {id: add_advanced_payment, category: payment_term, keys: ["Advanced Payment", "Payment in Advanced", "T/T in Advanced"], same_as: term_cia, ko: 선지급, explain: "물건을 보내기 전에 대금을 먼저 내는 조건입니다."}
+- {id: add_cp, category: trade_payment, keys: ["C/P"], fields: [payment_terms, trade.payment_method], ko: 동시지급(C/P), explain: "물건이나 선적서류를 넘겨받으면서 동시에 대금을 내는 조건(Concurrent Payment)입니다."}
+- {id: add_concurrent, category: trade_payment, keys: ["Concurrent Payment"], ko: 동시지급, explain: "물건이나 선적서류를 넘겨받으면서 동시에 대금을 내는 조건입니다."}
+- {id: add_rc, category: trade_payment, keys: ["R/C"], fields: [payment_terms, trade.payment_method], same_as: tp_lc, ko: 선지급 신용장(R/C), explain: "물건을 보내기 전에 판매자가 대금의 전부나 일부를 미리 받을 수 있게 한 신용장(Red Clause L/C)입니다."}
+- {id: add_red_clause, category: trade_payment, keys: ["Red Clause L/C", "Red-Clause L/C", "Red Clause Letter of Credit", "Red Clause Credit"], same_as: tp_lc, ko: 선지급 신용장(Red Clause L/C), explain: "물건을 보내기 전에 판매자가 대금의 전부나 일부를 미리 받을 수 있게 한 신용장입니다."}
+- {id: add_credit, category: payment_method, keys: ["CREDIT"], fields: [payment_terms, trade.payment_method], same_as: pay_credit_card, ko: "신용카드 결제(CREDIT)", explain: "신용카드로 대금을 내는 방식입니다."}
+- {id: add_debit, category: payment_method, keys: ["DEBIT"], fields: [payment_terms, trade.payment_method], ko: "직불 결제(DEBIT)", explain: "결제할 때 구매자 계좌에서 바로 돈이 빠져나가는 방식(직불카드·자동 출금)입니다."}
