@@ -1,7 +1,9 @@
 <meta charset="utf-8">
-<title>TradePilot UX·UI v2</title>
+<title>TradePilot UX·UI v2.3 · 화면 보강 (M 디자인)</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<script>document.documentElement.setAttribute("data-theme", "light");</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>
 /* Layout: 바깥은 문서형 탭(프로토타입 / UX 정의서 / 디자인 근거). 프로토타입 안은 실제 서비스 화면 그대로.
@@ -777,15 +779,127 @@ body:not(.demo-on) .demo { display: none; }
 
 /* 칸이 하나뿐이고 이름이 묶음 제목과 같으면(비고·요청 사항) 칸 이름을 다시 쓰지 않는다. 확인 표시가 붙은 경우는 남김 */
 .group.solo .prop .pl:not(:has(.ps)) { display: none; }
+:root { --font-pre: "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", sans-serif; }
+/* =====================================================================
+   최종 디자인 (12.03): M 색 액자 창 — Arc · Dia 참고. 바깥 틀에만 연한 하늘색, 내용은 둥근 흰 창 안에.
+   배치·기능은 index.html과 같다. 색·글꼴·모서리·배지만 바꿈
+   ===================================================================== */
+:root {
+  --frame: #c7d4ee;
+  --bg: #f6f8fc; --surface: #ffffff; --surface-2: #f6f8fc; --sunken: #eef2f9; --line: #e4e9f2; --line-strong: #cfd7e6;
+  --ink: #0f172a; --ink-2: #475569; --ink-3: #7b8799;
+  --accent: #3f5bd9; --accent-hover: #3249bd; --accent-ink: #fff; --accent-soft: #eef2fb; --accent-line: #c9d4f4;
+  --ok: #157a4c; --ok-soft: #e7f5ee; --warn: #b05a06; --warn-soft: #fdf1e3; --warn-line: #f1d2ac;
+  --danger: #cc2f2f; --danger-soft: #fdeeee; --danger-line: #f3c4c4; --hl: rgba(63,91,217,.13);
+  --shadow-1: 0 1px 2px rgba(15,23,42,.04); --shadow-2: 0 12px 32px rgba(15,23,42,.10);
+  --r-lg: 14px; --r-md: 10px; --r-sm: 8px;
+  --font: var(--font-pre); --font-ko: var(--font-pre);
+}
+.app { background: var(--frame); grid-template-rows: 52px minmax(0, 1fr); }
+.app-bar { background: transparent; border-bottom: 0; height: 52px; }
+.brand-mark { background: #fff; color: var(--accent); }
+.secure { color: #3b4a6b; }
+.app-main { background: var(--bg); margin: 0 10px 10px; border-radius: 14px; box-shadow: 0 1px 0 rgba(255,255,255,.6) inset, 0 4px 20px rgba(30,50,100,.12); }
+.pill,  .tag,  .date-chip { border-radius: 999px; }
+.amt { font-weight: 600; letter-spacing: -0.03em; }
+.cb { border-radius: 50%; }
+
 
 /* 쉬운 해설: 문단 나눔 (어떤 문서 → 금액 → 기한·송금 → 할 일) */
 .explain + .explain { margin-top: 10px; }
+
+/* =====================================================================
+   v2.3 (12.03): 시작·처리 중·오류 화면 보강 + 결과 내보내기. 서버 새 기능 없이 프런트엔드만
+   ===================================================================== */
+.btn-xs { padding: 3px 8px; font-size: 12px; border-radius: 999px; gap: 4px; }
+.btn-xs svg { width: 13px; height: 13px; }
+
+/* 서버 상태 (GET /health) */
+.drop-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 4px 8px 10px; }
+.drop-t { font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.health { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.health i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
+.health.h-wait i { background: var(--warn); box-shadow: 0 0 0 3px var(--warn-soft); animation: hpulse 1.2s ease-in-out infinite; }
+.health.h-down { color: var(--danger); }
+.health.h-down i { background: var(--danger); box-shadow: 0 0 0 3px var(--danger-soft); }
+@keyframes hpulse { 50% { opacity: .35; } }
+.health-note { display: flex; align-items: center; gap: 8px; margin: 0 2px 10px; padding: 8px 12px; border-radius: 10px; font-size: 13px; }
+.health-note.h-wait { background: var(--warn-soft); color: var(--warn); }
+.health-note.h-down { background: var(--danger-soft); color: var(--danger); }
+.health-note svg { width: 16px; height: 16px; flex: none; }
+.health-note .spin { width: 13px; height: 13px; flex: none; }
+.drop-zone.off { cursor: not-allowed; opacity: .5; }
+.drop-zone.off:hover { background: transparent; border-color: var(--line-strong); }
+
+/* 시작 화면: 소개 + 업로드만. 화면 가운데에 놓는다 (예시 문서·이번에 본 문서·신뢰 안내 줄 삭제, 12.03) */
+.scr-upload .s1 { min-height: 100%; align-content: center; padding-top: 32px; padding-bottom: 56px; max-width: 760px; }
+
+/* 값 복사 버튼: 평소엔 흐리게, 줄에 올리면 진하게 */
+.copy { border: 0; background: none; padding: 0; display: inline-grid; place-items: center; width: 22px; height: 22px; margin-left: 4px; vertical-align: -5px; border-radius: 6px; color: var(--ink-3); opacity: .45; transition: opacity .12s, background .12s, color .12s; }
+.copy svg { width: 13px; height: 13px; }
+.prop:hover .copy, .kv-row:hover .copy, .kl:hover .copy, .copy:focus-visible { opacity: 1; }
+.copy:hover { background: var(--accent-soft); color: var(--accent); }
+.copy.done { opacity: 1; color: var(--ok); background: var(--ok-soft); }
+.sec-head .aside .btn-xs { margin-left: 4px; color: var(--ink-2); }
+
+/* 앱 막대: 인쇄·도움말 */
+.bar-doc .bd-print svg { width: 14px; height: 14px; }
+.bar-help { margin-left: auto; margin-right: 6px; }
+.bar-help svg { width: 15px; height: 15px; }
+.app-bar .bar-help + .secure { margin-left: 0; }
+@media (max-width: 1100px) { .bar-doc .bd-print span { display: none; } }
+
+/* 도움말 창 */
+dialog.help { border: 0; border-radius: 18px; padding: 0; width: min(520px, calc(100vw - 32px)); box-shadow: 0 24px 60px rgba(20,30,60,.25); color: var(--ink); background: var(--surface); }
+dialog.help::backdrop { background: rgba(20,30,60,.32); }
+.help-head { display: flex; justify-content: space-between; align-items: center; padding: 18px 22px 6px; }
+.help-head h2 { font-size: 17px; font-weight: 700; }
+.help-steps { list-style: none; margin: 0; padding: 8px 22px 4px; display: grid; gap: 10px; counter-reset: hs; }
+.help-steps li { display: grid; grid-template-columns: 26px 1fr; column-gap: 10px; counter-increment: hs; font-size: 13.5px; }
+.help-steps li::before { content: counter(hs); grid-row: span 2; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+.help-steps span { color: var(--ink-2); }
+.help-faq { margin: 12px 0 0; padding: 14px 22px 20px; border-top: 1px solid var(--line); display: grid; gap: 4px; font-size: 13px; }
+.help-faq dt { font-weight: 700; margin-top: 8px; }
+.help-faq dt:first-child { margin-top: 0; }
+.help-faq dd { margin: 0; color: var(--ink-2); }
+
+/* 오류 화면 */
+.err-file { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; font-size: 12.5px; color: var(--ink-3); background: var(--sunken); border-radius: 999px; padding: 3px 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.err-file svg { width: 13px; height: 13px; flex: none; }
+.err-ic { background: var(--danger-soft); color: var(--danger); }
+.err-ic.sys { background: var(--warn-soft); color: var(--warn); }
+.err-foot { display: flex; align-items: center; justify-content: center; gap: 4px; flex-wrap: wrap; margin-top: 2px; }
+.err-foot .err-code { margin-right: 4px; }
+
+/* 인쇄·PDF: 결과 본문만 종이에. 탭 3개를 모두 펼치고 원문·조작 버튼은 뺀다 */
+@media print {
+  @page { margin: 14mm; }
+  html, body { background: #fff !important; }
+  .demo, .demo-toggle, .tip, dialog, .bar-help, .secure, .bar-doc button, .bar-doc .sep, .lcol, .side, .rnav, .copy, .sec-head .btn, #flt, .issue .btn, .v-hint, .dsw { display: none !important; }
+  .app { position: static !important; display: block !important; background: #fff !important; }
+  .app-bar { height: auto !important; padding: 0 0 10px !important; border-bottom: 1px solid #ccc !important; margin-bottom: 12px; }
+  .app-main, .app-main.scr-result { margin: 0 !important; box-shadow: none !important; border-radius: 0 !important; overflow: visible !important; display: block !important; }
+  .scr-result .r-body, .scr-result .split, .scr-result .col { display: block !important; height: auto !important; overflow: visible !important; padding: 0 !important; max-width: none !important; }
+  .scr-result .col > * { margin-bottom: 12px; }
+  .sec[role=tabpanel][hidden] { display: block !important; }
+  .card, .keyline, .issues { box-shadow: none !important; break-inside: avoid; }
+  .group, .dept, .todo, .trow { break-inside: avoid; }
+}
+
+/* 처리 중 효과 B: 형광펜. 단계마다 읽는 칸에 연한 남색 형광펜이 왼쪽부터 칠해짐. 검산 문제 칸은 연한 빨강. 마지막 단계에서 문서 전체가 살짝 밝아짐 */
+.scan-stage .paper { transition: box-shadow .6s, filter .6s; }
+.fx-B [data-f] { background-image: linear-gradient(color-mix(in srgb, var(--accent) 18%, transparent), color-mix(in srgb, var(--accent) 18%, transparent)); background-repeat: no-repeat; background-size: 0% 100%; border-radius: 3px; transition: background-size .55s cubic-bezier(.4,0,.2,1); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.fx-B [data-f].mk { background-size: 100% 100%; }
+.fx-B [data-f].mk-bad { background-image: linear-gradient(color-mix(in srgb, var(--danger) 22%, transparent), color-mix(in srgb, var(--danger) 22%, transparent)); }
+.fx-B [data-f] [data-f] { background-image: none; }
+.fx-B.lit .paper { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent), 0 12px 40px rgba(40,60,140,.18); }
+@media (prefers-reduced-motion: reduce) { .fx-B [data-f] { transition: none; } }
 </style>
 
 <div class="shell">
   <!-- 시연 조작: 실제 사용자 화면이 아니므로 평소에는 숨긴다. 오른쪽 아래 모서리의 보이지 않는 버튼으로 연다. -->
   <div class="demo" id="demo" role="group" aria-label="시연 조작">
-      <span class="lbl">TradePilot UX·UI v2 · 시연 조작</span>
+      <span class="lbl">UX·UI v2.3 · 시연 조작</span>
       <nav class="tabs" aria-label="문서 보기">
         <a href="#proto" data-view="proto">프로토타입</a>
         <a href="#ux" data-view="ux">UX 정의서</a>
@@ -832,4 +946,4 @@ body:not(.demo-on) .demo { display: none; }
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
 <script src="data.js" charset="utf-8"></script>
-<script src="app.js" charset="utf-8"></script>
+<script src="app_v2.3.js" charset="utf-8"></script>

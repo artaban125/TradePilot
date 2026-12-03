@@ -1,7 +1,7 @@
 # 한병준 — LLM · Frontend · PM
 
 > **팀원 필독 (12.03)** — LLM 2차(쉬운 해설) 출력은 **3~4문단, 문단 사이 빈 줄(`\n\n`)**로 내 주세요. 화면이 빈 줄 기준으로 문단을 나눕니다.
-> 규칙 전체: [ux/LLM_출력규칙.md](ux/LLM_출력규칙.md) · 최종 화면 디자인(M안): [ux/prototype_v2/final.html](ux/prototype_v2/final.html)
+> 규칙 전체: [ux/LLM_출력규칙.md](ux/LLM_출력규칙.md) · 최신 화면: [ux/prototype_v2/ui_v2.3.html](ux/prototype_v2/ui_v2.3.html) (M 디자인, 버전별 html은 `ui_v2.x.html`)
 
 개인 실험 공간입니다. 노트북, 실험 스크립트, 메모를 자유롭게 둡니다.
 검증된 코드는 `backend/`, `frontend/` 등 본 폴더로 옮깁니다.
@@ -27,5 +27,6 @@
 | 11.30 | other_fields 키 확정(B안) 반영 (W-03) | T2·T3 `vessel_voyage` → `vessel` + `voyage_no` (1,034건, 실패 0) · validate 2,536/2,536 · 남은 불일치: `buyers_ref`(T3) / `buyer_reference`(T4) |
 | 11.30 | AI Hub 라벨 글자 ↔ 이미지 대조 시험 (W-03) | OCR(RapidOCR) 1차 대조 + 불일치 직접 판정, 120장·단어 9,742개 · 본 양식 T1~T5 라벨 글자 오류 0건 · misc(실제 스캔)는 라벨 오류 6건·구두점 누락 4건 · OCR 정확도 문제로 전체 실행 중단, 표본 직접 판정안(14%) 제안 → 이규남 자동 전수 검사로 대체 |
 | 11.30 | AI Hub 정답 도시·통화·서명자 수정 (W-03, 이규남 수정 지시문) | city 모두 null · country는 주소 끝 나라 이름(못 찾음 1곳) · T4 통화 정식 칸 474건 · T5 직함 분리 160건 · audit 제외 반영 → test 408 / test_unseen 482 · validate 2,536/2,536 |
-| 12.03 | UX·UI 확정: 결과 화면 재배치(3단), 디자인 시안 7종 비교 → **M안(색 액자 창) 최종** | `ux/prototype_v2/final.html`, `ux/prototype_v2/design_compare.html`, `ux/TASK_UXUI.md` |
+| 12.03 | UX·UI 확정: 결과 화면 재배치(3단), 디자인 시안 7종 비교 → **M안(색 액자 창) 최종** | `ux/prototype_v2/ui_v2.2.html`(옛 final.html), `ux/prototype_v2/design_compare.html`, `ux/TASK_UXUI.md` |
 | 12.03 | LLM 출력 규칙(쉬운 해설 문단) 작성 | `ux/LLM_출력규칙.md` |
+| 12.03 | 화면 v2.3: 시작·처리 중·오류 화면 보강, 값 복사·인쇄·할 일 복사. html 버전 이름 정리(`ui_v2.1~2.3.html`) | `ux/prototype_v2/ui_v2.3.html`, `ux/TradePilot_UX정의서.md` v0.4 |
