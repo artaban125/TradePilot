@@ -564,24 +564,227 @@ table.items tbody tr.pin { background: var(--accent-soft); box-shadow: inset 3px
   .type-scale div { grid-template-columns: 1fr; gap: 2px; }
   .demo .note { margin-left: 0; }
 }
+
+/* ---------- v2: 실제 서비스처럼 앱이 창을 꽉 채우고, 페이지 전체는 스크롤하지 않는다 ---------- */
+html, body { height: 100%; overflow: hidden; overflow: clip; }
+body { padding: 0; }
+.shell { max-width: none; }
+.app { position: fixed; inset: 0; border: 0; border-radius: 0; box-shadow: none; display: grid; grid-template-rows: 56px minmax(0, 1fr); }
+.app-bar { position: static; }
+.app-main { min-height: 0; overflow: auto; }
+.s4 { min-height: 100%; }
+
+/* 시작 화면: 한 화면(약 840px) 안에 들어오게 간격을 줄이고 예시 문서 4개를 한 줄로 */
+.s1 { max-width: 1040px; padding: 32px 24px 28px; gap: 22px; }
+.s1-hero { gap: 8px; }
+.s1-hero h2 { font-size: clamp(24px, 2.6vw, 30px); }
+.drop-zone { min-height: 180px; padding: 20px; }
+.sample-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.sample-thumb { height: 104px; }
+.sample-body { padding: 10px 12px 12px; }
+.trust { padding-top: 16px; }
+@media (max-width: 900px) { .sample-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* 결과 화면: 머리줄·요약 카드는 고정, 원문과 오른쪽 열만 각자 스크롤 */
+.app-main.scr-result { overflow: hidden; display: flex; flex-direction: column; }
+.scr-result .r-head { flex: none; }
+.scr-result .r-body { flex: 1; min-height: 0; grid-template-rows: auto minmax(0, 1fr); padding: 14px 20px 14px; gap: 14px; }
+.scr-result .sum { padding: 12px 16px; gap: 4px; }
+.scr-result .amt { font-size: 24px; }
+.scr-result .sum .v2 { font-size: 18px; }
+.scr-result .split { min-height: 0; height: 100%; align-items: stretch; }
+.scr-result .viewer { position: static; max-height: none; height: 100%; min-height: 0; }
+.scr-result .col { display: flex; flex-direction: column; gap: 16px; overflow: auto; min-height: 0; position: relative; padding-right: 6px; scrollbar-gutter: stable; overscroll-behavior: contain; }
+.scr-result .rnav { top: 0; margin-top: 0; }
+.scr-result .col > * { flex: none; }
+.scr-result .sec { scroll-margin-top: 56px; }
+.scr-result .foot-note { padding-bottom: 6px; }
+
+/* v2: 결과 머리줄·요약 카드 제거 → 파일 정보는 앱 막대, 금액·기한은 오른쪽 열 맨 위 한 줄 */
+.app-bar { justify-content: flex-start; }
+.app-bar .secure { margin-left: auto; }
+.bar-doc { display: flex; align-items: center; gap: 10px; min-width: 0; margin-left: 14px; }
+.bar-doc:empty { display: none; }
+.bar-doc .sep { width: 1px; height: 20px; background: var(--line); }
+.bar-doc .bd-file { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.bar-doc .bd-time { font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+.scr-result .r-body { grid-template-rows: minmax(0, 1fr); padding-top: 12px; }
+.keyline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; padding: 10px 16px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+.keyline .kl { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
+.keyline .kl .pill { align-self: center; }
+.keyline .k { font-size: 12.5px; color: var(--ink-2); }
+.keyline .v { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+.keyline .v small { font-size: 12px; font-weight: 600; color: var(--ink-2); margin-left: 4px; }
+.keyline .v.bad { color: var(--danger); }
+.keyline .s { font-size: 12px; color: var(--ink-3); flex-basis: 100%; }
+.keyline .kl-ok { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; color: var(--ok); }
+.keyline .kl-ok svg { width: 14px; height: 14px; }
+@media (max-width: 760px) { .bar-doc .bd-file, .bar-doc .bd-time, .bar-doc .sep { display: none; } }
+
+/* ---------- v2: 원문은 작은 미리보기(왼쪽 좁은 칸), 누르면 크게 보기 → 결과(output) 영역을 넓게 ---------- */
+.scr-result .split { transition: grid-template-columns .25s ease; }
+.split.v-mini { grid-template-columns: 220px minmax(0, 1fr); }
+.split.v-large { grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); }
+.viewer { grid-template-rows: auto minmax(0, 1fr) auto; }
+.v-title { white-space: nowrap; }
+.v-toggle { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); background: var(--surface-2); border-radius: 7px; padding: 3px 9px; font-size: 12px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.v-toggle:hover { color: var(--ink); border-color: var(--line-strong); }
+.v-toggle svg { width: 13px; height: 13px; }
+.v-large .v-toggle { margin-left: auto; margin-right: 4px; }
+.v-mini .v-bar { flex-wrap: wrap; }
+.v-mini .v-tools { display: none; }
+.v-mini .pin-chip { order: 3; }
+.scr-result .v-mini .viewer { height: auto; align-self: start; }
+.v-mini .v-canvas { padding: 12px; overflow: hidden; cursor: zoom-in; border-radius: 0; }
+.v-mini .v-canvas:hover { background: color-mix(in srgb, var(--sunken) 80%, var(--accent-soft)); }
+.v-hint { display: none; }
+.v-mini .v-hint { display: block; font-size: 11.5px; line-height: 1.55; color: var(--ink-3); padding: 8px 12px 12px; text-align: center; }
+
+/* 넓어진 결과 영역: 폭이 넓으면 해설 옆에 용어, 부서는 2열 */
+.scr-result .col { container-type: inline-size; }
+.dept-grid { display: grid; }
+@container (min-width: 880px) {
+  .dept-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dept-grid .dept { border-top: 1px solid var(--line); }
+  .dept-grid .dept:nth-child(-n+2) { border-top: 0; }
+  .dept-grid .dept:nth-child(odd) { border-right: 1px solid var(--line); }
+}
+.pgrid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+
+/* ---------- v2: 결과 = 본문 열 + 문서 요약 패널 (Linear 세부 패널, Stripe·Mercury 청구서 상세 참고) ---------- */
+.side { display: none; flex-direction: column; gap: 12px; min-height: 0; overflow: auto; padding-right: 4px; scrollbar-gutter: stable; overscroll-behavior: contain; }
+.side-card { padding: 14px 16px; display: grid; gap: 4px; }
+.sc-k { font-size: 12.5px; color: var(--ink-2); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.sc-key .amt { font-size: 28px; }
+.sc-date { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+.sc-s { font-size: 12.5px; color: var(--ink-3); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.sc-s b { color: var(--ink); }
+.sc-line { height: 1px; background: var(--line); margin: 6px 0 4px; }
+.sc-h { font-size: 12.5px; font-weight: 700; color: var(--ink); margin: 0 0 4px; font-family: var(--font-ko); }
+.parties { display: grid; gap: 0; }
+.pt { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 10px; padding: 5px 0; align-items: baseline; }
+.pt + .pt { border-top: 1px dashed var(--line); }
+.pt > div { display: grid; }
+.pt-role { font-size: 12px; color: var(--ink-3); }
+.pt b { font-size: 13.5px; line-height: 1.35; }
+.pt small { font-size: 12px; color: var(--ink-3); }
+.kv { margin: 0; display: grid; }
+.kv-row { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 10px; padding: 5px 8px; margin: 0 -8px; border-radius: 7px; align-items: baseline; }
+.kv-row[data-link]:hover, .kv-row.hl { background: var(--surface-2); }
+.kv-row.pin { background: var(--accent-soft); }
+.kv-row.issue-warning dd { color: var(--warn); }
+.kv-row dt { font-size: 12px; color: var(--ink-3); }
+.kv-row dd { margin: 0; font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
+.st-txt { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+.st-txt svg { width: 13px; height: 13px; }
+.st-txt.ok { color: var(--ok); }
+.st-txt.warn { color: var(--warn); }
+.side-todo { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; align-items: center; text-align: left; padding: 14px 16px; font-size: 13px; font-weight: 600; color: var(--ink); }
+.side-todo b { font-size: 12.5px; color: var(--ink-2); }
+.side-todo:hover { border-color: var(--line-strong); }
+.side-todo .bar { grid-column: 1 / -1; height: 5px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.side-todo .bar i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+
+/* 왼쪽 칸: 원문 미리보기 + 읽기 결과. 크게 보기에서는 원문만 */
+.lcol { display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; }
+.scr-result .v-large .viewer { height: auto; flex: 1; min-height: 0; }
+/* 크게 보기: 원문과 거래정보만 나란히. 탭 막대·해설·할 일은 숨김 (거래정보 제목이 이미 있음) */
+.v-large .rnav, .v-large #sec-explain, .v-large #sec-todo { display: none !important; }
+
+/* 쉬운 해설 탭: 해설 카드 + 용어 카드 */
+.tabwrap { display: grid; gap: 16px; }
+.tabwrap[hidden] { display: none; }
+.explain { max-width: 720px; }
+.h-cnt { font-size: 12px; font-weight: 600; color: var(--ink-3); background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 0 8px; }
+
+/* 넓은 창: 미리보기 | 본문 | 요약 패널. 요약 패널이 보이면 금액·기한 한 줄은 숨김 */
+@media (min-width: 1200px) {
+  .split.v-mini { grid-template-columns: 220px minmax(0, 1fr) clamp(280px, 22vw, 340px); }
+  .v-mini .side { display: flex; }
+  .v-mini .keyline { display: none; }
+}
+
+/* 좁은 창(1100px 이하): 크게 보기일 때만 원문이 위로 쌓이고 본문 하나가 스크롤 */
+@media (max-width: 1100px) {
+  .split.v-mini { grid-template-columns: 180px minmax(0, 1fr); }
+  .split.v-large { grid-template-columns: 1fr; }
+  .app-main.scr-result:has(.v-large) { overflow: auto; display: block; }
+  .scr-result:has(.v-large) .r-body { grid-template-rows: none; }
+  .scr-result .v-large .viewer { height: 60vh; }
+  .scr-result .v-large .col { overflow: visible; padding-right: 0; }
+}
+@media (max-width: 760px) {
+  .split.v-mini { grid-template-columns: 1fr; }
+  .app-main.scr-result { overflow: auto; display: block; }
+  .scr-result .r-body { grid-template-rows: none; }
+  .scr-result .col { overflow: visible; padding-right: 0; }
+  .v-mini .v-canvas { max-height: 200px; }
+}
+
+/* UX 정의서·디자인 근거는 시연 조작에서 열고, 그 안에서만 스크롤 */
+#v-ux, #v-design { position: fixed; inset: 0; overflow: auto; padding: 24px 16px 96px; background: var(--bg); z-index: 40; }
+
+/* 시연 조작 패널: 평소 숨김 */
+.demo { position: fixed; right: 16px; bottom: 16px; z-index: 90; margin: 0; max-width: min(860px, calc(100vw - 32px)); background: var(--surface); border-style: solid; box-shadow: var(--shadow-2); }
+body:not(.demo-on) .demo { display: none; }
+.demo .tabs a { padding: 4px 10px; font-size: 12.5px; }
+.demo .note { flex-basis: 100%; margin-left: 0; }
+.demo-toggle { position: fixed; right: 0; bottom: 0; width: 40px; height: 40px; padding: 0; border: 0; background: transparent; opacity: 0; z-index: 95; cursor: default; }
+.demo-toggle:focus-visible { opacity: 1; outline: 2px solid var(--accent); outline-offset: -4px; }
+
+/* ---------- v2 (12.03): 거래정보·부서별 할 일 컴팩트 (여백 줄임) ---------- */
+.scr-result .sec-head { padding: 9px 16px; }
+.scr-result .sec-head h3 { font-size: 14.5px; }
+#sec-info .info-stat { padding: 7px 16px; }
+#sec-info .group { padding: 2px 0 2px; }
+#sec-info .group-title { padding: 7px 16px 1px; font-size: 12px; color: var(--ink-2); }
+#sec-info .pgrid { gap: 0 4px; padding: 0 8px 2px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+#sec-info .prop { gap: 0; padding: 3px 8px 4px; }
+#sec-info .prop .pl { font-size: 11.5px; }
+#sec-info .prop .pv { font-size: 13.5px; line-height: 1.4; }
+#sec-info table.items { font-size: 13px; }
+#sec-info table.items th { padding: 5px 8px; font-size: 11.5px; }
+#sec-info table.items td { padding: 5px 8px; }
+#sec-info .trow { padding: 2px 16px; gap: 10px; }
+#sec-info .trow .tl { font-size: 13px; }
+#sec-info .trow .tv { font-size: 13.5px; }
+#sec-info .group-totals .totals { padding: 0 16px 8px 0; }
+#sec-info .group-totals .trow.total { padding: 8px 12px; margin-top: 2px; }
+#sec-info .group-totals .trow.total .tv { font-size: 19px; }
+#sec-info .route { margin: 4px 16px 6px; padding: 8px 12px; gap: 5px; }
+#sec-todo .cl-top { padding: 8px 16px; }
+#sec-todo .dept { padding: 0 0 4px; }
+#sec-todo .dept-head { padding: 8px 16px 2px; }
+#sec-todo .dept-head h4 { font-size: 13.5px; }
+#sec-todo .todo { gap: 2px 8px; padding: 4px 16px; grid-template-columns: 18px minmax(0, 1fr) auto; }
+#sec-todo .todo .tt { font-size: 13.5px; line-height: 1.45; }
+#sec-todo .todo .src { margin-top: 0; font-size: 11.5px; gap: 4px; }
+#sec-todo .todo .src button { font-size: 11.5px; }
+#sec-todo .empty-row { padding: 2px 16px 6px 42px; font-size: 12.5px; }
+
+/* ---------- v2 (12.03): 본문 열 폭 상한 720px — 해설·거래정보가 좌우로 늘어지지 않게. 남는 폭은 요약 패널과 양옆 여백으로 ---------- */
+.split.v-mini { grid-template-columns: 220px minmax(0, 720px); justify-content: center; }
+@media (min-width: 1200px) {
+  .split.v-mini { grid-template-columns: 220px minmax(0, 720px) clamp(280px, 24vw, 380px); }
+}
+@media (max-width: 1100px) {
+  .split.v-mini { grid-template-columns: 180px minmax(0, 720px); }
+}
+@media (max-width: 760px) {
+  .split.v-mini { grid-template-columns: 1fr; }
+}
+#sec-explain .explain { max-width: none; }
 </style>
 
 <div class="shell">
-  <div class="doc-top">
-    <div>
-      <h1>TradePilot UX·UI v2</h1>
-      <p class="sub">영문 송장·발주서를 올리면 한글 거래정보 표, 쉬운 해설, 부서별 할 일로 정리해 주는 서비스의 화면 설계입니다. 상용 서비스 16곳을 살펴보고, 그중 가장 완성도 높은 13곳의 패턴만 골라 하나의 스타일로 묶었습니다.</p>
-    </div>
-    <nav class="tabs" aria-label="문서 보기">
-      <a href="#proto" data-view="proto">프로토타입</a>
-      <a href="#ux" data-view="ux">UX 정의서</a>
-      <a href="#design" data-view="design">디자인 근거</a>
-    </nav>
-  </div>
-
-  <section class="view" id="v-proto">
-    <div class="demo" role="group" aria-label="시연 조작">
-      <span class="lbl">시연 조작</span>
+  <!-- 시연 조작: 실제 사용자 화면이 아니므로 평소에는 숨긴다. 오른쪽 아래 모서리의 보이지 않는 버튼으로 연다. -->
+  <div class="demo" id="demo" role="group" aria-label="시연 조작">
+      <span class="lbl">TradePilot UX·UI v2 · 시연 조작</span>
+      <nav class="tabs" aria-label="문서 보기">
+        <a href="#proto" data-view="proto">프로토타입</a>
+        <a href="#ux" data-view="ux">UX 정의서</a>
+        <a href="#design" data-view="design">디자인 근거</a>
+      </nav>
       <span>시나리오 <span class="seg" id="seg-scn">
         <button data-scn="inv" aria-pressed="true">정상 송장</button>
         <button data-scn="err" aria-pressed="false">금액 오류 송장</button>
@@ -594,11 +797,14 @@ table.items tbody tr.pin { background: var(--accent-soft); box-shadow: inset 3px
         <button data-scr="result" aria-pressed="false">결과</button>
         <button data-scr="err-read" aria-pressed="false">오류</button>
       </span></span>
-      <span class="note">기한 D-day는 시연 기준일 2024.10.14로 계산 · 처리 과정은 5초로 줄여 보여 줌</span>
-    </div>
+      <span class="note">기한 D-day는 시연 기준일 2024.10.14로 계산 · 처리 과정은 5초로 줄여 보여 줌 · 오른쪽 아래 모서리를 다시 누르면 닫혀요</span>
+  </div>
+
+  <section class="view" id="v-proto">
     <div class="app" id="app">
       <header class="app-bar">
         <div class="brand"><span class="brand-mark"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 8 3l5 8.5"/><path d="M5.2 8h5.6"/><path d="M2 13.5h12"/></svg></span>TradePilot</div>
+        <div class="bar-doc" id="bar-doc"></div>
         <span class="secure"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>사내 서버에서만 처리<span class="long">&nbsp;· 외부 전송 없음</span></span>
       </header>
       <main class="app-main" id="screen" aria-live="polite"></main>
@@ -614,6 +820,7 @@ table.items tbody tr.pin { background: var(--accent-soft); box-shadow: inset 3px
   </section>
 </div>
 
+<button class="demo-toggle" id="demo-toggle" aria-label="시연 조작 열기·닫기" aria-expanded="false" aria-controls="demo"></button>
 <div class="tip" id="tip" role="tooltip"></div>
 <input type="file" id="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" hidden>
 

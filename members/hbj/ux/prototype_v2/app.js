@@ -22,11 +22,13 @@
     blur: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M9 11h6M9 14.5h3"/><path d="m3 3 18 18"/></svg>',
     question: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M10 10.5a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6.9v.4"/><circle cx="12" cy="16.5" r=".6" fill="currentColor"/></svg>',
     timer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.2l2.6 1.6M9.5 2.8h5"/></svg>',
+    expand: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9"/></svg>',
+    shrink: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 7H9V3M3 9h4v4M9 7l4.5-4.5M7 9l-4.5 4.5"/></svg>',
     link: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6.5 9.5 9.5 6.5"/><path d="M7 4.6 8.3 3.3a2.6 2.6 0 0 1 3.7 3.7L10.7 8.3M5.3 7.7 4 9a2.6 2.6 0 0 0 3.7 3.7L9 11.4"/></svg>'
   };
 
   /* ---------- 상태 ---------- */
-  const S = { pin: null, scn: "inv", scr: "upload", file: null, fileErr: null, checks: {}, filter: "all", rtab: "explain", zoom: 0.92, errKind: "read", timers: [] };
+  const S = { vlarge: false, pin: null, scn: "inv", scr: "upload", file: null, fileErr: null, checks: {}, filter: "all", rtab: "explain", zoom: 0.92, errKind: "read", timers: [] };
   const $ = (q, el) => (el || document).querySelector(q);
   const $$ = (q, el) => Array.from((el || document).querySelectorAll(q));
   const screen = $("#screen");
@@ -209,6 +211,7 @@
     clearTimers();
     const s = sc();
     S.pin = null;
+    if (S.vlarge) S.rtab = "info";
     document.title = `${s.file} · TradePilot`;
     const ck = S.checks[s.id] || (S.checks[s.id] = {});
     const issueMap = {}; s.issues.forEach((x) => { issueMap[x.f] = x.sev; });
@@ -221,12 +224,11 @@
 
     const k = s.summary.key;
     const ddayPill = k.estimated || k.conflict ? `<span class="pill pill-warn">${I.warn}${k.conflict ? "조건과 다름" : "추정"} · 확인 필요</span>` : k.dday <= 7 ? `<span class="pill pill-warn">D-${k.dday}</span>` : `<span class="pill pill-mute">D-${k.dday}</span>`;
-    const summary = `<div class="summary">
-      <div class="card sum"><div class="k">${s.kind === "po" ? "발주 총액" : "내야 할 금액"}${s.summary.totalBad ? `<span class="pill pill-danger">계산과 다름</span>` : ""}</div>${amt(s.summary.total, s.currency, !!s.summary.totalBad)}
-        <div class="s">${s.summary.totalBad ? `계산한 총액 <b class="num" style="color:var(--ink)">${s.summary.totalBad.computed}</b> ${s.currency}` : s.kind === "po" ? "선지급 30% 6,298.50 · 잔금 14,696.50" : "품목 5종 · 할인 · 운송비 · 세금 포함"}</div></div>
-      <div class="card sum"><div class="k">${k.label}${ddayPill}</div><div class="v2">${k.value}</div><div class="s">${k.sub}</div></div>
-      <div class="card sum"><div class="k">거래 당사자</div><div class="party"><div><div class="pn">${s.summary.from.name}</div><div class="pc">${s.summary.from.c}</div></div><span class="arrow">${I.arrow}</span><div><div class="pn">${s.summary.to.name}</div><div class="pc">${s.summary.to.c}</div></div></div></div>
-      <div class="card sum"><div class="k">금액 검산</div>${s.issues.length ? `<div class="chk-big bad"><i>${I.alert}</i>확인 필요 ${s.issues.length}건</div><div class="s">위 카드에서 이유를 확인하세요</div>` : `<div class="chk-big ok"><i>${I.check}</i>검산 통과</div><div class="s">품목 ${s.items.length}줄과 금액 ${s.totals.filter((t) => t.v != null).length}개 항목 계산 일치</div>`}</div></div>`;
+    /* 핵심 두 가지(금액·기한)만 오른쪽 열 맨 위 한 줄로. 당사자는 해설·거래정보에, 검산 결과는 확인 필요 배너에 있음 */
+    const keyline = `<div class="keyline">
+      <div class="kl"><span class="k">${s.kind === "po" ? "발주 총액" : "내야 할 금액"}</span><span class="v num${s.summary.totalBad ? " bad" : ""}">${money(s.summary.total)}<small>${s.currency}</small></span>${s.summary.totalBad ? `<span class="pill pill-danger">계산과 다름 · 계산 ${s.summary.totalBad.computed}</span>` : ""}</div>
+      <div class="kl"><span class="k">${k.label}</span><span class="v num">${k.value}</span>${ddayPill}</div>
+      <span class="kl-ok">${s.issues.length ? "" : `${I.checkCircle}검산 통과`}</span></div>`;
 
     const groups = s.groups.map((g) => `<div class="group"><div class="group-title">${g.title}</div>
       ${g.route && s.route ? routeHTML(s.route) : ""}
@@ -256,6 +258,35 @@
 
     const allTodos = DEPTS.flatMap((d) => (s.checklist[d.id] || []).map((x, i) => ({ ...x, key: d.id + i })));
     const doneN = allTodos.filter((x) => ck[x.key]).length;
+
+    /* 문서 요약 패널: 넓은 화면에서 결과 열 오른쪽에 고정. 탭과 상관없이 핵심을 늘 보여 줌 */
+    const rowOf = (f) => s.groups.flatMap((g) => g.rows).find((r) => r.f === f);
+    const sideKeys = s.kind === "po" ? ["inco", "carrier", "payterms"] : ["bank", "iban", "swift", "terms"];
+    const kvRow = (f) => { const r = rowOf(f); if (!r) return ""; const iss = issueMap[f] || r.issue;
+      return `<div class="kv-row${iss ? " issue-" + iss : ""}" data-link="${f}"><dt>${T(r.l)}</dt><dd>${r.v == null ? '<span class="muted">문서에 없음</span>' : T(r.v)}</dd></div>`; };
+    const regN = s.termIds.filter((id) => !TERMS[id].unreg).length, unregN = s.termIds.length - regN;
+    const amtSub = s.summary.totalBad ? `<span class="pill pill-danger">계산과 다름</span><span>계산한 총액 <b class="num">${s.summary.totalBad.computed}</b></span>` : `<span>${s.kind === "po" ? "선지급 30% 6,298.50 · 잔금 14,696.50" : "품목 5종 · 할인 · 운송비 · 세금 포함"}</span>`;
+    const party = (p) => `<div class="pt"><span class="pt-role">${p.role}</span><div><b>${p.name}</b><small>${p.c}</small></div></div>`;
+    const side = `<aside class="side" aria-label="문서 요약">
+      <section class="card side-card sc-key">
+        <div class="sc-k">${s.kind === "po" ? "발주 총액" : "내야 할 금액"}</div>
+        ${amt(s.summary.total, s.currency, !!s.summary.totalBad)}
+        <div class="sc-s">${amtSub}</div>
+        <div class="sc-line"></div>
+        <div class="sc-k">${k.label}${ddayPill}</div>
+        <div class="sc-date num">${k.value}</div>
+        <div class="sc-s"><span>${k.sub}</span></div>
+      </section>
+      <section class="card side-card">
+        <h4 class="sc-h">거래 당사자</h4>
+        <div class="parties">${party(s.summary.from)}${party(s.summary.to)}</div>
+      </section>
+      <section class="card side-card">
+        <h4 class="sc-h">${s.kind === "po" ? "선적·결제 조건" : "송금 정보"}</h4>
+        <dl class="kv">${sideKeys.map(kvRow).join("")}</dl>
+      </section>
+      <button class="card side-todo" id="side-todo"><span>부서별 할 일</span><b class="num">${doneN} / ${allTodos.length} 완료</b><span class="bar"><i style="width:${allTodos.length ? doneN / allTodos.length * 100 : 0}%"></i></span></button>
+    </aside>`;
     const depts = DEPTS.map((d) => {
       let list = (s.checklist[d.id] || []).map((x, i) => ({ ...x, key: d.id + i }));
       const left = list.filter((x) => !ck[x.key]).length;
@@ -266,63 +297,68 @@
     }).join("");
 
     screen.innerHTML = `
-      <div class="r-head">
-        <div class="r-file"><button class="btn btn-ghost btn-sm" id="new">${I.back}새 문서</button><span class="sep"></span><h2>${s.file}</h2><span class="pill pill-accent">${s.docBadge}</span></div>
-        <div class="r-meta"><span class="legend"><span><span class="sw"></span>표 = 문서에서 읽은 값</span><span class="ai">${I.spark}AI가 쓴 글</span></span><span class="done-ck"><i>${I.check}</i>${s.procSec}초 만에 완료</span></div>
-      </div>
       <div class="r-body">
-        ${issuesHTML}
-        ${summary}
-        <div class="split">
+        <div class="split ${S.vlarge ? "v-large" : "v-mini"}">
+          <div class="lcol">
           <aside class="card viewer" aria-label="원문">
-            <div class="v-bar"><span><b style="color:var(--ink)">원문</b> · 1 / 1쪽</span>
-              <span class="pin-chip" id="pinchip" hidden>${I.link}<span id="pinchip-t"></span> 고정<button id="pinchip-x" aria-label="고정 해제">×</button></span>
+            <div class="v-bar"><span class="v-title"><b style="color:var(--ink)">원문</b> · 1 / 1쪽</span>
+              <button class="v-toggle" id="vtoggle" aria-label="${S.vlarge ? "원문 작게 보기" : "원문 크게 보기"}">${S.vlarge ? I.shrink + "<span>작게</span>" : I.expand + "<span>크게 보기</span>"}</button>
               <span class="v-tools"><button id="zo" aria-label="축소">${I.minus}</button><span class="z" id="zv">${Math.round(S.zoom * 100)}%</span><button id="zi" aria-label="확대">${I.plus}</button><button id="zf" aria-label="화면에 맞춤">${I.fit}</button></span></div>
             <div class="v-canvas" id="canvas">${paperHTML(s)}</div>
+            <p class="v-hint">누르면 크게 볼 수 있어요.<br>표 칸을 누르면 원문 위치가 고정돼요.</p>
           </aside>
-          <div class="col">
+          </div>
+          <div class="col" id="rcol">
+            ${keyline}
+            ${issuesHTML}
             <nav class="rnav" role="tablist" aria-label="결과 영역">
               <button role="tab" id="tab-explain" aria-controls="sec-explain" aria-selected="${S.rtab === "explain"}" tabindex="${S.rtab === "explain" ? 0 : -1}" data-tab="explain">쉬운 해설</button>
               <button role="tab" id="tab-info" aria-controls="sec-info" aria-selected="${S.rtab === "info"}" tabindex="${S.rtab === "info" ? 0 : -1}" data-tab="info">거래정보</button>
               <button role="tab" id="tab-todo" aria-controls="sec-todo" aria-selected="${S.rtab === "todo"}" tabindex="${S.rtab === "todo" ? 0 : -1}" data-tab="todo">부서별 할 일 <span class="n">${allTodos.length - doneN}</span></button>
             </nav>
-            <section class="card sec" id="sec-explain" role="tabpanel" aria-labelledby="tab-explain"${S.rtab === "explain" ? "" : " hidden"}>
-              <div class="sec-head"><h3>쉬운 해설</h3><span class="aside"><span class="ai">${I.spark}AI 작성</span></span></div>
-              <div class="sec-body"><p class="explain">${T(s.explain)}</p>
-                <p class="explain-note">${I.checkCircle.replace("<svg", '<svg class="ico"')}숫자와 날짜는 문서 값을 그대로 옮겼어요. 점선 밑줄 단어에 마우스를 올리면 뜻이 나와요.</p>
-                <div class="terms"><div class="terms-head"><span>이 문서에 나온 무역 용어 ${s.termIds.length}개</span><span class="muted">밑줄 용어에 마우스를 올리면 뜻과 출처가 보여요</span></div>
-                  <div class="term-list">${s.termIds.map((id) => { const t = TERMS[id]; return `<span class="term-chip${t.unreg ? " unreg" : ""}" tabindex="0" data-term="${id}">${t.ko}<span class="raw">${t.raw}</span>${t.unreg ? '<span class="tag tag-warn">용어집 미등록</span>' : ""}</span>`; }).join("")}</div></div></div>
-            </section>
+            <div class="sec tabwrap" id="sec-explain" role="tabpanel" aria-labelledby="tab-explain"${S.rtab === "explain" ? "" : " hidden"}>
+              <section class="card">
+                <div class="sec-head"><h3>쉬운 해설</h3><span class="aside"><span class="ai">${I.spark}AI 작성</span></span></div>
+                <div class="sec-body"><p class="explain">${T(s.explain)}</p>
+                  <p class="explain-note">${I.checkCircle.replace("<svg", '<svg class="ico"')}숫자와 날짜는 문서 값을 그대로 옮겼어요. 점선 밑줄 단어에 마우스를 올리면 뜻과 출처가 나와요.</p></div>
+              </section>
+            </div>
             <section class="card sec" id="sec-info" role="tabpanel" aria-labelledby="tab-info"${S.rtab === "info" ? "" : " hidden"}>
               <div class="sec-head"><h3>거래정보</h3><span class="aside">올리면 원문 위치 표시 · 누르면 고정 <span class="tag">시연용</span></span></div>
               ${infoStat}
               ${groups}
               <div class="group"><div class="group-title">품목 ${s.items.length}개</div>
-                <div class="tbl-wrap" style="padding:0 18px 4px"><table class="items" id="row-items"><thead><tr><th>코드</th><th>품명</th><th class="r">수량</th><th class="r">단가</th>${s.kind === "invoice" ? '<th class="r">할인</th>' : ""}<th class="r">금액 (${s.currency})</th></tr></thead><tbody>${itemRows}</tbody></table></div></div>
+                <div class="tbl-wrap" style="padding:0 14px 2px"><table class="items" id="row-items"><thead><tr><th>코드</th><th>품명</th><th class="r">수량</th><th class="r">단가</th>${s.kind === "invoice" ? '<th class="r">할인</th>' : ""}<th class="r">금액 (${s.currency})</th></tr></thead><tbody>${itemRows}</tbody></table></div></div>
               <div class="group group-totals"><div class="group-title">금액 (${s.currency})</div><div class="totals">${totals}</div></div>
             </section>
             <section class="card sec" id="sec-todo" role="tabpanel" aria-labelledby="tab-todo"${S.rtab === "todo" ? "" : " hidden"}>
               <div class="sec-head"><h3>부서별 할 일</h3><span class="aside"><span class="ai">${I.spark}AI 작성</span>· 금액·날짜는 문서 값</span></div>
               <div class="cl-top"><div class="cl-prog"><span class="t"><b>${allTodos.length}개 중 ${doneN}개</b> 완료</span><div class="bar"><i style="width:${allTodos.length ? doneN / allTodos.length * 100 : 0}%"></i></div></div>
                 <span class="seg" id="flt"><button data-f="all" aria-pressed="${S.filter === "all"}">전체</button><button data-f="imp" aria-pressed="${S.filter === "imp"}">중요</button><button data-f="due" aria-pressed="${S.filter === "due"}">기한 있음</button></span></div>
-              ${depts}
+              <div class="dept-grid">${depts}</div>
             </section>
             <p class="foot-note"><span>✦ 표시는 AI가 쓴 글이라 틀릴 수 있어요. 표의 값과 원문으로 확인하세요.</span><span>업로드 문서와 결과는 사내 서버에만 저장하고 시연 후 삭제해요.</span></p>
           </div>
+          ${side}
         </div>
       </div>`;
 
     // 원문 표시: 문제 칸
     s.issues.forEach((x) => { $$(`#canvas [data-f="${x.f}"]`).forEach((el) => el.classList.add(x.sev === "error" ? "bad" : "warnbox")); });
     applyZoom();
+    $("#bar-doc").innerHTML = `<button class="btn btn-ghost btn-sm" id="new">${I.back}새 문서</button><span class="sep"></span><b class="bd-file" title="${s.file}">${s.file}</b><span class="pill pill-accent">${s.docBadge}</span>`;
     $("#new").addEventListener("click", () => { S.file = null; S.fileErr = null; goTo("upload"); });
+    $("#side-todo").addEventListener("click", () => showTab("todo"));
+    $("#vtoggle").addEventListener("click", (e) => { e.stopPropagation(); setLarge(!S.vlarge); });
+    $("#canvas").addEventListener("click", () => { if (!S.vlarge) setLarge(true); });
+    $(".split").addEventListener("transitionend", (e) => { if (e.propertyName === "grid-template-columns") applyZoom(); });
     $("#zi").addEventListener("click", () => { S.zoom = Math.min(1.6, S.zoom + 0.1); applyZoom(); });
     $("#zo").addEventListener("click", () => { S.zoom = Math.max(0.5, S.zoom - 0.1); applyZoom(); });
     $("#zf").addEventListener("click", () => { const c = $("#canvas"); S.zoom = Math.max(0.5, Math.min(1.6, (c.clientWidth - 40) / 600)); applyZoom(); });
     $$("[data-jump]").forEach((b) => b.addEventListener("click", () => jumpTo(b.dataset.jump)));
     $$(".todo .src button").forEach((b) => b.addEventListener("click", () => jumpTo(b.dataset.go)));
-    $$(".cb").forEach((c) => c.addEventListener("change", () => { ck[c.dataset.k] = c.checked; const y = window.scrollY; renderResult(); window.scrollTo(0, y); }));
-    $$("#flt button").forEach((b) => b.addEventListener("click", () => { S.filter = b.dataset.f; const y = window.scrollY; renderResult(); window.scrollTo(0, y); }));
+    $$(".cb").forEach((c) => c.addEventListener("change", () => { ck[c.dataset.k] = c.checked; const y = $("#rcol").scrollTop; renderResult(); $("#rcol").scrollTop = y; }));
+    $$("#flt button").forEach((b) => b.addEventListener("click", () => { S.filter = b.dataset.f; const y = $("#rcol").scrollTop; renderResult(); $("#rcol").scrollTop = y; }));
     const tabs = $$(".rnav [role=tab]");
     tabs.forEach((b, i) => {
       b.addEventListener("click", () => showTab(b.dataset.tab));
@@ -344,8 +380,9 @@
     $$(".rnav [role=tab]").forEach((b) => { const on = b.dataset.tab === name; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; });
     $$(".col .sec[role=tabpanel]").forEach((p) => { p.hidden = p.id !== "sec-" + name; });
     // 긴 탭을 내려 보다가 바꾸면 새 탭의 맨 위가 보이게 올린다
-    const col = $(".col");
-    if (col) { const top = col.getBoundingClientRect().top + window.scrollY - 64; if (window.scrollY > top) window.scrollTo(0, top); }
+    // 탭 막대는 sticky라 offsetTop이 붙은 위치를 돌려주므로, 위의 확인 필요 배너 아래를 원래 자리로 계산한다
+    const col = $("#rcol");
+    if (col) { const iss = $(".issues", col); const top = iss ? iss.offsetTop + iss.offsetHeight : 0; if (col.scrollTop > top) col.scrollTop = top; }
   }
 
   function routeHTML(r) {
@@ -370,7 +407,25 @@
       <div class="right">${x.check ? '<span class="tag tag-warn">확인 필요</span>' : ""}${x.imp ? '<span class="tag">중요</span>' : ""}${chip}</div>
       <span></span><div class="src">근거: ${x.src.map((p) => `<button data-go="${p[0]}">${p[1]}</button>`).join(" · ")}</div></div>`;
   }
-  function applyZoom() { const p = $("#canvas .paper"); if (p) p.style.zoom = S.zoom; const z = $("#zv"); if (z) z.textContent = Math.round(S.zoom * 100) + "%"; }
+  /* 원문: 평소에는 작은 미리보기(폭에 맞춤), 크게 보기에서는 사용자가 고른 배율 */
+  function applyZoom() {
+    const p = $("#canvas .paper"), c = $("#canvas"); if (!p || !c) return;
+    const z = S.vlarge ? S.zoom : Math.max(0.18, (c.clientWidth - 24) / 600);
+    p.style.zoom = z;
+    const zv = $("#zv"); if (zv) zv.textContent = Math.round(z * 100) + "%";
+  }
+  function setLarge(on) {
+    if (on && !S.vlarge) { S.prevTab = S.rtab; showTab("info"); }
+    if (!on && S.vlarge && S.prevTab) { showTab(S.prevTab); S.prevTab = null; }
+    S.vlarge = on;
+    const sp = $(".split"); if (!sp) return;
+    sp.classList.toggle("v-large", on); sp.classList.toggle("v-mini", !on);
+    const b = $("#vtoggle");
+    if (b) { b.innerHTML = on ? I.shrink + "<span>작게</span>" : I.expand + "<span>크게 보기</span>"; b.setAttribute("aria-label", on ? "원문 작게 보기" : "원문 크게 보기"); }
+    applyZoom();
+    setTimeout(() => { applyZoom(); const m = S.pin && $(`#canvas [data-f="${S.pin}"]`); if (m && S.vlarge) scrollInCanvas(m, true); }, 300);
+  }
+  window.addEventListener("resize", () => { if (S.scr === "result") applyZoom(); });
 
   function bindLinks() {
     const hl = (f, on) => {
@@ -385,22 +440,18 @@
     $$("#canvas [data-f]").forEach((el) => {
       el.addEventListener("mouseenter", (e) => { e.stopPropagation(); hl(el.dataset.f, true); });
       el.addEventListener("mouseleave", () => hl(el.dataset.f, false));
-      el.addEventListener("click", (e) => { e.stopPropagation(); togglePin(el.dataset.f, "paper"); });
+      el.addEventListener("click", (e) => { e.stopPropagation(); if (!S.vlarge) { setLarge(true); setPin(el.dataset.f, "paper"); return; } togglePin(el.dataset.f, "paper"); });
     });
-    $("#pinchip-x").addEventListener("click", () => setPin(null));
   }
 
   /* ---------- 매칭 고정: 표 칸 또는 원문을 누르면 짝을 고정하고 반대쪽을 보여 줌 ---------- */
   function setPin(f, from) {
     $$(".pin").forEach((el) => el.classList.toggle("pin", false));
     S.pin = f || null;
-    const chip = $("#pinchip");
-    if (!S.pin) { if (chip) chip.hidden = true; return; }
+    if (!S.pin) return;
     const rows = $$(`[data-link="${f}"]`), marks = $$(`#canvas [data-f="${f}"]`);
     rows.concat(marks).forEach((el) => el.classList.add("pin"));
     const row = document.getElementById("row-" + f) || rows[0];
-    const lab = row ? ($(".pl, .tl", row) || {}).textContent || (f === "items" ? "품목" : f) : f;
-    if (chip) { $("#pinchip-t").textContent = f === "items" ? "품목" : lab.trim(); chip.hidden = false; }
     if (from === "table" && marks[0]) scrollInCanvas(marks[0], true);
     if (from === "paper" && row) {
       const panel = row.closest(".sec[role=tabpanel]");
@@ -410,10 +461,13 @@
     }
   }
   const togglePin = (f, from) => setPin(S.pin === f ? null : f, from);
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.pin) setPin(null); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || S.scr !== "result") return;
+    if (S.pin) setPin(null); else if (S.vlarge) setLarge(false);
+  });
   document.addEventListener("click", (e) => {
     if (!S.pin || S.scr !== "result") return;
-    if (e.target.closest("[data-link], #canvas [data-f], .rnav, .v-tools, #pinchip, #tip, [data-term]")) return;
+    if (e.target.closest("[data-link], .viewer, .rnav, #pinchip, #tip, [data-term]")) return;
     setPin(null);
   });
   function scrollInCanvas(t, force) {
@@ -466,8 +520,9 @@
     else if (scr === "proc") renderProc();
     else if (scr === "result") renderResult();
     else renderError();
-    const app = $("#app"); const r = app.getBoundingClientRect();
-    if (r.top < 0) window.scrollTo({ top: window.scrollY + r.top - 12, behavior: "auto" });
+    screen.className = "app-main scr-" + scr;
+    if (scr !== "result") $("#bar-doc").innerHTML = "";
+    screen.scrollTop = 0;
   }
   function setScenario(k, rerender) {
     S.scn = k; S.filter = "all";
@@ -563,6 +618,13 @@
     hideTip();
   }
   window.addEventListener("hashchange", route);
+
+  /* ---------- 시연 조작: 평소에는 숨김, 오른쪽 아래 보이지 않는 버튼으로 열고 닫음 ---------- */
+  $("#demo-toggle").addEventListener("click", () => {
+    const on = !document.body.classList.contains("demo-on");
+    document.body.classList.toggle("demo-on", on);
+    $("#demo-toggle").setAttribute("aria-expanded", String(on));
+  });
 
   renderDesign();
   route();
