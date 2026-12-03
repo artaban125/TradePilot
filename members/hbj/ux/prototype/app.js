@@ -26,7 +26,7 @@
   };
 
   /* ---------- 상태 ---------- */
-  const S = { scn: "inv", scr: "upload", file: null, fileErr: null, checks: {}, filter: "all", zoom: 0.92, errKind: "read", timers: [] };
+  const S = { scn: "inv", scr: "upload", file: null, fileErr: null, checks: {}, filter: "all", rtab: "explain", zoom: 0.92, errKind: "read", timers: [] };
   const $ = (q, el) => (el || document).querySelector(q);
   const $$ = (q, el) => Array.from((el || document).querySelectorAll(q));
   const screen = $("#screen");
@@ -197,7 +197,7 @@
         $(".st-time", li).textContent = (st.dur / total * parseFloat(s.procSec)).toFixed(1) + "초";
       }, acc));
     });
-    S.timers.push(setTimeout(() => goTo("result"), acc + 450));
+    S.timers.push(setTimeout(() => { S.rtab = "explain"; goTo("result"); }, acc + 450));
   }
 
   /* ---------- S3 결과 ---------- */
@@ -260,22 +260,26 @@
             <div class="v-canvas" id="canvas">${paperHTML(s)}</div>
           </aside>
           <div class="col">
-            <nav class="rnav" aria-label="결과 영역"><a href="#sec-explain">쉬운 해설</a><a href="#sec-info">거래정보</a><a href="#sec-todo">부서별 할 일 <span class="n">${allTodos.length - doneN}</span></a></nav>
-            <section class="card sec" id="sec-explain">
+            <nav class="rnav" role="tablist" aria-label="결과 영역">
+              <button role="tab" id="tab-explain" aria-controls="sec-explain" aria-selected="${S.rtab === "explain"}" tabindex="${S.rtab === "explain" ? 0 : -1}" data-tab="explain">쉬운 해설</button>
+              <button role="tab" id="tab-info" aria-controls="sec-info" aria-selected="${S.rtab === "info"}" tabindex="${S.rtab === "info" ? 0 : -1}" data-tab="info">거래정보</button>
+              <button role="tab" id="tab-todo" aria-controls="sec-todo" aria-selected="${S.rtab === "todo"}" tabindex="${S.rtab === "todo" ? 0 : -1}" data-tab="todo">부서별 할 일 <span class="n">${allTodos.length - doneN}</span></button>
+            </nav>
+            <section class="card sec" id="sec-explain" role="tabpanel" aria-labelledby="tab-explain"${S.rtab === "explain" ? "" : " hidden"}>
               <div class="sec-head"><h3>쉬운 해설</h3><span class="aside"><span class="ai">${I.spark}AI 작성</span></span></div>
               <div class="sec-body"><p class="explain">${T(s.explain)}</p>
                 <p class="explain-note">${I.checkCircle.replace("<svg", '<svg class="ico"')}숫자와 날짜는 문서 값을 그대로 옮겼어요. 점선 밑줄 단어에 마우스를 올리면 뜻이 나와요.</p>
                 <div class="terms"><div class="terms-head"><span>이 문서에 나온 무역 용어 ${s.termIds.length}개</span><span class="muted">출처: 팀 무역 용어집</span></div>
                   <div class="term-list">${s.termIds.map((id) => { const t = TERMS[id]; return `<span class="term-chip${t.unreg ? " unreg" : ""}" tabindex="0" data-term="${id}">${t.ko}<span class="raw">${t.raw}</span>${t.unreg ? '<span class="tag tag-warn">용어집 미등록</span>' : ""}</span>`; }).join("")}</div></div></div>
             </section>
-            <section class="card sec" id="sec-info">
+            <section class="card sec" id="sec-info" role="tabpanel" aria-labelledby="tab-info"${S.rtab === "info" ? "" : " hidden"}>
               <div class="sec-head"><h3>거래정보</h3><span class="aside">행에 마우스를 올리면 원문 위치가 표시돼요</span></div>
               ${groups}
               <div class="group"><div class="group-title">품목 ${s.items.length}개</div>
                 <div class="tbl-wrap" style="padding:0 18px 4px"><table class="items" id="row-items"><thead><tr><th>코드</th><th>품명</th><th class="r">수량</th><th class="r">단가</th>${s.kind === "invoice" ? '<th class="r">할인</th>' : ""}<th class="r">금액 (${s.currency})</th></tr></thead><tbody>${itemRows}</tbody></table></div></div>
               <div class="group"><div class="group-title">금액 (${s.currency})</div><div class="totals">${totals}</div></div>
             </section>
-            <section class="card sec" id="sec-todo">
+            <section class="card sec" id="sec-todo" role="tabpanel" aria-labelledby="tab-todo"${S.rtab === "todo" ? "" : " hidden"}>
               <div class="sec-head"><h3>부서별 할 일</h3><span class="aside"><span class="ai">${I.spark}AI 작성</span>· 금액·날짜는 문서 값</span></div>
               <div class="cl-top"><div class="cl-prog"><span class="t"><b>${allTodos.length}개 중 ${doneN}개</b> 완료</span><div class="bar"><i style="width:${allTodos.length ? doneN / allTodos.length * 100 : 0}%"></i></div></div>
                 <span class="seg" id="flt"><button data-f="all" aria-pressed="${S.filter === "all"}">전체</button><button data-f="imp" aria-pressed="${S.filter === "imp"}">중요</button><button data-f="due" aria-pressed="${S.filter === "due"}">기한 있음</button></span></div>
@@ -297,7 +301,29 @@
     $$(".todo .src button").forEach((b) => b.addEventListener("click", () => jumpTo(b.dataset.go)));
     $$(".cb").forEach((c) => c.addEventListener("change", () => { ck[c.dataset.k] = c.checked; const y = window.scrollY; renderResult(); window.scrollTo(0, y); }));
     $$("#flt button").forEach((b) => b.addEventListener("click", () => { S.filter = b.dataset.f; const y = window.scrollY; renderResult(); window.scrollTo(0, y); }));
+    const tabs = $$(".rnav [role=tab]");
+    tabs.forEach((b, i) => {
+      b.addEventListener("click", () => showTab(b.dataset.tab));
+      b.addEventListener("keydown", (e) => {
+        const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+        if (!d) return;
+        e.preventDefault();
+        const nb = tabs[(i + d + tabs.length) % tabs.length];
+        showTab(nb.dataset.tab); nb.focus();
+      });
+    });
     bindLinks();
+  }
+
+  /* 결과 탭: 고른 탭의 내용만 보여 준다 (다시 그리지 않아 체크·스크롤 상태 유지) */
+  function showTab(name) {
+    if (S.rtab === name) return;
+    S.rtab = name;
+    $$(".rnav [role=tab]").forEach((b) => { const on = b.dataset.tab === name; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; });
+    $$(".col .sec[role=tabpanel]").forEach((p) => { p.hidden = p.id !== "sec-" + name; });
+    // 긴 탭을 내려 보다가 바꾸면 새 탭의 맨 위가 보이게 올린다
+    const col = $(".col");
+    if (col) { const top = col.getBoundingClientRect().top + window.scrollY - 64; if (window.scrollY > top) window.scrollTo(0, top); }
   }
 
   function routeHTML(r) {
@@ -342,6 +368,8 @@
   function jumpTo(f) {
     const row = document.getElementById("row-" + f);
     if (!row) return;
+    const panel = row.closest(".sec[role=tabpanel]");
+    if (panel && panel.hidden) showTab(panel.id.replace("sec-", ""));
     row.scrollIntoView({ block: "center", behavior: "smooth" });
     row.classList.remove("flash"); void row.offsetWidth; row.classList.add("flash");
     const t = $(`#canvas [data-f="${f}"]`); if (t) { t.classList.add("hl"); scrollInCanvas(t); setTimeout(() => t.classList.remove("hl"), 1800); }

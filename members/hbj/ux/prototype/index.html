@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>TradePilot UX·UI 초안</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -289,9 +290,14 @@ p { margin: 0; }
 .v-note { font-size: 11.5px; color: var(--ink-3); display: flex; align-items: center; gap: 5px; }
 
 .rnav { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 56px); z-index: 20; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(6px); padding: 8px 0; margin: -8px 0 0; display: flex; gap: 4px; }
-.rnav a { text-decoration: none; color: var(--ink-2); font-weight: 600; font-size: 13.5px; padding: 6px 12px; border-radius: 8px; display: inline-flex; gap: 6px; align-items: center; }
-.rnav a:hover { background: var(--surface); color: var(--ink); }
-.rnav a .n { font-size: 11.5px; color: var(--ink-3); font-weight: 600; }
+.rnav { border-bottom: 1px solid var(--line); padding-bottom: 0; gap: 2px; }
+.rnav button { font: inherit; background: none; border: 0; cursor: pointer; color: var(--ink-2); font-weight: 600; font-size: 13.5px; padding: 8px 14px 10px; border-radius: 8px 8px 0 0; display: inline-flex; gap: 6px; align-items: center; position: relative; }
+.rnav button:hover { background: var(--surface); color: var(--ink); }
+.rnav button[aria-selected="true"] { color: var(--ink); }
+.rnav button[aria-selected="true"]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--accent); }
+.rnav button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.rnav button .n { font-size: 11.5px; color: var(--ink-3); font-weight: 600; }
+.sec[hidden] { display: none; }
 .col { display: grid; gap: 16px; min-width: 0; }
 .sec { scroll-margin-top: 120px; }
 .sec-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
@@ -567,5 +573,5 @@ table.items tbody tr.hl { background: var(--accent-soft); }
 <input type="file" id="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" hidden>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
-<script src="data.js"></script>
-<script src="app.js"></script>
+<script src="data.js" charset="utf-8"></script>
+<script src="app.js" charset="utf-8"></script>
