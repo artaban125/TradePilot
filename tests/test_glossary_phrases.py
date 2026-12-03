@@ -83,12 +83,49 @@ CASES = [
     ('trade.payment_method', 'TT', ['전신환 송금'], []),
     ('trade.payment_method', 'T.T.', ['전신환 송금'], []),
     ('payment_terms', 'LC at sight', ['신용장', '일람'], []),
+    ('notes', 'All charges are for account of the seller.', ['판매자 부담'], []),
     ('items[0].unit', '㎡', ['제곱미터'], []),
     ('items[0].unit', '㎥', ['세제곱'], []),
     ('trade.incoterms.rule', 'C&F', ['운임포함인도'], []),
     ('notes', 'Made in the Republic of Korea.', ['원산지'], []),
     ('notes', 'Made in China', ['원산지'], []),
     ('notes', 'Interest of 2% per month on unpaid amounts', ['연체'], []),
+    # 선하증권 종류·양도가능신용장 (김종호 정리)
+    ('notes', 'Full set of original bills of lading required.', ['원본 선하증권|원본 전체'], []),
+    ('notes', 'Full set of clean on board ocean bills of lading made out to order', ['선하증권 원본 전체'], []),
+    ('notes', 'Please confirm acceptance of this order by e-mail.', ['수락'], []),
+    ('other_fields.documents_required', 'Full set of clean on board B/L, Packing List', ['무고장선하증권', '원본 전체', '포장명세서'], []),
+    ('notes', 'Full set of manuals must be supplied.', [], ['선하증권']),
+    ('notes', 'Please send 3/3 original B/Ls by courier.', ['원본 선하증권'], []),
+    ('notes', 'Original invoice must be attached.', [], ['선하증권']),
+    ('instructions', 'Please issue a Sea Waybill instead of B/L.', ['해상화물운송장', '선하증권'], []),
+    ('other_fields.bl_type', 'SEAWAY BILL', ['해상화물운송장'], []),
+    ('other_fields.bl_type', 'Non-negotiable Waybill', ['해상화물운송장'], []),
+    ('notes', 'Goods shipped by air waybill.', ['항공화물운송장'], ['해상']),
+    ('payment_terms', '100% T/T before shipment, surrendered B/L', ['서렌더'], []),
+    ('other_fields.bl_type', 'Surrendered', ['서렌더'], []),
+    ('notes', 'The B/L must be surrendered at origin.', ['서렌더'], []),
+    ('notes', 'Seller surrendered its claim.', [], ['서렌더']),
+    ('notes', 'Telex release upon receipt of balance.', ['텔렉스 릴리스'], []),
+    ('notes', 'Please advise by telex.', [], ['텔렉스 릴리스']),
+    ('notes', 'HBL and MBL numbers must be shown.', ['하우스', '마스터'], []),
+    ('notes', 'House Bills of Lading are not acceptable.', ['하우스 선하증권'], []),
+    ('notes', 'Deliver to the warehouse behind the master building.', [], ['선하증권']),
+    ('payment_terms', 'Irrevocable, transferable L/C at sight', ['취소불능 양도가능신용장', '일람'], []),
+    ('payment_terms', 'Transferable Letter of Credit', ['양도가능신용장'], []),
+    ('payment_terms', 'Non-transferable L/C at sight', ['양도불능신용장'], ['양도가능']),
+    ('notes', 'This credit is transferable.', ['양도가능신용장'], []),
+    ('notes', 'This warranty is transferable.', [], ['신용장']),
+    # 품목 용어 (50건 평가 메모). 품목 칸 밖에서는 찾지 않는다
+    ('items[0].description', 'Frozen Shrimp (Vannamei) Block 6x2kg, 31/40', ['흰다리새우'], []),
+    ('items[0].details', 'Displacement 25 cc/rev', ['배제 용적'], []),
+    ('items[0].description', 'Displacement sensor', [], ['배제']),
+    ('items[0].details', 'Combed, for knitting', ['코마사', '편직용'], []),
+    ('items[0].description', 'Cotton Yarn Ne 40/1', ['40수 단사'], []),
+    ('items[0].details', 'High tensile, high yield strength', [], ['대용량']),
+    ('items[0].description', 'Polished Granite Countertop', ['화강암 상판'], ['연마']),
+    ('items[0].description', 'Front axle assembly', [], ['차축용']),
+    ('notes', 'The electric motor must be tested.', [], ['전동기']),
 ]
 
 
@@ -109,6 +146,12 @@ class Phrases(unittest.TestCase):
         for v in ("CFR", "C&F", "CNF"):
             o = R.retrieve({"doc_type": "invoice", "trade": {"incoterms": {"rule": v}}})
             self.assertIn("INC-CFR", [r["id"] for r in o["rules"]])
+
+    def test_transferable_lc_rules(self):
+        """'양도가능신용장'이라고만 적혀도 신용장 규칙이 걸린다."""
+        want = {r["id"] for r in R.retrieve({"doc_type": "invoice", "payment_terms": "L/C"})["rules"]}
+        for v in ("Transferable L/C", "Irrevocable transferable Letter of Credit"):
+            self.assertLessEqual(want, {r["id"] for r in R.retrieve({"doc_type": "invoice", "payment_terms": v})["rules"]})
 
     def test_sight_lc_rules(self):
         ids = [r["id"] for r in R.retrieve({"doc_type": "invoice", "payment_terms": "Sight L/C"})["rules"]]

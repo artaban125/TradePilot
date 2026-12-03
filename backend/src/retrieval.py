@@ -9,6 +9,7 @@
              method: format(숫자·날짜 형식만) / raw(원문 유지) / code_table(국가·통화·HS·enum)
                      / glossary(용어집만으로 끝남) / llm(LLM1이 번역, ko=None)
   terms      찾은 용어 {id, path, start, end, matched, ko, lock, same_as, explain, tier, category}. start·end는 raw 안의 위치
+             category 가 product 인 것은 품목 용어다. 번역 고정에만 쓰고 무역 용어 해설에는 넣지 않는다
              lock: 문장 속 그 자리를 ko로 바꿔도 되는 용어(번역 때 고정). false면 해설·규칙에만 씀
              same_as: 규칙을 찾을 때 같은 것으로 보는 용어 id 목록
   rules      걸린 대응 규칙 {id, title, explain, todo, level, dept, glossary, evidence}
@@ -43,6 +44,7 @@ NUMBER = {"items[].quantity"}
 COUNTRY = {"items[].country_of_origin", "other_fields.country_of_origin",
            "other_fields.country_of_final_destination"}
 TERM_VALUE = {"payment_terms", "trade.payment_method", "other_fields.delivery_terms"}   # 값 전체가 용어면 LLM 없이 끝냄
+COMPOSE = {"payment_terms", "trade.payment_method", "other_fields.payment_schedule"}      # 용어와 비율만으로 된 조건은 코드가 조립
 FREE_TEXT = {"items[].description", "items[].details", "payment_instructions", "notes", "instructions", "other_text[]"}
 HIDDEN = {"schema_version"}
 # 회사·사람·배 이름, 주소가 들어가는 기타 칸: 원문 유지, 용어도 찾지 않음 (선사 MOL·CMA 가 무역 약어로 잡히는 것 방지)
@@ -400,6 +402,10 @@ class Retriever:
 
         if p.startswith("other_fields.") and NAME_KEY.search(p.split(".", 1)[1]):
             return done(text, "raw")
+        if p == "other_text[]":                                      # 따로 떨어진 나라 이름 ('Korea', 'of Korea')
+            ko = self.country(re.sub(r"^of\s+", "", text, flags=re.I))
+            if ko:
+                return done(ko, "code_table")
         terms = self.find_terms(value, path, doc_type)
         locked = [t for t in terms if t["lock"]]
         rest = cut(value, locked)
@@ -407,6 +413,10 @@ class Retriever:
         whole = len({t["id"] for t in locked}) == 1 and not re.search(r"\w", re.sub(r"^\s*by\b", "", rest, flags=re.I))
         if whole and (p in TERM_VALUE or p in FREE_TEXT or p in ("items[].unit", "totals.taxes[].label", "trade.incoterms.rule")):
             return done(locked[0]["ko"], "glossary", terms)
+        if p in COMPOSE and locked:
+            ko = compose(value, locked)
+            if ko:
+                return done(ko, "glossary", terms)
         if p == "other_fields.delivery_terms":                       # 조건만 바꾸고 지명은 원문 유지
             return done(replace_terms(value, locked), "glossary" if locked else "raw", terms)
         if p in TERM_VALUE and not locked and re.fullmatch(r"(?:by\s+)?\S+", text, re.I):
@@ -492,6 +502,28 @@ def cut(text: str, terms) -> str:
     for t in sorted(terms, key=lambda t: -t["start"]):
         text = text[:t["start"]] + " " + text[t["end"]:]
     return text
+
+
+GLUE = re.compile(r"(?:\s|[,;:/().&+-]|\d+(?:\.\d+)?\s*%|\b\d{1,3}\s+days?\b|\bpayment(?=\s+by\b)|\b(?:by|at|via|and|the|of|in|on|with|USD|EUR|GBP|JPY|CNY|KRW)\b)*", re.I)
+
+
+def compose(text: str, locked) -> str | None:
+    """용어·비율·이음말만으로 된 조건을 원문 순서대로 조립한다. 다른 낱말이 있으면 None (LLM 이 번역).
+    'T/T 30% in advance, 70% against copy of B/L' → '전신환 송금(T/T) 30% 선지급, 70% 선하증권(B/L) 사본을 받고 지급'"""
+    out, pos, prev = "", 0, False
+    for t in sorted(locked, key=lambda t: t["start"]) + [None]:
+        gap = text[pos:t["start"]] if t else text[pos:]
+        if not GLUE.fullmatch(gap):
+            return None
+        gap = re.sub(r"\b(?:by|at|via|and|the|of|in|on|with)\b", " ", gap, flags=re.I)
+        gap = re.sub(r"(\d+)\s+days?\b", r"\1일", re.sub(r"\bpayment\b", " ", gap, flags=re.I), flags=re.I)
+        gap = re.sub(r"(\d)\s+%", r"\1%", re.sub(r"\s+", " ", gap))
+        glue = " " if out.endswith(("잔금", "선금")) else ", "            # 용어 둘이 바로 이어지면 쉼표로 나눔 ('잔금 선적 전 지급'은 한 덩어리)
+        out += glue if prev and t and not gap.strip() else gap
+        if t:
+            out, pos, prev = out + t["ko"], t["end"], True
+    out = re.sub(r"\s+([,;)])", r"\1", re.sub(r"\s+", " ", out))
+    return re.sub(r"\(\s+", "(", out).strip(" ,;.")
 
 
 def replace_terms(text: str, terms) -> str:
