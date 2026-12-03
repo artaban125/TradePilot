@@ -1,0 +1,125 @@
+# TradePilot API (v0.1)
+
+설계서 6장의 API 4개(`/analyze` `/status` `/result` `/health`)에 화면에 필요한 3개(`/page` `/cancel` `/jobs`)를 더했습니다.
+서버는 한 번에 문서 한 건씩 처리합니다(GPU 하나에 VLM·LLM 상주). 다른 요청은 줄을 서고, `queue_position`으로 순서를 알려 줍니다.
+
+## 실행
+
+```bash
+pip install -r backend/requirements.txt
+# 저장소 맨 위에서
+TP_MODE=mock TP_TODAY=2024-10-14 uvicorn app:app --app-dir backend --port 8000
+```
+
+| 환경 변수 | 기본값 | 뜻 |
+| --- | --- | --- |
+| `TP_MODE` | `mock` | `mock`: 모델 없이 `backend/mock/demo_*.json`으로 결과를 만듦 / `model`: VLM·LLM을 불러 실제로 처리 |
+| `TP_TODAY` | 오늘 | 기한까지 남은 날(D-day) 계산 기준일. 시연 문서(2024년)에 맞추려면 `2024-10-14` |
+| `TP_DATA_DIR` | `backend/_runs` | 올린 파일·원문 이미지·결과 JSON 저장 위치 (ws157에서는 `/data` 아래로) |
+| `VLM_MODEL` | (없음) | `model` 모드의 VLM 경로 (Qwen2.5-VL 병합 모델, 4bit로 불러옴). `VLM_PROMPT`(기본 `s06`), `VLM_MAX_PIXELS`, `VLM_MAX_NEW_TOKENS` |
+| `LLM_MODEL` | (없음) | `model` 모드의 LLM 경로 (A.X 4.0 Light). 없으면 번역은 "확인 필요", 해설은 정해진 틀 문장 |
+| `TP_CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | 화면(React 개발 서버) 주소. 쉼표로 여러 개 |
+| `TP_MAX_MB` · `TP_TIMEOUT_SEC` · `TP_MOCK_STAGE_SEC` | 20 · 120 · 0.9 | 용량 한도, 처리 시간 한도, 목업 단계당 대기 |
+| `TRADEPILOT_GLOSSARY` · `TRADEPILOT_RULES` | `members/hbj/rag_data/glossary` · `knowledge/rules.yaml` | 용어집·대응 규칙 위치 |
+
+`mock` 모드에서 어떤 목업을 쓸지는 **파일 이름**으로 정합니다: `po`로 시작하거나 `order`·`_po`가 들어가면 발주서, `rev`·`err`가 들어가면 확인 필요 송장, `net15`·`cond`가 들어가면 조건 확인 송장, 나머지는 정상 송장. 원문 이미지는 올린 파일에서 실제로 만듭니다. 시연용 PDF: `backend/mock/docs/`.
+
+## 처리 단계
+
+`queued → ingest → extract → validate → retrieve → translate → generate → done`
+
+| stage | 하는 일 | 모듈 | 화면 단계 |
+| --- | --- | --- | --- |
+| `ingest` | 형식·용량·페이지 검사, PDF → PNG(200dpi), 전자 PDF 글자 꺼내기 | `src/ingest.py` | ① |
+| `extract` | VLM 추출 → 스키마 v0.2 JSON | `src/extraction.py` | ① |
+| `validate` | 후처리·검산 (R-09~R-14, R-19), 결제 기한 계산 | `src/validation.py` | ② |
+| `retrieve` | 키워드 RAG: 칸 한국어 표기, 용어, 대응 규칙 | `src/retrieval.py` | ③ |
+| `translate` | LLM 1차: 품명·비고 등 자유 글 번역 (용어 고정) | `src/translation.py` | ③ |
+| `generate` | LLM 2차: 쉬운 해설, 부서별 할 일 | `src/generation.py` | ④ |
+
+## 엔드포인트
+
+### `GET /health`
+```json
+{"ready": true, "loading": false, "mode": "mock", "error": null, "today": "2024-10-14"}
+```
+`ready`가 `false`이면 `/analyze`는 503을 돌려줍니다. 화면은 `loading`이면 "준비 중", `error`가 있으면 "서버 문제"를 보여 줍니다.
+
+### `POST /analyze` (multipart, 필드 이름 `file`)
+PDF·PNG·JPG, 20MB 이하, PDF는 1페이지만.
+```json
+{"id": "35b533c4bbbd", "file_name": "INV-24-0917_rev.pdf", "queue_position": 1}
+```
+바로 거절되는 경우 (400): `ERR_UNSUPPORTED_FILE`, `ERR_EMPTY`, `ERR_TOO_LARGE`. 본문은 `{"code", "detail"}`.
+
+### `GET /status/{id}`
+```json
+{"id": "...", "stage": "validate", "step": 3, "steps": 7, "done": false, "cancelled": false,
+ "error": null, "queue_position": 0, "elapsed_ms": 2140,
+ "chips": ["INV-24-0917", "Atlas Cycles Ltd.", "GBP 15,961.93", "Net 30"]}
+```
+- `chips`: 추출이 끝나면 찾은 값 몇 개 (처리 중 화면에 보여 줌)
+- `error`: `{"code", "detail", ...}`. 처리 중 오류 코드는 아래 표
+
+화면은 0.5~1초마다 부르고, `done`이면 `/result`, `error`면 오류 화면으로 갑니다.
+
+### `GET /result/{id}`
+끝나기 전에는 409 `{"code": "NOT_READY", "stage": "..."}`. 형식은 아래 **결과 JSON**.
+
+### `GET /page/{id}`
+원문 1페이지 PNG (200dpi). 결과 화면 왼쪽 원문 보기에 씁니다.
+
+### `POST /cancel/{id}` → `{"cancelled": true}`
+처리 중이거나 줄 서 있는 작업을 멈춥니다. 지금 돌고 있는 단계가 끝난 뒤 멈춥니다.
+
+### `DELETE /jobs/{id}` → `{"deleted": true}`
+올린 파일과 결과를 서버에서 지웁니다 (시연 뒤 삭제).
+
+## 오류 코드
+
+| code | 언제 | 화면 문구 (frontend `ERROR_MAP`) |
+| --- | --- | --- |
+| `ERR_UNSUPPORTED_FILE` | PDF·PNG·JPG가 아님 | 지원하지 않는 파일 |
+| `ERR_EMPTY` | 0바이트 | 빈 파일 |
+| `ERR_TOO_LARGE` | 20MB 넘음 | 파일이 너무 큼 |
+| `ERR_FILE_BROKEN` | 열 수 없음, 암호, 페이지 없음 | 파일이 손상됨 |
+| `ERR_MULTI_PAGE` | PDF 2페이지 이상 (`pages` 함께 옴) | 1페이지만 |
+| `ERR_UNREADABLE` | 추출 결과가 비어 있음 | 글자를 읽을 수 없음 |
+| `ERR_UNSUPPORTED_DOC` | 송장·발주서가 아님 | 지원하지 않는 문서 |
+| `ERR_TIMEOUT` | 120초 넘김 | 시간 초과 |
+| `ERR_INTERNAL` | 그 밖 (모델 오류, JSON 파싱 실패 등) | 서버 오류 |
+
+## 결과 JSON (`version` "0.1")
+
+화면은 **`extraction`으로 칸 배치를 정하고**, 칸마다 `fields[path]`의 한국어 값과 `issues`·`terms`를 얹습니다 (`frontend/src/adapters/fromResult.js`).
+
+```jsonc
+{
+ "version": "0.1",
+ "meta": {"job_id", "file_name", "mode": "mock|model", "doc_type": "invoice|purchase_order",
+          "input_kind": "pdf_text|pdf_scan|image", "pages": 1, "processing_ms", "stage_ms": {"ingest": 90, ...},
+          "page_image": "/page/{id}", "explain_source": "mock|llm|template"},
+ "extraction": { /* 스키마 v0.2 그대로 (영문 원본, 후처리 반영) */ },
+ "key_date": {"kind": "due_date|latest_shipment_date|delivery_date", "label": "결제 기한", "value": "2024-10-21",
+              "estimated": true, "basis": "Net 30", "d_day": 7},
+ "issues": [{"id": "R-10:totals.total", "rule": "R-10", "severity": "error|warning", "title": "총액이 맞지 않아요",
+             "message": "...", "fields": ["totals.total"], "values": {"computed": "15691.93", "document": "15961.93"}}],
+ "fields": [{"path": "items[0].description", "group": "품목 1", "label": "품명", "raw": "Touring Bike TR-900",
+             "ko": "여행용 자전거", "source": "format|raw|code_table|glossary|llm|needs_review|pending",
+             "review_reason": null}],
+ "terms": [{"id": "term_net_days", "ko": "30일 이내 지급 (Net 30)", "matched": "Net 30", "explain": "...",
+            "category": "payment_term", "tier": "core", "paths": ["payment_terms"]}],
+ "explanation": {"text": "문단\n\n문단...", "term_spans": [{"start": 120, "end": 129, "term_id": "term_net_days"}]},
+ "checklist": [{"dept": "finance|purchasing|production|logistics", "text": "...", "due": "2024-10-21",
+                "due_text": null, "important": true, "needs_check": true, "source_fields": ["totals.total"]}],
+ "rules": [{"id": "CHK-03", "title": "...", "level": "확인 필요", "dept": ["경리"]}],
+ "flags": [{"rule": "R-19", "path": "totals.subtotal", "action": "review", "reason": "..."}],
+ "unmatched": ["처음 보는 표현 (용어집 보강용)"]
+}
+```
+
+- `fields[].source`: `format` 숫자·날짜 형식만 바꿈 / `raw` 원문 그대로 / `code_table` 코드표(통화·나라 등) / `glossary` 용어집 / `llm` LLM 번역 / `needs_review` 번역했지만 확인 필요(`review_reason`) / `pending` 번역 못 함(LLM 없음)
+- `issues`는 사람이 확인해야 할 것만 (후처리 flag 중 error·review, 문서 전체 `*` 제외) + 결제 기한 없음(V-01). 원본 flag는 `flags`
+- `key_date.estimated`: 문서에 날짜가 없어 결제 조건(Net N)으로 계산한 값
+- `term_spans`: 해설 글에서 용어가 나온 위치 (화면 밑줄·설명 팝업용)
+- `checklist`: `mock`은 목업, 그 밖은 대응 규칙(`knowledge/rules.yaml`)의 `todo`를 그대로 씀 (LLM이 할 일을 지어내지 않음)

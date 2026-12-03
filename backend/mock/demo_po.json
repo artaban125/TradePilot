@@ -1,0 +1,217 @@
+{
+ "_comment": "시연용 목업: VLM 추출(extraction)과 LLM 1차(llm1: 칸 경로 → 한국어)·2차(llm2) 결과를 대신함. 실제 모델 모드에서는 쓰지 않음",
+ "file_name": "PO-GBR-24-0457.pdf",
+ "extraction": {
+  "schema_version": "0.2",
+  "doc_type": "purchase_order",
+  "number": "PO-GBR-24-0457",
+  "issue_date": "2024-10-02",
+  "delivery_date": null,
+  "currency": "EUR",
+  "parties": {
+   "issuer": {
+    "name": "Global Bike Retailers GmbH",
+    "city": "Hamburg",
+    "country": "Germany"
+   },
+   "vendor": {
+    "name": "Hanbit Bike Co., Ltd.",
+    "city": "Busan",
+    "country": "Republic of Korea"
+   },
+   "deliver_to": {
+    "name": "GBR Central Warehouse",
+    "city": "Hamburg",
+    "country": "Germany"
+   }
+  },
+  "items": [
+   {
+    "sku": "TB-700",
+    "description": "Touring Bike TB-700",
+    "details": null,
+    "quantity": 20,
+    "unit": null,
+    "unit_price": "940.00",
+    "discount_rate": null,
+    "tax_rate": null,
+    "line_total": "18800.00",
+    "hs_code": null,
+    "country_of_origin": null
+   },
+   {
+    "sku": "HL-12",
+    "description": "Cycling Helmet HL-12",
+    "details": null,
+    "quantity": 30,
+    "unit": null,
+    "unit_price": "38.50",
+    "discount_rate": null,
+    "tax_rate": null,
+    "line_total": "1155.00",
+    "hs_code": null,
+    "country_of_origin": null
+   },
+   {
+    "sku": "PD-3",
+    "description": "Clipless Pedal PD-3",
+    "details": null,
+    "quantity": 20,
+    "unit": null,
+    "unit_price": "52.00",
+    "discount_rate": null,
+    "tax_rate": null,
+    "line_total": "1040.00",
+    "hs_code": null,
+    "country_of_origin": null
+   }
+  ],
+  "totals": {
+   "gross": null,
+   "discount_total": null,
+   "subtotal": "20995.00",
+   "freight": null,
+   "taxes": [],
+   "tax_total": null,
+   "total": "20995.00"
+  },
+  "payment_terms": "T/T 30% in advance, balance against B/L copy",
+  "instructions": "Please pack each bicycle individually and mark the PO number on every carton. Send photos before shipment.",
+  "carrier": "Hapag-Lloyd (nominated by buyer)",
+  "requested_by": null,
+  "bank": null,
+  "notes": null,
+  "trade": {
+   "incoterms": {
+    "rule": "FOB",
+    "place": "Busan"
+   },
+   "payment_method": "T/T",
+   "port_of_loading": "Busan, KR",
+   "port_of_discharge": "Hamburg, DE",
+   "latest_shipment_date": "2024-11-15",
+   "partial_shipment": null,
+   "transshipment": null
+  },
+  "other_fields": {
+   "approved_by": "M. Weber, Purchasing"
+  },
+  "other_text": []
+ },
+ "llm1": {
+  "items[0].description": "투어링 자전거",
+  "items[1].description": "자전거 헬멧",
+  "items[2].description": {
+   "needs_review": true,
+   "reason": "Clipless를 '클립 없는'으로 직역하면 실제 제품(신발에 끼우는 페달)과 다른 뜻이 돼 원문을 그대로 보여 줘요"
+  },
+  "instructions": "자전거는 한 대씩 따로 포장하고, 모든 박스에 발주 번호를 적어 주세요. 선적 전에 사진을 보내 주세요.",
+  "payment_terms": "전신환 송금(T/T)으로 30% 선지급, 잔금은 선하증권(B/L) 사본과 교환"
+ },
+ "llm2": {
+  "explanation": "독일 함부르크의 자전거 판매점 Global Bike Retailers가 우리 회사(Hanbit Bike)에 투어링 자전거 20대, 헬멧 30개, 페달(Clipless Pedal) 20세트를 주문한 발주서입니다.\n\n주문 금액은 모두 20,995.00유로입니다. 대금은 전신환 송금으로 30%인 6,298.50유로를 먼저 받고, 나머지 14,696.50유로는 선하증권 사본을 보낸 뒤 받습니다.\n\n물건은 2024년 11월 15일까지 부산항에서 배에 실어야 하고(본선 인도), 배에 싣기 전까지의 비용과 책임은 우리 회사가 집니다.",
+  "checklist": [
+   {
+    "dept": "finance",
+    "text": "선지급 30% 6,298.50 EUR 입금 확인하기 (생산 착수 전)",
+    "due": null,
+    "due_text": null,
+    "important": true,
+    "needs_check": false,
+    "source_fields": [
+     "payment_terms"
+    ]
+   },
+   {
+    "dept": "finance",
+    "text": "선적 후 B/L 사본과 함께 잔금 14,696.50 EUR 청구하기",
+    "due": null,
+    "due_text": "선적 후",
+    "important": false,
+    "needs_check": false,
+    "source_fields": [
+     "payment_terms"
+    ]
+   },
+   {
+    "dept": "purchasing",
+    "text": "프레임·페달 자재 재고 확인하고 부족분 발주하기",
+    "due": null,
+    "due_text": null,
+    "important": false,
+    "needs_check": false,
+    "source_fields": [
+     "items"
+    ]
+   },
+   {
+    "dept": "purchasing",
+    "text": "헬멧 30개 조달처와 단가(38.50 EUR) 맞는지 확인하기",
+    "due": null,
+    "due_text": null,
+    "important": false,
+    "needs_check": false,
+    "source_fields": [
+     "items"
+    ]
+   },
+   {
+    "dept": "production",
+    "text": "자전거 20대·헬멧 30개·페달(PD-3) 20세트 생산과 포장 끝내기",
+    "due": "2024-11-15",
+    "due_text": null,
+    "important": true,
+    "needs_check": false,
+    "source_fields": [
+     "items",
+     "trade.latest_shipment_date"
+    ]
+   },
+   {
+    "dept": "production",
+    "text": "자전거는 한 대씩 포장하고 박스마다 발주 번호 적기",
+    "due": null,
+    "due_text": null,
+    "important": false,
+    "needs_check": false,
+    "source_fields": [
+     "instructions"
+    ]
+   },
+   {
+    "dept": "production",
+    "text": "선적 전 제품 사진 찍어 발주처에 보내기",
+    "due": null,
+    "due_text": null,
+    "important": false,
+    "needs_check": false,
+    "source_fields": [
+     "instructions"
+    ]
+   },
+   {
+    "dept": "logistics",
+    "text": "Hapag-Lloyd와 부산항 선적 일정 잡기",
+    "due": "2024-11-15",
+    "due_text": null,
+    "important": true,
+    "needs_check": false,
+    "source_fields": [
+     "carrier",
+     "trade.latest_shipment_date"
+    ]
+   },
+   {
+    "dept": "logistics",
+    "text": "B/L을 받으면 사본을 재무에 넘기기",
+    "due": null,
+    "due_text": null,
+    "important": false,
+    "needs_check": false,
+    "source_fields": [
+     "payment_terms"
+    ]
+   }
+  ]
+ }
+}

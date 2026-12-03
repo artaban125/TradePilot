@@ -1,0 +1,699 @@
+{
+ "version": "0.1",
+ "meta": {
+  "job_id": "eb2726b3b905",
+  "file_name": "PO-GBR-24-0457.pdf",
+  "mode": "mock",
+  "doc_type": "purchase_order",
+  "input_kind": "pdf_text",
+  "pages": 1,
+  "processing_ms": 94,
+  "stage_ms": {
+   "ingest": 76,
+   "extract": 0,
+   "validate": 0,
+   "retrieve": 17,
+   "translate": 0,
+   "generate": 0
+  },
+  "page_image": "/page/eb2726b3b905",
+  "explain_source": "mock"
+ },
+ "extraction": {
+  "schema_version": "0.2",
+  "doc_type": "purchase_order",
+  "number": "PO-GBR-24-0457",
+  "issue_date": "2024-10-02",
+  "delivery_date": null,
+  "currency": "EUR",
+  "parties": {
+   "issuer": {
+    "name": "Global Bike Retailers GmbH",
+    "city": "Hamburg",
+    "country": "Germany"
+   },
+   "vendor": {
+    "name": "Hanbit Bike Co., Ltd.",
+    "city": "Busan",
+    "country": "Republic of Korea"
+   },
+   "deliver_to": {
+    "name": "GBR Central Warehouse",
+    "city": "Hamburg",
+    "country": "Germany"
+   }
+  },
+  "items": [
+   {
+    "sku": "TB-700",
+    "description": "Touring Bike TB-700",
+    "details": null,
+    "quantity": 20,
+    "unit": null,
+    "unit_price": "940.00",
+    "discount_rate": null,
+    "tax_rate": null,
+    "line_total": "18800.00",
+    "hs_code": null,
+    "country_of_origin": null
+   },
+   {
+    "sku": "HL-12",
+    "description": "Cycling Helmet HL-12",
+    "details": null,
+    "quantity": 30,
+    "unit": null,
+    "unit_price": "38.50",
+    "discount_rate": null,
+    "tax_rate": null,
+    "line_total": "1155.00",
+    "hs_code": null,
+    "country_of_origin": null
+   },
+   {
+    "sku": "PD-3",
+    "description": "Clipless Pedal PD-3",
+    "details": null,
+    "quantity": 20,
+    "unit": null,
+    "unit_price": "52.00",
+    "discount_rate": null,
+    "tax_rate": null,
+    "line_total": "1040.00",
+    "hs_code": null,
+    "country_of_origin": null
+   }
+  ],
+  "totals": {
+   "gross": null,
+   "discount_total": null,
+   "subtotal": "20995.00",
+   "freight": null,
+   "taxes": [],
+   "tax_total": null,
+   "total": "20995.00"
+  },
+  "payment_terms": "T/T 30% in advance, balance against B/L copy",
+  "instructions": "Please pack each bicycle individually and mark the PO number on every carton. Send photos before shipment.",
+  "carrier": "Hapag-Lloyd (nominated by buyer)",
+  "requested_by": null,
+  "bank": null,
+  "notes": null,
+  "trade": {
+   "incoterms": {
+    "rule": "FOB",
+    "place": "Busan"
+   },
+   "payment_method": "T/T",
+   "port_of_loading": "Busan, KR",
+   "port_of_discharge": "Hamburg, DE",
+   "latest_shipment_date": "2024-11-15",
+   "partial_shipment": null,
+   "transshipment": null
+  },
+  "other_fields": {
+   "approved_by": "M. Weber, Purchasing"
+  },
+  "other_text": []
+ },
+ "key_date": {
+  "kind": "latest_shipment_date",
+  "label": "최종 선적일",
+  "value": "2024-11-15",
+  "estimated": false,
+  "basis": null,
+  "d_day": 32
+ },
+ "issues": [],
+ "fields": [
+  {
+   "path": "doc_type",
+   "group": null,
+   "label": "문서 종류",
+   "raw": "purchase_order",
+   "ko": "발주서",
+   "source": "code_table",
+   "review_reason": null
+  },
+  {
+   "path": "number",
+   "group": null,
+   "label": "문서 번호",
+   "raw": "PO-GBR-24-0457",
+   "ko": "PO-GBR-24-0457",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "issue_date",
+   "group": null,
+   "label": "발행일",
+   "raw": "2024-10-02",
+   "ko": "2024년 10월 2일",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "currency",
+   "group": null,
+   "label": "통화",
+   "raw": "EUR",
+   "ko": "유로(EUR)",
+   "source": "code_table",
+   "review_reason": null
+  },
+  {
+   "path": "parties.issuer.name",
+   "group": "구매자(발주처)",
+   "label": "회사명",
+   "raw": "Global Bike Retailers GmbH",
+   "ko": "Global Bike Retailers GmbH",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "parties.issuer.city",
+   "group": "구매자(발주처)",
+   "label": "도시",
+   "raw": "Hamburg",
+   "ko": "Hamburg",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "parties.issuer.country",
+   "group": "구매자(발주처)",
+   "label": "국가",
+   "raw": "Germany",
+   "ko": "독일",
+   "source": "code_table",
+   "review_reason": null
+  },
+  {
+   "path": "parties.vendor.name",
+   "group": "공급업체",
+   "label": "회사명",
+   "raw": "Hanbit Bike Co., Ltd.",
+   "ko": "Hanbit Bike Co., Ltd.",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "parties.vendor.city",
+   "group": "공급업체",
+   "label": "도시",
+   "raw": "Busan",
+   "ko": "Busan",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "parties.vendor.country",
+   "group": "공급업체",
+   "label": "국가",
+   "raw": "Republic of Korea",
+   "ko": "대한민국",
+   "source": "code_table",
+   "review_reason": null
+  },
+  {
+   "path": "parties.deliver_to.name",
+   "group": "납품 장소",
+   "label": "회사명",
+   "raw": "GBR Central Warehouse",
+   "ko": "GBR Central Warehouse",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "parties.deliver_to.city",
+   "group": "납품 장소",
+   "label": "도시",
+   "raw": "Hamburg",
+   "ko": "Hamburg",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "parties.deliver_to.country",
+   "group": "납품 장소",
+   "label": "국가",
+   "raw": "Germany",
+   "ko": "독일",
+   "source": "code_table",
+   "review_reason": null
+  },
+  {
+   "path": "items[0].sku",
+   "group": "품목 1",
+   "label": "품목 코드",
+   "raw": "TB-700",
+   "ko": "TB-700",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "items[0].description",
+   "group": "품목 1",
+   "label": "품명",
+   "raw": "Touring Bike TB-700",
+   "ko": "투어링 자전거",
+   "source": "llm",
+   "review_reason": null
+  },
+  {
+   "path": "items[0].quantity",
+   "group": "품목 1",
+   "label": "수량",
+   "raw": 20,
+   "ko": "20",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "items[0].unit_price",
+   "group": "품목 1",
+   "label": "단가",
+   "raw": "940.00",
+   "ko": "940.00",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "items[0].line_total",
+   "group": "품목 1",
+   "label": "금액",
+   "raw": "18800.00",
+   "ko": "18,800.00",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "items[1].sku",
+   "group": "품목 2",
+   "label": "품목 코드",
+   "raw": "HL-12",
+   "ko": "HL-12",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "items[1].description",
+   "group": "품목 2",
+   "label": "품명",
+   "raw": "Cycling Helmet HL-12",
+   "ko": "자전거 헬멧",
+   "source": "llm",
+   "review_reason": null
+  },
+  {
+   "path": "items[1].quantity",
+   "group": "품목 2",
+   "label": "수량",
+   "raw": 30,
+   "ko": "30",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "items[1].unit_price",
+   "group": "품목 2",
+   "label": "단가",
+   "raw": "38.50",
+   "ko": "38.50",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "items[1].line_total",
+   "group": "품목 2",
+   "label": "금액",
+   "raw": "1155.00",
+   "ko": "1,155.00",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "items[2].sku",
+   "group": "품목 3",
+   "label": "품목 코드",
+   "raw": "PD-3",
+   "ko": "PD-3",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "items[2].description",
+   "group": "품목 3",
+   "label": "품명",
+   "raw": "Clipless Pedal PD-3",
+   "ko": null,
+   "source": "needs_review",
+   "review_reason": "Clipless를 '클립 없는'으로 직역하면 실제 제품(신발에 끼우는 페달)과 다른 뜻이 돼 원문을 그대로 보여 줘요"
+  },
+  {
+   "path": "items[2].quantity",
+   "group": "품목 3",
+   "label": "수량",
+   "raw": 20,
+   "ko": "20",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "items[2].unit_price",
+   "group": "품목 3",
+   "label": "단가",
+   "raw": "52.00",
+   "ko": "52.00",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "items[2].line_total",
+   "group": "품목 3",
+   "label": "금액",
+   "raw": "1040.00",
+   "ko": "1,040.00",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "totals.subtotal",
+   "group": "금액 합계",
+   "label": "소계",
+   "raw": "20995.00",
+   "ko": "20,995.00",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "totals.total",
+   "group": "금액 합계",
+   "label": "합계",
+   "raw": "20995.00",
+   "ko": "20,995.00",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "payment_terms",
+   "group": null,
+   "label": "결제 조건",
+   "raw": "T/T 30% in advance, balance against B/L copy",
+   "ko": "전신환 송금(T/T)으로 30% 선지급, 잔금은 선하증권(B/L) 사본과 교환",
+   "source": "llm",
+   "review_reason": null
+  },
+  {
+   "path": "instructions",
+   "group": null,
+   "label": "요청 사항",
+   "raw": "Please pack each bicycle individually and mark the PO number on every carton. Send photos before shipment.",
+   "ko": "자전거는 한 대씩 따로 포장하고, 모든 박스에 발주 번호를 적어 주세요. 선적 전에 사진을 보내 주세요.",
+   "source": "llm",
+   "review_reason": null
+  },
+  {
+   "path": "carrier",
+   "group": null,
+   "label": "운송사",
+   "raw": "Hapag-Lloyd (nominated by buyer)",
+   "ko": "Hapag-Lloyd (nominated by buyer)",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "trade.incoterms.rule",
+   "group": "인도 조건(인코텀즈)",
+   "label": "인코텀즈 규칙",
+   "raw": "FOB",
+   "ko": "본선인도(FOB)",
+   "source": "code_table",
+   "review_reason": null
+  },
+  {
+   "path": "trade.incoterms.place",
+   "group": "인도 조건(인코텀즈)",
+   "label": "지정 장소",
+   "raw": "Busan",
+   "ko": "Busan",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "trade.payment_method",
+   "group": "무역 조건",
+   "label": "결제 방식",
+   "raw": "T/T",
+   "ko": "전신환 송금(T/T)",
+   "source": "glossary",
+   "review_reason": null
+  },
+  {
+   "path": "trade.port_of_loading",
+   "group": "무역 조건",
+   "label": "선적항",
+   "raw": "Busan, KR",
+   "ko": "Busan, KR",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "trade.port_of_discharge",
+   "group": "무역 조건",
+   "label": "양하항(도착항)",
+   "raw": "Hamburg, DE",
+   "ko": "Hamburg, DE",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "trade.latest_shipment_date",
+   "group": "무역 조건",
+   "label": "선적 기한",
+   "raw": "2024-11-15",
+   "ko": "2024년 11월 15일",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "other_fields.approved_by",
+   "group": "기타 항목",
+   "label": "승인자",
+   "raw": "M. Weber, Purchasing",
+   "ko": "M. Weber, Purchasing",
+   "source": "raw",
+   "review_reason": null
+  }
+ ],
+ "terms": [
+  {
+   "id": "pay_tt",
+   "ko": "전신환 송금(T/T)",
+   "matched": "T/T",
+   "explain": "은행을 통해 해외로 돈을 바로 보내는 방법입니다. 무역에서 가장 흔한 송금 방식입니다.",
+   "category": "payment_method",
+   "tier": "core",
+   "paths": [
+    "payment_terms",
+    "trade.payment_method"
+   ]
+  },
+  {
+   "id": "add_in_advance",
+   "ko": "선지급",
+   "matched": "in advance",
+   "explain": "물건을 보내기 전에 돈을 먼저 내는 것입니다.",
+   "category": "payment_term",
+   "tier": "core",
+   "paths": [
+    "payment_terms"
+   ]
+  },
+  {
+   "id": "term_deposit_balance",
+   "ko": "선금·잔금",
+   "matched": "balance against B/L copy",
+   "explain": "일부를 먼저 내고(선금) 나머지를 정해진 시점(예: 선적 전, B/L 사본을 받은 뒤)에 내는(잔금) 조건입니다.",
+   "category": "payment_term",
+   "tier": "core",
+   "paths": [
+    "payment_terms"
+   ]
+  },
+  {
+   "id": "add_before_shipment",
+   "ko": "선적 전",
+   "matched": "before shipment",
+   "explain": "물건을 배나 비행기에 싣기 전입니다.",
+   "category": "transport",
+   "tier": "core",
+   "paths": [
+    "instructions"
+   ]
+  },
+  {
+   "id": "inco_fob",
+   "ko": "본선인도(FOB)",
+   "matched": "FOB",
+   "explain": "판매자가 수출항에서 배에 물건을 실으면 끝입니다. 그 뒤 운임·보험·위험은 구매자 몫입니다. 바닷길(해상) 운송에만 쓰는 조건입니다. 항공·특송에 쓰였다면 확인이 필요합니다.",
+   "category": "incoterms",
+   "tier": "core",
+   "paths": [
+    "trade.incoterms.rule"
+   ]
+  }
+ ],
+ "explanation": {
+  "text": "독일 함부르크의 자전거 판매점 Global Bike Retailers가 우리 회사(Hanbit Bike)에 투어링 자전거 20대, 헬멧 30개, 페달(Clipless Pedal) 20세트를 주문한 발주서입니다.\n\n주문 금액은 모두 20,995.00유로입니다. 대금은 전신환 송금으로 30%인 6,298.50유로를 먼저 받고, 나머지 14,696.50유로는 선하증권 사본을 보낸 뒤 받습니다.\n\n물건은 2024년 11월 15일까지 부산항에서 배에 실어야 하고(본선 인도), 배에 싣기 전까지의 비용과 책임은 우리 회사가 집니다.",
+  "term_spans": [
+   {
+    "start": 149,
+    "end": 155,
+    "term_id": "pay_tt"
+   }
+  ]
+ },
+ "checklist": [
+  {
+   "dept": "finance",
+   "text": "선지급 30% 6,298.50 EUR 입금 확인하기 (생산 착수 전)",
+   "due": null,
+   "due_text": null,
+   "important": true,
+   "needs_check": false,
+   "source_fields": [
+    "payment_terms"
+   ]
+  },
+  {
+   "dept": "finance",
+   "text": "선적 후 B/L 사본과 함께 잔금 14,696.50 EUR 청구하기",
+   "due": null,
+   "due_text": "선적 후",
+   "important": false,
+   "needs_check": false,
+   "source_fields": [
+    "payment_terms"
+   ]
+  },
+  {
+   "dept": "purchasing",
+   "text": "프레임·페달 자재 재고 확인하고 부족분 발주하기",
+   "due": null,
+   "due_text": null,
+   "important": false,
+   "needs_check": false,
+   "source_fields": [
+    "items"
+   ]
+  },
+  {
+   "dept": "purchasing",
+   "text": "헬멧 30개 조달처와 단가(38.50 EUR) 맞는지 확인하기",
+   "due": null,
+   "due_text": null,
+   "important": false,
+   "needs_check": false,
+   "source_fields": [
+    "items"
+   ]
+  },
+  {
+   "dept": "production",
+   "text": "자전거 20대·헬멧 30개·페달(PD-3) 20세트 생산과 포장 끝내기",
+   "due": "2024-11-15",
+   "due_text": null,
+   "important": true,
+   "needs_check": false,
+   "source_fields": [
+    "items",
+    "trade.latest_shipment_date"
+   ]
+  },
+  {
+   "dept": "production",
+   "text": "자전거는 한 대씩 포장하고 박스마다 발주 번호 적기",
+   "due": null,
+   "due_text": null,
+   "important": false,
+   "needs_check": false,
+   "source_fields": [
+    "instructions"
+   ]
+  },
+  {
+   "dept": "production",
+   "text": "선적 전 제품 사진 찍어 발주처에 보내기",
+   "due": null,
+   "due_text": null,
+   "important": false,
+   "needs_check": false,
+   "source_fields": [
+    "instructions"
+   ]
+  },
+  {
+   "dept": "logistics",
+   "text": "Hapag-Lloyd와 부산항 선적 일정 잡기",
+   "due": "2024-11-15",
+   "due_text": null,
+   "important": true,
+   "needs_check": false,
+   "source_fields": [
+    "carrier",
+    "trade.latest_shipment_date"
+   ]
+  },
+  {
+   "dept": "logistics",
+   "text": "B/L을 받으면 사본을 재무에 넘기기",
+   "due": null,
+   "due_text": null,
+   "important": false,
+   "needs_check": false,
+   "source_fields": [
+    "payment_terms"
+   ]
+  }
+ ],
+ "rules": [
+  {
+   "id": "MIS-04",
+   "title": "납기일이 없음 (발주서)",
+   "level": "확인 필요",
+   "dept": [
+    "생산",
+    "물류"
+   ]
+  },
+  {
+   "id": "PAY-01",
+   "title": "전신환 송금(T/T)",
+   "level": "참고",
+   "dept": [
+    "경리"
+   ]
+  },
+  {
+   "id": "PAY-11",
+   "title": "선금·잔금 나눠 지급",
+   "level": "참고",
+   "dept": [
+    "경리",
+    "생산"
+   ]
+  },
+  {
+   "id": "INC-FOB",
+   "title": "본선인도(FOB)",
+   "level": "참고",
+   "dept": [
+    "물류"
+   ]
+  }
+ ],
+ "flags": [],
+ "unmatched": []
+}

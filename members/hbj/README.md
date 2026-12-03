@@ -30,3 +30,5 @@
 | 12.03 | UX·UI 확정: 결과 화면 재배치(3단), 디자인 시안 7종 비교 → **M안(색 액자 창) 최종** | `ux/prototype_v2/ui_v2.2.html`(옛 final.html), `ux/prototype_v2/design_compare.html`, `ux/TASK_UXUI.md` |
 | 12.03 | LLM 출력 규칙(쉬운 해설 문단) 작성 | `ux/LLM_출력규칙.md` |
 | 12.03 | 화면 v2.3: 시작·처리 중·오류 화면 보강, 값 복사·인쇄·할 일 복사. html 버전 이름 정리(`ui_v2.1~2.3.html`) | `ux/prototype_v2/ui_v2.3.html`, `ux/TradePilot_UX정의서.md` v0.4 |
+| 12.03 | 백엔드(FastAPI, 목업 모드)·React 화면을 설계서 위치에 만듦, UI ↔ 스키마 대조 | `../../backend/`(API.md), `../../frontend/`, `ux/UI_스키마_대조.md` |
+| 12.03 | 백엔드·화면 작업 기록 정리 (한 일, 검증, 서버 모델 확인, 남은 일) | `작업기록_1203_백엔드_프론트.md` |

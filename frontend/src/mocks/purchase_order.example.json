@@ -1,0 +1,87 @@
+{
+  "schema_version": "0.2",
+  "doc_type": "purchase_order",
+  "number": "PO-2017-1637328",
+  "issue_date": "2017-05-19",
+  "delivery_date": "2017-05-28",
+  "currency": "GBP",
+  "parties": {
+    "issuer": {
+      "name": "Cobalt Wholesale Ltd",
+      "city": "Bristol",
+      "country": "United Kingdom",
+      "tax_id": "VAT GB117138141"
+    },
+    "vendor": {
+      "name": "Gai pâturage",
+      "city": "Annecy",
+      "country": "France"
+    },
+    "deliver_to": {
+      "name": "Cobalt Wholesale Ltd",
+      "city": "Bristol",
+      "country": "United Kingdom"
+    }
+  },
+  "items": [
+    {
+      "sku": "059",
+      "description": "Raclette Courdavault",
+      "details": null,
+      "quantity": 41,
+      "unit": "5 kg pkg.",
+      "unit_price": "43.45",
+      "discount_rate": "0.00",
+      "tax_rate": "0.0825",
+      "line_total": "1781.45",
+      "hs_code": null,
+      "country_of_origin": null
+    },
+    {
+      "sku": "060",
+      "description": "Camembert Pierrot",
+      "details": null,
+      "quantity": 37,
+      "unit": "15 - 300 g rounds",
+      "unit_price": "26.86",
+      "discount_rate": "0.00",
+      "tax_rate": "0.0825",
+      "line_total": "993.82",
+      "hs_code": null,
+      "country_of_origin": null
+    }
+  ],
+  "totals": {
+    "gross": "2775.27",
+    "discount_total": "0.00",
+    "subtotal": "2775.27",
+    "freight": "0.00",
+    "taxes": [
+      {
+        "label": null,
+        "rate": "0.0825",
+        "amount": "228.96"
+      }
+    ],
+    "tax_total": "228.96",
+    "total": "3004.23"
+  },
+  "payment_terms": "Net 60 days",
+  "instructions": "Please confirm this order and quote our PO number on all invoices and delivery notes.",
+  "carrier": "United Package",
+  "requested_by": "Robert King",
+  "bank": {
+    "bank_name": "Northern Trust Bank",
+    "account_name": null,
+    "account_number": null,
+    "routing_number": null,
+    "iban": "GB18 1790 8734 9062 1374 9599",
+    "swift": "COBAGB41"
+  },
+  "notes": null,
+  "trade": null,
+  "other_fields": {
+    "account_number": "28"
+  },
+  "other_text": []
+}

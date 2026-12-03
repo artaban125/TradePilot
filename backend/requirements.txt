@@ -1,0 +1,9 @@
+# 백엔드 공통 (mock 모드는 이것만으로 동작)
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+pymupdf>=1.24
+pyyaml>=6.0
+pillow>=10.0
+# model 모드 (ws157): 설계서 6장 버전 기준. 서버의 기존 conda 환경(vlm-ft 등)을 쓰면 따로 설치하지 않아도 됨
+# torch==2.6.*  transformers  peft  bitsandbytes  accelerate

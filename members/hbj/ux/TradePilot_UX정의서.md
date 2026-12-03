@@ -376,6 +376,9 @@ D-day 색 규칙: 지남(빨강) / 7일 이내(주황) / 그 외(회색). 기한
 
 ## 6. 화면이 필요로 하는 데이터 (제안)
 
+> **12.03 실제 형식 정함:** 이 제안을 바탕으로 백엔드 결과 JSON을 만들었다 → [backend/API.md](../../../backend/API.md) (`version` 0.1). 화면 연결은 `frontend/src/adapters/fromResult.js`.
+> 제안과 다른 점: 경로에 `common.`·`invoice.` 앞머리 없이 스키마 경로 그대로(`totals.total`), 금액·기한 요약은 `summary` 대신 `extraction` + `key_date`, 품목은 `items` 대신 `fields`의 `items[i].description`, `bbox`는 없음, 용어 출처(`refs`)는 아직 없음.
+
 추출 스키마 v0.2에 더해, 화면을 그리려면 백엔드 `GET /result/{id}`가 아래 형태의 **결과 JSON**을 한 번에 돌려주면 좋다. 실제 형식은 이규남 님의 RAG·LLM 1차 구현 출력을 따르고, 화면에 꼭 필요한 값만 요청한다.
 
 ```json

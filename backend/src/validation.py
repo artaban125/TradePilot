@@ -1,0 +1,116 @@
+"""[3] 데이터 검증 (W-06): 김종호 님 후처리기(R-01~R-22, members/jongho/vlm_test/scripts/postprocess.py)를 그대로 부르고,
+화면이 쓰는 '확인 필요' 목록과 핵심 기한(D-day·추정 기한)을 덧붙인다. 값은 바꾸지 않는다.
+
+반환 {"doc": 후처리된 추출 JSON, "flags": 후처리 경고, "issues": [...], "key_date": {...}}
+"""
+from __future__ import annotations
+
+import datetime as dt
+import re
+import sys
+
+from config import ROOT
+
+_PP = str(ROOT / "members/jongho/vlm_test/scripts")
+if _PP not in sys.path:
+    sys.path.insert(0, _PP)
+from postprocess import postprocess  # noqa: E402
+
+NUM = re.compile(r"=\s*(-?[\d.]+)")
+NET = re.compile(r"\bnet\s*(\d{1,3})\b", re.I)
+
+# 후처리 경고 → 화면 '확인 필요' 문구 (UX 정의서 R3). path 별로 고름
+TITLES = {
+    ("R-10", "totals.total"): "총액이 맞지 않아요",
+    ("R-10", "totals.subtotal"): "소계가 품목 금액 합과 달라요",
+    ("R-09", None): "품목 금액이 수량×단가와 달라요",
+    ("R-11", None): "세금 합계가 세금 줄의 합과 달라요",
+    ("R-12", None): "기한이 발행일보다 빨라요",
+    ("R-13", None): "결제 조건과 결제 기한이 서로 맞지 않아요",
+    ("R-14", None): "통화가 문서의 기호와 달라요",
+}
+
+
+def _title(rule: str, path: str) -> str | None:
+    return TITLES.get((rule, path)) or TITLES.get((rule, None))
+
+
+def _money(v) -> str:
+    try:
+        return f"{float(v):,.2f}"
+    except (TypeError, ValueError):
+        return str(v)
+
+
+def _date_ko(v) -> str:
+    d = _iso(v)
+    return f"{d.year}년 {d.month}월 {d.day}일" if d else str(v)
+
+
+def _message(rule: str, path: str, vals: dict | None, doc: dict) -> str | None:
+    """화면 문구 (UX 정의서 R3: 무엇이 다른지 + 무엇을 하면 되는지). 원래 계산 문장은 detail 에 남긴다."""
+    cur = doc.get("currency") or ""
+    if vals and rule == "R-10" and path == "totals.total":
+        return (f"품목·운송비·세금을 더하면 {_money(vals['computed'])} {cur}인데 문서에는 {_money(vals['document'])} {cur}로 적혀 있어요. "
+                "송금하기 전에 거래처에 정확한 금액을 확인하세요.")
+    if vals and rule in ("R-09", "R-10", "R-11"):
+        return f"계산하면 {_money(vals['computed'])} {cur}인데 문서에는 {_money(vals['document'])} {cur}로 적혀 있어요. 거래처에 확인하세요."
+    if rule == "R-13":
+        return (f"결제 조건은 {doc.get('payment_terms')}인데 문서의 결제 기한은 {_date_ko(doc.get('due_date'))}이에요. "
+                "어느 쪽이 맞는지 거래처에 확인하세요.")
+    return None
+
+
+def _iso(v):
+    try:
+        return dt.date.fromisoformat(str(v))
+    except (TypeError, ValueError):
+        return None
+
+
+def key_date(doc: dict, today: dt.date) -> dict:
+    """요약에 보이는 핵심 날짜: 송장 = 결제 기한(없으면 Net N 으로 추정), 발주서 = 최종 선적일(없으면 납기일)."""
+    is_po = doc.get("doc_type") == "purchase_order"
+    est, basis = False, None
+    if is_po:
+        tr = doc.get("trade") or {}
+        kind, v = ("latest_shipment_date", tr.get("latest_shipment_date")) if tr.get("latest_shipment_date") else ("delivery_date", doc.get("delivery_date"))
+        label = "최종 선적일" if kind == "latest_shipment_date" else "납기일"
+    else:
+        kind, label, v = "due_date", "결제 기한", doc.get("due_date")
+        m = NET.search(str(doc.get("payment_terms") or ""))
+        iss = _iso(doc.get("issue_date"))
+        if not v and m and iss:
+            v, est, basis = (iss + dt.timedelta(days=int(m.group(1)))).isoformat(), True, f"Net {m.group(1)}"
+    d = _iso(v)
+    return {"kind": kind, "label": label, "value": v, "estimated": est, "basis": basis,
+            "d_day": (d - today).days if d else None}
+
+
+def validate(doc: dict, pdf_text: str | None, today: dt.date) -> dict:
+    out = postprocess(doc, pdf_text=pdf_text)
+    d, flags = out["doc"], out["flags"]
+    issues = []
+    for f in flags:
+        if f.get("action") not in ("error", "review") or f.get("path") in (None, "*"):
+            continue      # 고친 것(fixed)과 문서 전체 경고(R-19 인쇄 확인 불가 등)는 배너에 올리지 않음
+        title = _title(f["rule"], f["path"])
+        if not title:
+            continue
+        nums = NUM.findall(f.get("reason") or "")
+        iss = {"id": f"{f['rule']}:{f['path']}", "rule": f["rule"], "severity": "error" if f["action"] == "error" else "warning",
+               "title": title, "message": f.get("reason") or "", "detail": f.get("reason") or "", "fields": [f["path"]]}
+        if f["rule"] in ("R-09", "R-10", "R-11") and len(nums) >= 2:
+            iss["values"] = {"computed": nums[0], "document": nums[-1]}
+        iss["message"] = _message(f["rule"], f["path"], iss.get("values"), d) or iss["message"]
+        if f["rule"] == "R-13":
+            iss["fields"] = ["payment_terms", "due_date"]
+        issues.append(iss)
+    # 송장인데 결제 기한이 없으면 (후처리기는 빈 칸을 오류로 보지 않으므로 화면용으로 추가)
+    kd = key_date(d, today)
+    if d.get("doc_type") == "invoice" and not d.get("due_date"):
+        msg = f"결제 조건({kd['basis']})으로 계산하면 {_date_ko(kd['value'])}이에요. 거래처에 기한을 확인하세요." if kd["estimated"] else "결제 조건으로도 기한을 계산할 수 없어요. 거래처에 확인하세요."
+        issues.append({"id": "V-01:due_date", "rule": "V-01", "severity": "warning", "title": "결제 기한이 문서에 없어요",
+                       "message": msg, "fields": ["due_date"]})
+    issues.sort(key=lambda x: x["severity"] != "error")
+    return {"doc": d, "flags": flags, "issues": issues, "key_date": kd}
