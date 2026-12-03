@@ -230,7 +230,7 @@
       <div class="kl"><span class="k">${k.label}</span><span class="v num">${k.value}</span>${ddayPill}</div>
       <span class="kl-ok">${s.issues.length ? "" : `${I.checkCircle}검산 통과`}</span></div>`;
 
-    const groups = s.groups.map((g) => `<div class="group"><div class="group-title">${g.title}</div>
+    const groups = s.groups.map((g) => `<div class="group${g.rows.length === 1 && g.rows[0].l === g.title ? " solo" : ""}"><div class="group-title">${g.title}</div>
       ${g.route && s.route ? routeHTML(s.route) : ""}
       <div class="pgrid${g.cols === 3 ? " c3" : ""}">${g.rows.map((r) => propHTML(r, issueMap[r.f] || r.issue, g.cols === 3)).join("")}</div></div>`).join("");
 
@@ -319,7 +319,7 @@
             <div class="sec tabwrap" id="sec-explain" role="tabpanel" aria-labelledby="tab-explain"${S.rtab === "explain" ? "" : " hidden"}>
               <section class="card">
                 <div class="sec-head"><h3>쉬운 해설</h3><span class="aside"><span class="ai">${I.spark}AI 작성</span></span></div>
-                <div class="sec-body"><p class="explain">${T(s.explain)}</p>
+                <div class="sec-body">${s.explain.split("\n\n").map((p) => `<p class="explain">${T(p)}</p>`).join("")}
                   <p class="explain-note">${I.checkCircle.replace("<svg", '<svg class="ico"')}숫자와 날짜는 문서 값을 그대로 옮겼어요. 점선 밑줄 단어에 마우스를 올리면 뜻과 출처가 나와요.</p></div>
               </section>
             </div>

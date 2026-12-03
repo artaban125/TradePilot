@@ -220,7 +220,7 @@ D-day 색 규칙: 지남(빨강) / 7일 이내(주황) / 그 외(회색). 기한
 
 | 요소 | 기능 |
 | --- | --- |
-| 해설 문단 | 3~5문장. 해설 규격: ① 누가 누구에게(국가) ② 무엇을 ③ 무슨 문서인지 ④ 금액 구성 → 총액 ⑤ 그래서 할 일 |
+| 해설 문단 | **3~4문단, 문단 사이 빈 줄(`\n\n`)** (12.03). 순서: ① 문서(누가 누구에게·나라, 무엇을, 무슨 문서) ② 금액 구성 → 총액 ③ 기한·송금(발주서는 선적) ④ 확인할 일. 화면은 빈 줄로 잘라 문단마다 보여 준다. **LLM 출력 규칙: [LLM_출력규칙.md](LLM_출력규칙.md)** |
 | AI 표시 | "✦ AI 작성" 라벨 + "숫자는 문서 값 그대로" 안내 |
 | 용어 강조 | 해설·표 속 무역 용어에 점선 밑줄. 마우스를 올리거나 포커스하면 설명 카드 |
 | 용어 목록 | "이 문서에 나온 용어 N개": 한국어 (원문) + 쉬운 설명 + 나온 칸. 용어집 미등록 표현은 아래에 따로 묶어 표시 |
@@ -376,7 +376,7 @@ D-day 색 규칙: 지남(빨강) / 7일 이내(주황) / 그 외(회색). 기한
                 "term_ids": ["term_net_days"], "bbox": null } ],
   "items": [ { "sku": "", "desc_ko": "", "desc_raw": "", "desc_source": "llm|raw|needs_review", "qty": 0, "unit": "",
                "unit_price": 0, "discount_rate": null, "line_total": 0, "status": "ok|issue" } ],
-  "explanation": { "text": "", "term_spans": [ { "start": 0, "end": 0, "term_id": "" } ] },
+  "explanation": { "text": "문단1\n\n문단2\n\n문단3", "term_spans": [ { "start": 0, "end": 0, "term_id": "" } ] },
   "terms": [ { "id": "term_net_days", "ko": "외상 지급 기한", "raw": "Net 30", "display": "30일 이내 지급",
                "explain": "", "category": "payment_term", "refs": ["ksure"], "fields": ["invoice.payment_terms"],
                "registered": true } ],
@@ -385,6 +385,7 @@ D-day 색 규칙: 지남(빨강) / 7일 이내(주황) / 그 외(회색). 기한
 }
 ```
 
+- `explanation.text`는 **문단 사이를 빈 줄(`\n\n`)로 구분한 3~4문단**이어야 한다. 자세한 규칙: [LLM_출력규칙.md](LLM_출력규칙.md)
 - `bbox`(원문 좌표)는 지금 VLM 출력에 없다. 있으면 R4 위치 강조가 가능하고, 없으면 `null`로 두고 강조를 끈다.
 - `issues[].fields`, `checklist[].source_fields`가 있어야 "표에서 보기", "근거 연결"이 동작한다.
 - `fields[].source`가 4.5절 출처 6가지에 대응한다 (`label` 고정 번역, `raw` 원문 유지, `glossary` 용어집, `llm` LLM 번역, `unregistered` 미등록 직역, `needs_review` 번역 확인 필요). `review_reason`은 번역 확인 필요일 때 이유 한 줄.

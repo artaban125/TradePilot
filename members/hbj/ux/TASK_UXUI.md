@@ -101,6 +101,9 @@ Stitch로 그릴 화면 약 12장 (12.03 추천안대로 확정)
 | Figma 파일 | (작성 예정) |
 | 초기 프로토타입 게시본 | https://claude.ai/artifact/QRZkSRATEbZPzU9SuFaLwb |
 | 프로토타입 v2 (로컬) | [prototype_v2/index.html](prototype_v2/index.html) |
+| 디자인 시안 비교 (로컬) | [prototype_v2/design_compare.html](prototype_v2/design_compare.html) |
+| **최종 디자인 M (로컬)** | [prototype_v2/final.html](prototype_v2/final.html) |
+| **LLM 출력 규칙 (팀 공유)** | [LLM_출력규칙.md](LLM_출력규칙.md) |
 
 ## 결정 기록
 
@@ -124,3 +127,12 @@ Stitch로 그릴 화면 약 12장 (12.03 추천안대로 확정)
 | 12.03 | v2 원문 크게 보기에서 탭 막대·쉬운 해설·부서별 할 일 숨김 → 거래정보만 (작게로 돌아가면 이전 탭 복귀). 매칭 고정의 "○○ 고정 ×" 칩 제거 (강조만 남김) → UX 정의서 R4·R6 반영 | 병준 지시 |
 | 12.03 | v2 쉬운 해설의 "이 문서의 무역 용어" 카드, 원문 아래 "읽기 결과" 카드 제거. 거래정보·부서별 할 일 여백 축소 → 거래정보 약 1,220px → 960~1,000px, 정상 송장·발주서 할 일은 스크롤 없음 (1440×900) → UX 정의서 3.3 반영 | 병준: 여백이 너무 많음 |
 | 12.03 | v2 본문 열 폭 상한 720px (세 열 가운데 정렬, 요약 패널 24vw·280~380px) → 1440: 220 / 720 / 346, 1280: 220 / 681 / 307, 1024: 180 / 720 → UX 정의서 3.3 반영 | 병준: 해설·거래정보가 좌우로 길기만 함 |
+| 12.03 | 디자인 단계: Stitch·Figma 쓰지 않음. prototype_v2에 html만 추가해 Claude가 직접 손봄 | 병준 |
+| 12.03 | 디자인 시안 탐색 3차 → 최종 후보 7종: A 토스 · F 모노크롬 정제(Superhuman·Things) · I 스위스 정밀(Notion Calendar) · J 소프트 글래스(Apple) · K 차분한 크림(Granola·Craft) · M 색 액자 창(Arc·Dia) · N F×I 혼합 | 병준 선택 |
+| 12.03 | [design_compare.html](prototype_v2/design_compare.html) 추가: 같은 결과 화면에 후보 7종을 바꿔 입혀 비교 (왼쪽 아래 시안 버튼, 숫자 키 1~7, 주소 #A~#N). 기존 index.html·app.js·data.js는 그대로 | 병준 지시 |
+| 12.03 | **최종 디자인: M 색 액자 창 채택** (Arc·Dia 참고: 바깥 틀만 연한 하늘색 #c7d4ee, 내용은 둥근 흰 창, 강조 #3f5bd9, Pretendard) → [final.html](prototype_v2/final.html) | 병준 선택 |
+| 12.03 | 거래정보에서 칸이 하나뿐이고 이름이 묶음 제목과 같으면(송장 "비고", 발주서 "요청 사항") 칸 이름을 숨김 → 제목이 두 번 나오지 않음. app.js에 `solo` 표시 한 줄, CSS 한 줄 (index·비교·최종 모두 반영) | 병준: 비고가 두 번 나와 어색 |
+| 12.03 | 쉬운 해설을 문단으로 나눔: 어떤 문서 → 금액 → 기한·송금 → 할 일 순서로 3~4문단 (송장 3종 4문단, 발주서 3문단: 문서 / 금액·대금 / 선적). 데이터는 `
+
+`으로 문단 구분, 화면은 문단마다 `<p>`, 문단 사이 10px. 해설 JSON의 `explain`도 같은 규칙 제안 | 병준: 글이 쭉 이어져 읽기 어려움 |
+| 12.03 | LLM 출력 규칙 문서 [LLM_출력규칙.md](LLM_출력규칙.md) 작성, hbj README 맨 위 "팀원 필독"과 UX 정의서 R5·6절에 연결 | 병준: 팀원이 pull 받으면 반드시 알 수 있게 |

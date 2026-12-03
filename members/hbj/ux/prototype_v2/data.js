@@ -96,7 +96,7 @@ function invBase() {
       { f: "tax", l: "세금 ({{vat|VAT}})", v: "1,218.19" },
       { f: "total", l: "총액", v: "15,691.93", total: true }
     ],
-    explain: "영국 맨체스터의 자전거 회사 <b>Atlas Cycles</b>가 우리 회사(Hanbit Bike)에 여행용 자전거 11대와 페달·반사 조끼·장갑·차량용 거치대를 팔고 보낸 {{ci|상업 송장}}입니다. 물건값 <span class=\"n\">12,814.65</span>파운드에서 자전거와 페달에 2% 할인이 들어가 <span class=\"n\">12,571.64</span>파운드가 되었고, 여기에 {{freight|운송비}} <span class=\"n\">1,902.10</span>파운드와 세금 <span class=\"n\">1,218.19</span>파운드를 더해 <b>총 <span class=\"n\">15,691.93</span>파운드</b>입니다. 이 금액을 <b>2024년 10월 21일까지</b>({{net30|30일 이내 지급}}) 문서에 적힌 영국 NatWest 은행 계좌로 {{tt|전신환 송금}}하면 됩니다. 물건은 영업일 2일 안에 출고되고, 배송 조회 번호는 이메일로 옵니다.",
+    explain: "영국 맨체스터의 자전거 회사 <b>Atlas Cycles</b>가 우리 회사(Hanbit Bike)에 여행용 자전거 11대와 페달·반사 조끼·장갑·차량용 거치대를 팔고 보낸 {{ci|상업 송장}}입니다.\n\n물건값 <span class=\"n\">12,814.65</span>파운드에서 자전거와 페달에 2% 할인이 들어가 <span class=\"n\">12,571.64</span>파운드가 되었고, 여기에 {{freight|운송비}} <span class=\"n\">1,902.10</span>파운드와 세금 <span class=\"n\">1,218.19</span>파운드를 더해 <b>총 <span class=\"n\">15,691.93</span>파운드</b>입니다.\n\n이 금액을 <b>2024년 10월 21일까지</b>({{net30|30일 이내 지급}}) 문서에 적힌 영국 NatWest 은행 계좌로 {{tt|전신환 송금}}하면 됩니다.\n\n물건은 영업일 2일 안에 출고되고, 배송 조회 번호는 이메일로 옵니다.",
     termIds: ["ci", "net30", "tt", "iban", "swift", "freight", "vat", "restock"],
     checklist: {
       fin: [
@@ -144,7 +144,7 @@ SCENARIOS.err = (function () {
   ];
   s.groups[2].rows[0] = { f: "due", l: "결제 기한", v: "2024.10.21 <span class=\"pill pill-warn\">추정</span>", r: "문서에 없음 · 발행일 + 30일로 계산", issue: "warning" };
   s.totals[4] = { f: "total", l: "총액", v: "15,961.93", sub: "계산 15,691.93", total: true, issue: "error" };
-  s.explain = "영국 맨체스터의 자전거 회사 <b>Atlas Cycles</b>가 우리 회사(Hanbit Bike)에 여행용 자전거 11대와 페달·반사 조끼·장갑·차량용 거치대를 팔고 보낸 {{ci|상업 송장}}입니다. 물건값에 할인·{{freight|운송비}}·세금을 더하면 <span class=\"n\">15,691.93</span>파운드인데, <b>문서의 총액은 <span class=\"n\">15,961.93</span>파운드로 적혀 있어 <span class=\"n\">270.00</span>파운드 차이가 납니다.</b> 결제 기한도 문서에 없어서, {{net30|30일 이내 지급}} 조건으로 계산하면 2024년 10월 21일입니다. <b>송금하기 전에 거래처에 정확한 총액과 기한을 먼저 확인하세요.</b>";
+  s.explain = "영국 맨체스터의 자전거 회사 <b>Atlas Cycles</b>가 우리 회사(Hanbit Bike)에 여행용 자전거 11대와 페달·반사 조끼·장갑·차량용 거치대를 팔고 보낸 {{ci|상업 송장}}입니다.\n\n물건값에 할인·{{freight|운송비}}·세금을 더하면 <span class=\"n\">15,691.93</span>파운드인데, <b>문서의 총액은 <span class=\"n\">15,961.93</span>파운드로 적혀 있어 <span class=\"n\">270.00</span>파운드 차이가 납니다.</b>\n\n결제 기한도 문서에 없어서, {{net30|30일 이내 지급}} 조건으로 계산하면 2024년 10월 21일입니다.\n\n<b>송금하기 전에 거래처에 정확한 총액과 기한을 먼저 확인하세요.</b>";
   s.checklist.fin = [
     { t: "송금 전에 거래처에 정확한 총액 확인하기 (문서 15,961.93 ≠ 계산 15,691.93)", src: [["total", "총액"]], imp: true, check: true },
     { t: "거래처에 결제 기한 확인하기 (계산상 2024.10.21)", src: [["due", "결제 기한"]], due: "10/21", dday: 7, check: true },
@@ -172,7 +172,7 @@ SCENARIOS.cond = (function () {
   ];
   s.groups[2].rows[0] = { f: "due", l: "결제 기한", v: "2024.10.21 <span class=\"pill pill-warn\">조건과 다름</span>", r: "21 Oct 2024 · Net 15로는 2024.10.06", issue: "warning" };
   s.groups[2].rows[1] = { f: "terms", l: "결제 조건", v: "{{net15|15일 이내 지급 (Net 15)}}" };
-  s.explain = "영국 맨체스터의 자전거 회사 <b>Atlas Cycles</b>가 우리 회사(Hanbit Bike)에 여행용 자전거 11대와 페달·반사 조끼·장갑·차량용 거치대를 팔고 보낸 {{ci|상업 송장}}입니다. 할인·{{freight|운송비}}·세금을 더한 <b>총 <span class=\"n\">15,691.93</span>파운드</b>로, 금액 계산은 맞습니다. 다만 결제 조건이 {{net15|15일 이내 지급}}이라 발행일(9월 21일) 기준으로는 <b>10월 6일</b>까지인데, 문서에 적힌 결제 기한은 <b>10월 21일</b>이라 서로 맞지 않습니다. <b>어느 날짜가 맞는지 송금 전에 거래처에 먼저 확인하세요.</b>";
+  s.explain = "영국 맨체스터의 자전거 회사 <b>Atlas Cycles</b>가 우리 회사(Hanbit Bike)에 여행용 자전거 11대와 페달·반사 조끼·장갑·차량용 거치대를 팔고 보낸 {{ci|상업 송장}}입니다.\n\n할인·{{freight|운송비}}·세금을 더한 <b>총 <span class=\"n\">15,691.93</span>파운드</b>로, 금액 계산은 맞습니다.\n\n다만 결제 조건이 {{net15|15일 이내 지급}}이라 발행일(9월 21일) 기준으로는 <b>10월 6일</b>까지인데, 문서에 적힌 결제 기한은 <b>10월 21일</b>이라 서로 맞지 않습니다.\n\n<b>어느 날짜가 맞는지 송금 전에 거래처에 먼저 확인하세요.</b>";
   s.termIds = ["ci", "net15", "tt", "iban", "swift", "freight", "vat", "restock"];
   s.checklist.fin = [
     { t: "거래처에 결제 기한 확인하기 (Net 15면 10.06, 문서에는 10.21)", src: [["terms", "결제 조건"], ["due", "결제 기한"]], imp: true, check: true },
@@ -238,7 +238,7 @@ SCENARIOS.po = {
     { f: "freight", l: "{{freight|운송비}}", v: null, note: "문서에 없음 · FOB라 해상 운송비는 발주처 부담" },
     { f: "total", l: "발주 총액", v: "20,995.00", total: true }
   ],
-  explain: "독일 함부르크의 자전거 판매점 <b>Global Bike Retailers</b>가 우리 회사(Hanbit Bike)에 투어링 자전거 20대, 헬멧 30개, 페달(Clipless Pedal) 20세트를 주문한 {{po|발주서}}입니다. 주문 금액은 모두 <b><span class=\"n\">20,995.00</span>유로</b>입니다. 물건은 <b>2024년 11월 15일까지 부산항에서 배에 실어야 하고</b>({{fob|본선 인도}}), 배에 싣기 전까지의 비용과 책임은 우리 회사가 집니다. 대금은 {{tt|전신환 송금}}으로 30%인 <span class=\"n\">6,298.50</span>유로를 먼저 받고, 나머지 <span class=\"n\">14,696.50</span>유로는 {{bl|선하증권}} 사본을 보낸 뒤 받습니다.",
+  explain: "독일 함부르크의 자전거 판매점 <b>Global Bike Retailers</b>가 우리 회사(Hanbit Bike)에 투어링 자전거 20대, 헬멧 30개, 페달(Clipless Pedal) 20세트를 주문한 {{po|발주서}}입니다.\n\n주문 금액은 모두 <b><span class=\"n\">20,995.00</span>유로</b>입니다. 대금은 {{tt|전신환 송금}}으로 30%인 <span class=\"n\">6,298.50</span>유로를 먼저 받고, 나머지 <span class=\"n\">14,696.50</span>유로는 {{bl|선하증권}} 사본을 보낸 뒤 받습니다.\n\n물건은 <b>2024년 11월 15일까지 부산항에서 배에 실어야 하고</b>({{fob|본선 인도}}), 배에 싣기 전까지의 비용과 책임은 우리 회사가 집니다.",
   termIds: ["po", "fob", "tt", "adv", "bl", "freight", "nominated"],
   checklist: {
     fin: [

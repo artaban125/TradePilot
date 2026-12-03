@@ -774,6 +774,12 @@ body:not(.demo-on) .demo { display: none; }
   .split.v-mini { grid-template-columns: 1fr; }
 }
 #sec-explain .explain { max-width: none; }
+
+/* 칸이 하나뿐이고 이름이 묶음 제목과 같으면(비고·요청 사항) 칸 이름을 다시 쓰지 않는다. 확인 표시가 붙은 경우는 남김 */
+.group.solo .prop .pl:not(:has(.ps)) { display: none; }
+
+/* 쉬운 해설: 문단 나눔 (어떤 문서 → 금액 → 기한·송금 → 할 일) */
+.explain + .explain { margin-top: 10px; }
 </style>
 
 <div class="shell">
