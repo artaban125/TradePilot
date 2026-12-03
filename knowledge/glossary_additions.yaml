@@ -2,7 +2,7 @@
 # - dev 정답 554건(HF·AI Hub·합성 PO)에 나오지만 핵심 용어집에 없던 표현. retrieval.py 가 핵심 용어집과 함께 읽는다.
 # - lock: false 는 문장 속 그 자리를 ko 로 바꾸지 않는 용어 (해설·규칙에만 씀)
 # - 작성: 이규남 2026-12-03 (한병준 검수 전)
-version: 0.2
+version: 0.3
 updated: 2026-12-03
 terms:
 # ── 결제 ──
@@ -41,11 +41,46 @@ terms:
 - {id: add_unit_inch, category: unit, keys: ["Inch", "Inches"], ko: 인치, explain: "길이 단위입니다. 1인치는 2.54cm입니다."}
 - {id: add_unit_ft, category: unit, keys: ["Foot", "Feet", "FT"], ko: 피트, explain: "길이 단위입니다. 1피트는 약 30.5cm입니다."}
 - {id: add_unit_yd, category: unit, keys: ["Yard", "Yards", "YD", "YDS"], ko: 야드, explain: "길이 단위입니다. 1야드는 약 91cm입니다."}
-- {id: add_unit_m, category: unit, keys: ["Meter", "Meters", "Metre", "Metres"], ko: 미터, explain: "길이 단위입니다."}
-- {id: add_unit_sqm, category: unit, keys: ["SQM", "SM", "square meter", "square meters"], ko: 제곱미터, explain: "넓이 단위입니다."}
+- {id: add_unit_m, category: unit, keys: ["M", "MTR", "MTRS", "Meter", "Meters", "Metre", "Metres"], ko: 미터, explain: "길이 단위입니다."}
+- {id: add_unit_sqm, category: unit, keys: ["SQM", "SM", "M2", "m²", "square meter", "square meters"], pattern: '^\s*(?:㎡|m\^2)\s*$', ko: 제곱미터, explain: "넓이 단위입니다."}
 - {id: add_unit_sf, category: unit, keys: ["SF", "SQFT", "square feet", "square foot"], ko: 제곱피트, explain: "넓이 단위입니다. 1제곱피트는 약 0.093제곱미터입니다."}
 - {id: add_unit_cft, category: unit, keys: ["CFT", "cubic feet", "cubic foot"], ko: 세제곱피트, explain: "부피 단위입니다. 1세제곱피트는 약 0.028세제곱미터입니다."}
 - {id: add_unit_roll, category: unit, keys: ["Roll", "Rolls"], ko: 롤(두루마리), explain: "두루마리로 감은 물건을 세는 단위입니다."}
+- {id: add_unit_m3, category: unit, keys: ["M3", "m³", "CU.M", "cu m"], pattern: '^\s*(?:㎥|m\^3)\s*$', ko: 세제곱미터, explain: "부피 단위입니다. 해상 운임 계산에 씁니다."}
+- {id: add_unit_l, category: unit, keys: ["L", "LTR", "LTRS", "Liter", "Liters", "Litre", "Litres"], ko: 리터, explain: "부피 단위입니다."}
+- {id: add_unit_ml, category: unit, keys: ["ML", "milliliter", "milliliters"], ko: 밀리리터, explain: "부피 단위입니다. 1,000밀리리터는 1리터입니다."}
+- {id: add_unit_gal, category: unit, keys: ["GAL", "GALS", "Gallon", "Gallons"], ko: 갤런, explain: "부피 단위입니다. 미국 갤런은 약 3.79리터, 영국 갤런은 약 4.55리터입니다."}
+- {id: add_unit_bbl, category: unit, keys: ["BBL", "BBLS", "Barrel", "Barrels"], ko: 배럴(통), explain: "통 단위입니다. 석유는 1배럴이 약 159리터입니다."}
+- {id: add_unit_g, category: unit, keys: ["G", "GM", "GMS", "Gram", "Grams"], ko: 그램, explain: "무게 단위입니다."}
+- {id: add_unit_oz, category: unit, keys: ["OZ", "Ounce", "Ounces"], ko: 온스, explain: "무게 단위입니다. 1온스는 약 28.35g입니다."}
+- {id: add_unit_cm, category: unit, keys: ["CM", "centimeter", "centimeters"], ko: 센티미터, explain: "길이 단위입니다."}
+- {id: add_unit_mm, category: unit, keys: ["MM", "millimeter", "millimeters"], ko: 밀리미터, explain: "길이 단위입니다."}
+- {id: add_unit_pkg, category: unit, keys: ["PKG", "PKGS", "Package", "Packages"], ko: 포장(패키지), explain: "포장된 짐의 개수를 세는 단위입니다."}
+- {id: add_unit_pack, category: unit, keys: ["Pack", "Packs", "PK", "PKT", "Packet", "Packets"], ko: 팩, explain: "작게 포장한 묶음을 세는 단위입니다."}
+- {id: add_unit_sheet, category: unit, keys: ["Sheet", "Sheets", "SHT", "SHTS"], ko: 장, explain: "종이·철판처럼 얇은 물건을 세는 단위입니다."}
+- {id: add_unit_bottle, category: unit, keys: ["Bottle", "Bottles", "BTL", "BTLS"], ko: 병, explain: "병 단위입니다."}
+- {id: add_unit_can, category: unit, keys: ["Can", "Cans"], ko: 캔, explain: "캔 단위입니다."}
+- {id: add_unit_nos, category: unit, keys: ["Nos", "Nos."], ko: 개, explain: "물건 수를 세는 단위입니다. Numbers의 줄임말입니다."}
+- {id: add_unit_lot, category: unit, keys: ["Lot", "Lots"], ko: 로트(한 묶음), explain: "한 번에 거래하거나 생산하는 묶음 단위입니다."}
+- {id: add_unit_plts, category: unit, keys: ["PLTS", "PALLET(S)"], ko: 팔레트, explain: "지게차로 옮기는 받침대 단위입니다."}
+- {id: add_unit_hour, category: unit, keys: ["Hour", "Hours", "HR", "HRS"], ko: 시간, explain: "작업 시간을 세는 단위입니다."}
+- {id: add_unit_day, category: unit, keys: ["Day", "Days"], ko: 일, explain: "날수를 세는 단위입니다."}
+- {id: add_unit_month, category: unit, keys: ["Month", "Months"], ko: 개월, explain: "달수를 세는 단위입니다."}
+# ── 처음 보는 표현 시험에서 찾은 것 (2026-12-03) ──
+# - 핵심 용어집에 뜻이 있지만 비고·지시 칸에서는 찾지 않던 표현은 그 칸에서도 찾게 한다
+- {id: add_beneficiary, category: bank, keys: ["Beneficiary"], fields: [payment_terms, "trade.*", notes, instructions], same_as: bank_beneficiary, ko: 수취인, explain: "돈을 받는 사람(회사)입니다. 신용장에서는 수출자를 뜻합니다."}
+- {id: add_bank_charges, category: bank, keys: ["bank charges", "banking charges", "bank fees"], fields: [payment_terms, notes, instructions], same_as: bank_charges, ko: 은행 수수료, explain: "송금이나 신용장 처리 때 은행이 받는 수수료입니다. 누가 내는지 확인해야 합니다."}
+- {id: add_lc_plain, category: trade_payment, keys: ["letters of credit"], pattern: '(?-i:\bLC\b)', fields: [payment_terms, trade.payment_method, payment_instructions], same_as: tp_lc, ko: 신용장(L/C), explain: "구매자의 은행이 '서류만 맞으면 대신 돈을 주겠다'고 약속하는 결제 방식입니다."}
+- {id: add_tt_plain, category: payment_method, keys: ["TT", "T.T.", "T.T"], pattern: '(?-i:\bT\.?T\b\.?)', fields: [payment_terms, trade.payment_method, payment_instructions], same_as: pay_tt, ko: 전신환 송금(T/T), explain: "은행을 통해 해외로 돈을 바로 보내는 방법입니다."}
+- {id: add_coa, category: trade_document, keys: ["COA"], fields: [notes, instructions, other_text], same_as: td_coa, ko: 분석증명서(CoA), explain: "제품의 성분이나 품질을 검사한 결과를 적은 서류입니다."}
+- {id: add_partial_shipments, category: transport, keys: ["partial shipment", "partial shipments"], fields: [instructions, other_fields], same_as: tr_partial_shipment, ko: 분할선적, explain: "주문한 물건을 여러 번에 나누어 보내는 것입니다."}
+- {id: add_sight_lc, category: trade_payment, keys: ["at sight letter of credit"], pattern: '\b(?:at\s+)?sight\s+(?:L/?C|letters?\s+of\s+credit|credit)\b', same_as: [tp_sight_lc, tp_lc], ko: 일람불 신용장(Sight L/C), explain: "서류가 은행에 제시되면 바로 대금이 지급되는 신용장입니다."}
+- {id: add_usance_lc, category: trade_payment, keys: ["usance letter of credit"], pattern: '\busance\s+(?:L/?C|letters?\s+of\s+credit|credit)\b', same_as: [tp_usance, tp_lc], ko: 기한부 신용장(Usance L/C), explain: "서류가 제시된 뒤 정해진 기간(예: 90일)이 지나서 대금이 지급되는 신용장입니다."}
+- {id: add_proforma, category: trade_document, keys: ["Proforma Invoice", "Pro Forma Invoice", "Pro-forma Invoice"], fields: [payment_terms, payment_instructions, notes, instructions, other_fields], same_as: td_proforma_invoice, ko: 견적송장, explain: "본 계약·선적 전에 미리 보내는 견적용 송장입니다. 대금 청구서가 아닙니다."}
+- {id: add_latest_shipment, category: transport, keys: ["Latest Shipment Date", "Latest Date of Shipment"], fields: [payment_terms, notes, instructions], same_as: tr_latest_shipment, ko: 선적기한, explain: "이 날짜까지 물건을 배(비행기)에 실어야 합니다."}
+- {id: add_retention_title, category: note_phrase, keys: ["retain title", "title to the goods"], pattern: '\bremains?\s+(?:the\s+)?(?:sole\s+|exclusive\s+)?property\s+of\b', lock: false, same_as: note_retention_of_title, ko: 소유권 유보, explain: "대금을 모두 낼 때까지 물건의 소유권이 판매자에게 있다는 뜻입니다."}
+- {id: add_customs_only, category: note_phrase, keys: ["for customs purposes only", "for customs purpose only", "value for customs purposes"], lock: false, ko: 통관용 금액, explain: "세관 신고를 위해 적은 값이며, 실제로 낼 돈이 아닐 수 있다는 뜻입니다."}
+- {id: add_export_packing, category: transport, keys: ["export standard packing", "standard export packing", "seaworthy packing"], pattern: '\bexport\s+standard\s+(?:\w+\s+)?packing\b', fields: [notes, instructions, other_fields, other_text], lock: false, ko: 수출 표준 포장, explain: "수출 운송을 견디도록 하는 일반적인 포장입니다."}
 # ── AI Hub 송장의 결제 방식 약어 (이규남이 찾은 결제조건 분류표로 확정, 2026-12-03) ──
 # - 근거: AI Hub 에 나오는 약어 9종(A/P COW T/T R/C C/P CAD D/P D/A L/C)이 그 표에 모두 있고, 비표준 표기 COW 까지 같음
 # - same_as: 대응 규칙을 찾을 때 이 용어로도 본다

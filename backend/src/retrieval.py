@@ -10,6 +10,7 @@
                      / glossary(용어집만으로 끝남) / llm(LLM1이 번역, ko=None)
   terms      찾은 용어 {id, path, start, end, matched, ko, lock, same_as, explain, tier, category}. start·end는 raw 안의 위치
              lock: 문장 속 그 자리를 ko로 바꿔도 되는 용어(번역 때 고정). false면 해설·규칙에만 씀
+             same_as: 규칙을 찾을 때 같은 것으로 보는 용어 id 목록
   rules      걸린 대응 규칙 {id, title, explain, todo, level, dept, glossary, evidence}
   unmatched  문장·조건 칸 중 용어가 하나도 없는 것 {path, raw}. 용어집 보강에 씀
 
@@ -83,6 +84,13 @@ NO_LOCK_KEYS = {"deposit", "balance before shipment", "balance against", "balanc
                 "balance against copy of b/l", "remaining balance", "down payment", "visa", "mastercard",
                 "required documents", "documents required", "shipment no later than", "made in", "days after sight",
                 "payment to bank account", "wire", "third-party inspection", "pre-shipment inspection", "export packing"}
+# 앞뒤 문맥이 맞을 때만 인정하는 표현 ('5,000 units per month' 는 연체 이자가 아니고, 'made in two lots' 는 원산지가 아님)
+LATE_WORDS = re.compile(r"\b(?:late|overdue|past due|unpaid|outstanding|interest|fees?|charged?|surcharge|penalt(?:y|ies))\b", re.I)
+CARD_WORDS = re.compile(r"\b(?:cards?|pay|paid|payments?|accept(?:ed|s)?|master\s?card|amex|american express|paypal)\b", re.I)
+# 참고 용어집의 한 단어 약어는 외국 기관 이름이 많아(CMA·OND 등) 무역 문서에 실제로 쓰는 것만 찾는다
+REF_ACRONYMS = {"AWB", "BWT", "CAD", "CIF", "CTH", "CTSH", "CVD", "DES", "EDI", "FAS", "FOB", "GSP", "HSK", "ICAO", "ILC", "IMO",
+                "OEM", "PSI", "TEU", "WTO"}
+INCO_ALIAS = {"C&F": "CFR", "CNF": "CFR", "C+F": "CFR"}              # 옛 표기 → 규칙 조건에 쓰는 표준 표기
 WORD_NUM = {"ten": "10", "fourteen": "14", "twenty": "20", "thirty": "30", "sixty": "60"}
 AMOUNT_WORDS = re.compile(r"\b(?:hundred|thousand|million)\b.*\bonly\b", re.I | re.S)
 LEVEL_ORDER = {"확인 필요": 0, "주의": 1, "참고": 2}
@@ -170,13 +178,13 @@ def is_acronym(key: str) -> bool:
 
 def split_keys(keys):
     """(자유 문장에서 찾는 키, 값 전체가 같을 때만 인정하는 키). build_glossary.py split_keys 와 같은 규칙에
-    한 가지만 다르다: T/T·L/C·B/L 처럼 빗금이 든 약어는 일반 단어와 헷갈리지 않으므로 문장에서도 찾는다."""
+    한 가지만 다르다: T/T·L/C·C&F 처럼 빗금이나 &가 든 약어는 일반 단어와 헷갈리지 않으므로 문장에서도 찾는다."""
     free, exact = [], []
     for k in keys:
         if not re.search(r"[A-Za-z]", k):
             continue
         acro = is_acronym(k.strip())
-        short = acro and "/" not in k and len(re.sub(r"[^A-Za-z0-9]", "", k)) <= 2
+        short = acro and not re.search("[/&]", k) and len(re.sub(r"[^A-Za-z0-9]", "", k)) <= 2
         single = len(re.findall(r"[A-Za-z]+", k)) == 1 and not acro
         (exact if (short or single) and k.lower() not in FREE_TEXT_OK else free).append(k)
     return free, exact
@@ -196,7 +204,9 @@ class Term:
     def __init__(self, e: dict, free, exact):
         self.id, self.tier, self.category = e["id"], e.get("tier") or "core", e["category"]
         self.ko, self.display, self.explain = e["ko"], e.get("display"), e.get("explain") or e.get("definition")
-        self.status, self.same_as = e.get("status"), e.get("same_as")
+        self.status = e.get("status")
+        same = e.get("same_as") or []
+        self.same_as = [same] if isinstance(same, str) else list(same)
         self.lock = e.get("lock", e["id"] not in NO_LOCK and (e["category"] != "note_phrase" or e["id"] in LOCK_NOTES))
         self.doc_types = e.get("doc_types") or ["invoice", "purchase_order"]
         self.field_rx = [field_regex(f) for f in e.get("fields") or CATEGORY_FIELDS.get(e["category"], [])]
@@ -266,7 +276,8 @@ class Retriever:
             for line in f:
                 e = json.loads(line)
                 if e["tier"] == "reference" and e.get("match_ok") and e.get("ko"):
-                    self.terms.append(Term(e, e.get("match_keys") or [], e.get("exact_keys") or []))
+                    keys = [k for k in e.get("match_keys") or [] if not re.fullmatch(r"[A-Z0-9]{2,5}", k) or k in REF_ACRONYMS]
+                    self.terms.append(Term(e, keys, e.get("exact_keys") or []))
                 elif e["category"] == "country" and e.get("ko"):
                     for k in e["keys"]:
                         self.countries.setdefault(k.lower(), COUNTRY_KO.get(e["ko"], e["ko"]))
@@ -319,6 +330,18 @@ class Retriever:
                 or self.countries.get(COUNTRY_PREFIX.sub("", plain)))
 
     # ------------------------------------------------------------ 용어 찾기
+    def _context_ok(self, text: str, s: int, e: int) -> bool:
+        key = re.sub(r"\s+", " ", text[s:e]).lower()
+        if key == "per month":
+            return bool(LATE_WORDS.search(text))
+        if key == "visa" and text.strip().lower() != "visa":         # 비자(입국 사증)와 구분
+            return bool(CARD_WORDS.search(text))
+        if key == "made in" and text[e:].strip(" :"):                # 뒤에 나라 이름이 와야 함
+            words = re.findall(r"[^\s,;:()]+", text[e:])[:5]
+            words = words[1:] if words and words[0].lower() == "the" else words
+            return any(self.country(" ".join(words[:n]).rstrip(".")) for n in range(1, len(words) + 1))
+        return True
+
     def find_terms(self, text: str, path: str, doc_type) -> list[dict]:
         """긴 표현 우선, 길이가 같으면 핵심 용어집 우선. 고정할 용어끼리, 고정하지 않는 용어끼리는 겹치지 않는다."""
         p = norm_path(path)
@@ -329,7 +352,8 @@ class Retriever:
                 self._by_path[p, doc_type] = cand
         low, hits = text.lower(), []
         for order, t in enumerate(cand):
-            hits += [(s, e, ko, not pat, order, t) for s, e, ko, pat in t.find(text, low) if e > s]
+            hits += [(s, e, ko, not pat, order, t) for s, e, ko, pat in t.find(text, low)
+                     if e > s and self._context_ok(text, s, e)]
         hits.sort(key=lambda h: (-(h[1] - h[0]), h[5].tier != "core", h[3], h[4]))
         taken, out = {True: [], False: []}, []
         for s, e, ko, _, _, t in hits:
@@ -381,7 +405,7 @@ class Retriever:
         rest = cut(value, locked)
         # 'By D/P', 'CAD (Cash Against Documents)' 처럼 한 용어만 있는 값
         whole = len({t["id"] for t in locked}) == 1 and not re.search(r"\w", re.sub(r"^\s*by\b", "", rest, flags=re.I))
-        if whole and (p in TERM_VALUE or p in FREE_TEXT or p in ("items[].unit", "totals.taxes[].label")):
+        if whole and (p in TERM_VALUE or p in FREE_TEXT or p in ("items[].unit", "totals.taxes[].label", "trade.incoterms.rule")):
             return done(locked[0]["ko"], "glossary", terms)
         if p == "other_fields.delivery_terms":                       # 조건만 바꾸고 지명은 원문 유지
             return done(replace_terms(value, locked), "glossary" if locked else "raw", terms)
@@ -428,7 +452,8 @@ class Retriever:
                 hit = any(not is_empty(x) for x in values_at(doc, v))
                 ev.append({"path": v, "reason": "값 있음"})
             elif k == "equals":
-                hit = all(x in values_at(doc, p) for p, x in v.items())
+                hit = all(x in [INCO_ALIAS.get(y.upper(), y) if isinstance(y, str) and p == "trade.incoterms.rule" else y
+                                for y in values_at(doc, p)] for p, x in v.items())
                 ev += [{"path": p, "reason": f"값 = {x}"} for p, x in v.items()]
             elif k == "glossary":
                 hit = [t for t in v if t in term_ids]
@@ -457,7 +482,7 @@ class Retriever:
             # 품목명은 용어집 대상이 아님. 조건 칸의 모르는 약어는 원문으로 두지만 미등록으로 기록
             if not ts and not path.startswith("items[") and (f["method"] == "llm" or norm_path(path) in TERM_VALUE):
                 unmatched.append({"path": path, "raw": value})
-        rules = self.match_rules(doc, flags or [], {x for t in terms for x in (t["id"], t["same_as"]) if x},
+        rules = self.match_rules(doc, flags or [], {x for t in terms for x in (t["id"], *t["same_as"])},
                                  today or dt.date.today())
         return {"fields": fields, "terms": terms, "rules": rules, "unmatched": unmatched}
 
