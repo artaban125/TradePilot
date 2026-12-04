@@ -168,3 +168,41 @@ class RepairedJson(unittest.TestCase):
         self.assertEqual(len(v4), 1)
         self.assertEqual(v4[0]["fields"], [])
         self.assertNotIn("V-04", [i["rule"] for i in validate(demo("inv"), None, TODAY)["issues"]])
+
+
+class TaxRate(unittest.TestCase):
+    """V-05: 세율 × 과세 금액 = 세금. 시연 송장(세율 인쇄 없음, VAT 1,218.19 = (소계 + 운송비) × 약 8.4%)"""
+
+    def run_rate(self, rate, pdf_text=None):
+        d = demo("inv")
+        d["totals"]["taxes"][0]["rate"] = rate
+        return validate(d, pdf_text, TODAY)
+
+    def test_made_up_rate_cleared(self):
+        for rate in ("0.15", "0.00"):                      # PDF 에서 15%, 스캔에서 0% 를 지어냄
+            r = self.run_rate(rate)
+            self.assertIsNone(r["doc"]["totals"]["taxes"][0]["rate"])
+            self.assertIn(("V-05", "totals.taxes[0].rate", "fixed"), [(f["rule"], f["path"], f["action"]) for f in r["flags"]])
+            self.assertNotIn("V-05", [i["rule"] for i in r["issues"]])
+
+    def test_right_rate_kept(self):
+        r = self.run_rate("0.0842")
+        self.assertEqual(r["doc"]["totals"]["taxes"][0]["rate"], "0.0842")
+        self.assertNotIn("V-05", [f["rule"] for f in r["flags"]])
+
+    def test_printed_wrong_rate_warns(self):
+        r = self.run_rate("0.15", "Subtotal 12,571.64  VAT 15 %  1,218.19  Total 15,691.93")
+        self.assertEqual(r["doc"]["totals"]["taxes"][0]["rate"], "0.15")
+        self.assertIn("V-05", [i["rule"] for i in r["issues"]])
+
+    def test_printed_check(self):
+        from validation import _rate_printed
+        D = __import__("decimal").Decimal
+        self.assertTrue(_rate_printed(D("0.15"), "VAT 15%"))
+        self.assertTrue(_rate_printed(D("0.0825"), "Tax 8.25 %"))
+        self.assertTrue(_rate_printed(D("0.19"), "MwSt 19,0%"))
+        self.assertFalse(_rate_printed(D("0.15"), "Net 15 days, 115%"))
+        self.assertFalse(_rate_printed(D("0.15"), "Tracking number will be sent by email. A 15% restocking fee applies"))   # 시연 송장
+        self.assertTrue(_rate_printed(D("0.07"), "Sales 7% 70.00", "Sales"))
+        self.assertFalse(_rate_printed(D("0.15"), "You must pay 15% deposit"))
+        self.assertFalse(_rate_printed(D("0.05"), "Discount 0.05% "))

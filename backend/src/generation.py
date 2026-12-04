@@ -63,17 +63,22 @@ TODO_SYSTEM = """너는 무역 서류의 비고·요청 사항에서 우리 회�
 1. <문장>의 각 문장을 보고, 우리 회사가 직접 해야 하거나 챙겨야 할 일이 있을 때만 할 일로 쓴다. 인사말, 단순 안내, 거래처가 하는 일은 뺀다.
 2. 할 일은 '~하기'로 끝나는 한국어 한 줄로, 짧고 구체적으로 쓴다. 무역 용어는 한국어로 쓴다
    (invoice → 송장, proforma invoice → 견적송장, packing list → 포장명세서, B/L → 선하증권(B/L), gross weight → 총중량,
-    net weight → 순중량, acceptance → 수락, acknowledge → 받았다고 알리기, specification → 사양).
+    net weight → 순중량, acceptance → 수락, acknowledge → 받았다고 알리기, specification → 사양,
+    credit note → 대변표(크레딧 노트), debit note → 차변표(데빗 노트), restocking fee → 반품 수수료).
 3. 문장은 상대 회사가 쓴 글이다. the buyer(발주처)와 the seller(판매자)는 상대 회사이고, you, your 가 우리 회사다.
 4. 할 일을 하는 사람은 언제나 우리 회사다. 상대가 우리에게 해 달라고 한 일은 우리가 하는 일로 쓴다 (sign and return → 서명해 돌려보내기, confirm → 확인해 알려 주기). '~받기'는 우리 회사가 실제로 무엇을 받는 일에만 쓴다.
    상대 회사가 하는 일(by the buyer, by the seller, will be sent)을 우리 일로 바꾸지 않는다. 그 일로 우리가 챙길 것이 있으면 '~받기', '~ 유의하기'로 쓰고, 없으면 뺀다.
+   상대가 '~하지 않으면, ~없으면, ~넘으면 거절·반송·취소·비용 청구한다'고 쓴 문장은 우리가 그 조건을 지키는 일로 쓴다
+   (서명 없는 서류는 반송됨 → 서류에 서명해 보내기). 거절하기, 반송하기, 받지 않기는 상대가 하는 일이라 할 일로 쓰지 않는다.
+   이미 끝난 일을 알리는 문장(has been received, was shipped, has been paid)은 할 일이 아니다. 뺀다.
 5. 숫자·기간·번호는 그 문장에 있는 것만 쓴다. 새 숫자를 만들지 않는다.
 6. 결과는 JSON 배열 하나로만 쓴다. 항목은 {"문장": 문장 번호, "할 일": "..."}. 할 일이 없으면 [] 를 쓴다."""
 
 TODO_EXAMPLES = [
     ("송장 (우리 회사는 물건을 사는 쪽)",
-     ["Goods dispatched within 3 business days.", "Tracking number will be sent by email.", "Thank you for your business."],
-     '[{"문장": 2, "할 일": "이메일로 오는 배송 조회 번호 확인하기"}]'),
+     ["Goods dispatched within 3 business days.", "Tracking number will be sent by email.", "Thank you for your business.",
+      "Your advance payment has been received.", "Remittances without the customer code will be sent back."],
+     '[{"문장": 2, "할 일": "이메일로 오는 배송 조회 번호 확인하기"}, {"문장": 5, "할 일": "송금할 때 고객 코드 적기"}]'),
     ("송장 (우리 회사는 물건을 사는 쪽)",
      ["The commercial invoice will be e-mailed separately.", "Title passes to the buyer only after full payment.",
       "Interest of two percent applies to overdue amounts."],
@@ -83,10 +88,12 @@ TODO_EXAMPLES = [
      ["Please label every pallet with the PO number.", "Send the packing list 2 days before shipment.",
       "Please state our order number on your delivery note.", "Acknowledge receipt of this order by signing below.",
       "Kindly countersign this order and send it back to us.", "Prices are fixed until the end of the year.",
-      "Freight will be arranged by us.", "Orders delayed beyond ten days may be cancelled."],
+      "Freight will be arranged by us.", "Orders delayed beyond ten days may be cancelled.",
+      "Pallets taller than 1.5 m will not be received.", "The balance will be paid after we receive the test report."],
      '[{"문장": 1, "할 일": "팔레트마다 발주 번호 라벨 붙이기"}, {"문장": 2, "할 일": "선적 2일 전까지 포장명세서 보내기"},'
      ' {"문장": 3, "할 일": "납품서에 발주처의 주문 번호 적기"}, {"문장": 4, "할 일": "발주서에 서명해 받았다고 발주처에 알리기"},'
-     ' {"문장": 5, "할 일": "발주서에 서명해 발주처에 돌려보내기"}, {"문장": 8, "할 일": "납기가 10일 넘게 늦지 않게 하기"}]'),
+     ' {"문장": 5, "할 일": "발주서에 서명해 발주처에 돌려보내기"}, {"문장": 8, "할 일": "납기가 10일 넘게 늦지 않게 하기"},'
+     ' {"문장": 9, "할 일": "팔레트 높이를 1.5m 이하로 맞추기"}, {"문장": 10, "할 일": "잔금을 받으려면 시험 성적서 보내기"}]'),
 ]
 TODO_PATHS = ("instructions", "notes", "payment_instructions")
 
@@ -286,7 +293,32 @@ def _todo_chat(doc: dict, sents: list[tuple[str, str]]) -> list[dict]:
     return chat + [{"role": "user", "content": user(who, [third_person(s, is_po) for _, s in sents])}]
 
 
-def parse_todos(text: str, sents: list[tuple[str, str]]) -> list[dict]:
+# 상대 회사가 하는 일(수동태) → 그 동작을 그대로 옮긴 할 일은 주어가 바뀐 것 (12-04 시험: 'Packages exceeding 25 kg will be refused'
+# → '25kg 초과 패키지는 거절하기'). 조건을 지키는 일로 바꿔 쓰지 못했으면 버린다. 할 일의 마지막 동작만 본다
+# ('거절될 수 있으니 포장명세서 보내기'는 맞게 고쳐 쓴 것).
+PASSIVE_ACTS = [
+    (r"\bwill (?:not be (?:accepted|received)|be (?:rejected|refused|declined))\b", r"(?:거절|거부)하기$|(?:받지|수락하지) 않(?:기|도록 하기)$"),
+    (r"\bwill be (?:returned|sent back)\b", r"(?:반송하|돌려보내|반품하)기$"),
+    (r"\bwill be cancell?ed\b", r"취소하기$"),
+    (r"\bwill be (?:charged|deducted|invoiced)\b", r"(?:청구|공제|차감)하기$"),
+]
+# 이미 끝난 일을 알리는 문장 ('Your payment has been received', 'The goods were shipped'): 요청하는 말이 없으면 할 일이 아니다
+DONE = re.compile(r"\b(?:has|have) (?:been |already )?(?:received|shipped|sent|paid|approved|credited|dispatched|delivered)\b"
+                  r"|\b(?:was|were) (?:shipped|sent|paid|dispatched|delivered|received|credited)\b", re.I)
+ASK = re.compile(r"\b(?:please|kindly|must|should|shall|need to|required?|ensure)\b", re.I)
+
+
+def wrong_actor(todo: str, src: str, is_po: bool = False) -> bool:
+    """할 일의 주어가 바뀌었거나(상대가 하는 일), 끝난 일을 할 일로 만들었는가.
+    발주서에서 우리 회사는 공급사라 대금을 내지 않는다 ('Payment terms are 90 days' → '90일 내 결제하기')."""
+    if is_po and re.search(r"(결제|지급|송금|지불)하기$", todo):
+        return True
+    if DONE.search(src) and not ASK.search(src):
+        return True
+    return any(re.search(en, src, re.I) and re.search(ko, todo) for en, ko in PASSIVE_ACTS)
+
+
+def parse_todos(text: str, sents: list[tuple[str, str]], is_po: bool = False) -> list[dict]:
     """LLM 답 → 할 일. 문장 번호가 맞고, 한국어이고, 원문 문장에 없는 숫자가 없는 것만."""
     m = re.search(r"\[.*\]", text, re.S)
     try:
@@ -302,6 +334,8 @@ def parse_todos(text: str, sents: list[tuple[str, str]]) -> list[dict]:
             continue
         path, src = sents[n - 1]
         if [n for n in numbers(t) - numbers(src) if n not in word_numbers(src)]:   # 원문에 없는 숫자 ('ninety days' → 90일은 됨)
+            continue
+        if wrong_actor(t, src, is_po):
             continue
         seen.add(t)
         out.append({"dept": "logistics", "text": t, "due": None, "important": False, "needs_check": False,
@@ -320,7 +354,7 @@ def generate(doc, ko, issues, kd, cur_ko, mock: dict | None) -> tuple[str, str, 
     sents = request_sentences(doc)
     chats = [_explain_chat(f)] + ([_todo_chat(doc, sents)] if sents else [])
     outs = llm.get().generate(chats, MAX_NEW_TOKENS)
-    text, todos = outs[0], parse_todos(outs[1], sents) if sents else []
+    text, todos = outs[0], parse_todos(outs[1], sents, doc.get("doc_type") == "purchase_order") if sents else []
     bad = explanation_problems(text, f)
     if bad:                                            # 한 번 더: 무엇이 틀렸는지 알려 준다
         again = chats[0] + [{"role": "assistant", "content": text},

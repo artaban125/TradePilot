@@ -31,6 +31,7 @@ TITLES = {
     ("R-13", None): "결제 조건과 결제 기한이 서로 맞지 않아요",
     ("R-14", None): "통화가 문서의 기호와 달라요",
     ("V-03", None): "할인 전 합계가 품목 금액·소계와 맞지 않아요",
+    ("V-05", None): "세율과 세금 금액이 맞지 않아요",
 }
 
 
@@ -61,6 +62,8 @@ def _message(rule: str, path: str, vals: dict | None, doc: dict) -> str | None:
                 "할인 전 합계·할인·소계를 거래처에 확인하세요.")
     if vals and rule in ("R-09", "R-10", "R-11"):
         return f"계산하면 {_money(vals['computed'])} {cur}인데 문서에는 {_money(vals['document'])} {cur}로 적혀 있어요. 거래처에 확인하세요."
+    if rule == "V-05":
+        return "문서에 적힌 세율로 계산한 세금이 문서의 세금 금액과 달라요. 세율과 세금을 거래처에 확인하세요."
     if rule == "R-13":
         return (f"결제 조건은 {doc.get('payment_terms')}인데 문서의 결제 기한은 {_date_ko(doc.get('due_date'))}이에요. "
                 "어느 쪽이 맞는지 거래처에 확인하세요.")
@@ -177,6 +180,60 @@ def items_without_amounts(d: dict, t: dict, disc, tot) -> list[dict]:
              "reason": f"품목 금액이 없어 수량×단가로 계산: 품목+운송비+세금−할인 = {calc}, 문서 총액 = {tot}"}]
 
 
+TAX_WORD = r"(?<![a-z])(?:vat|tax|gst|hst|pst|qst|[cis]gst|mwst|ust|iva|tva|btw|moms|igv|ppn|sst)|부가세|부가가치세|세금|세율|消費税|税"
+
+
+def _rate_printed(rate: Decimal, pdf_text: str | None, label: str | None = None) -> bool:
+    """세율이 PDF 글자에 세금 이름 가까이(앞 40자, 뒤 20자) % 로 인쇄되어 있는가 (VAT 15%, Tax 8.25 %, MwSt 19,0%).
+    세금과 상관없는 % 는 세지 않는다: 시연 송장의 'A 15% restocking fee'를 VLM 이 세율로 가져왔다."""
+    if not pdf_text:
+        return False
+    flat = re.sub(r"\s+%", "%", " ".join(pdf_text.split()))
+    pc = rate * 100
+    forms = {f"{pc.normalize():f}", f"{pc:.1f}", f"{pc:.2f}"} | ({f"{int(pc)}"} if pc == pc.to_integral_value() else set())
+    forms |= {x.replace(".", ",") for x in forms}
+    word = re.compile(TAX_WORD + (("|" + re.escape(label)) if label and label.strip() else ""), re.I)
+    for x in forms:
+        for m in re.finditer(r"(?<![\d.,])" + re.escape(x) + "%", flat):
+            if word.search(flat[max(0, m.start() - 40): m.end() + 20]):
+                return True
+    return False
+
+
+def check_tax_rate(d: dict, pdf_text: str | None) -> list[dict]:
+    """세금 줄의 세율 × 과세 금액 = 세금 인지 (V-05). 과세 금액은 문서마다 달라 후보 중 하나라도 맞으면 통과.
+    시연 송장에는 세율이 인쇄되어 있지 않은데 VLM 이 PDF 에서는 15%, 스캔에서는 0% 를 지어냈다 (12-04 스캔·사진 시험).
+      - 금액과 맞지 않고 PDF 글자에 그 세율이 인쇄되어 있으면 → 문서가 틀림, 확인 필요(review)
+      - 인쇄 확인이 안 되면(PDF 에 없음, 스캔·사진) → 지어낸 값으로 보고 세율을 비움(fixed)"""
+    t = d.get("totals") if isinstance(d.get("totals"), dict) else {}
+    taxes = [x for x in t.get("taxes") or [] if isinstance(x, dict)]
+    if not taxes:
+        return []
+    g, disc, sub, fr, tot = (_dec(t.get(k)) for k in ("gross", "discount_total", "subtotal", "freight", "total"))
+    tax = _tax(t)
+    lts = [_dec(x.get("line_total")) for x in d.get("items") or [] if isinstance(x, dict)]
+    bases = {b for b in (sub, g, (g - abs(disc)) if g is not None and disc else None,
+                         sum(lts) if lts and None not in lts else None,
+                         (tot - tax) if tot is not None else None, (tot - tax - fr) if tot is not None and fr else None) if b}
+    bases |= {b + fr for b in list(bases) if fr}
+    out = []
+    for i, x in enumerate(taxes):
+        rate, amt = _dec(x.get("rate")), _dec(x.get("amount"))
+        if rate is None or amt is None or not bases:
+            continue
+        if any(abs(rate * b - amt) <= b * Decimal("0.0006") + TOL for b in bases):
+            continue
+        path = f"totals.taxes[{i}].rate"
+        reason = f"세율 {rate} × 과세 금액이 세금 {amt} 과 맞지 않음 (가능한 과세 금액 {', '.join(str(b) for b in sorted(bases))})"
+        if _rate_printed(rate, pdf_text, x.get("label")):
+            out.append({"rule": "V-05", "path": path, "action": "review", "reason": reason})
+        else:
+            x["rate"] = None
+            out.append({"rule": "V-05", "path": path, "action": "fixed", "before": str(rate), "after": None,
+                        "reason": reason + ", 문서에 인쇄된 세율도 없어 비움"})
+    return out
+
+
 def validate(doc: dict, pdf_text: str | None, today: dt.date, repaired: str | None = None) -> dict:
     """repaired: VLM 출력 JSON 을 고쳐 읽었을 때의 설명 (extraction.extract). 있으면 V-04 로 알린다."""
     out = postprocess(doc, pdf_text=pdf_text, prompt_text=extraction.prompt_text())
@@ -188,6 +245,9 @@ def validate(doc: dict, pdf_text: str | None, today: dt.date, repaired: str | No
         out["flags"].insert(0, fixed)
     have = {(f.get("rule"), f.get("path")) for f in out["flags"]}
     out["flags"] += [f for f in check_gross(out["doc"]) if (f["rule"], f["path"]) not in have]
+    rate = check_tax_rate(out["doc"], pdf_text)
+    gone = {f["path"] for f in rate if f["action"] == "fixed"}       # 비운 칸의 다른 경고(R-19 등)는 뺀다
+    out["flags"] = [f for f in out["flags"] if f.get("path") not in gone] + rate
     d, flags = out["doc"], out["flags"]
     issues = []
     for f in flags:

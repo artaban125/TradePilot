@@ -187,3 +187,21 @@ class RuleEvidence(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WrongActor(unittest.TestCase):
+    """할 일의 주어가 바뀐 것(상대가 하는 일)과 끝난 일을 거른다 (12-04 할 일 관점 시험)"""
+
+    def test_cases(self):
+        from generation import wrong_actor
+        self.assertTrue(wrong_actor("25kg 초과 패키지는 거절하기", "Packages exceeding 25 kg will be refused."))
+        self.assertTrue(wrong_actor("오후 5시 이후 배송 받지 않기", "Deliveries made after 5 pm will not be accepted."))
+        self.assertTrue(wrong_actor("PO 번호 없는 송장은 돌려보내기", "Invoices without our PO number will be returned unpaid."))
+        self.assertTrue(wrong_actor("예치금 받기", "We have received your deposit of USD 2,000."))
+        self.assertFalse(wrong_actor("상자 무게를 25kg 이하로 맞추기", "Packages exceeding 25 kg will be refused."))
+        self.assertFalse(wrong_actor("포장명세서 없이 도착하면 거절될 수 있으니 포장명세서 보내기", "Shipments arriving without a packing list will be rejected."))
+        self.assertTrue(wrong_actor("25kg 초과 패키지는 받지 않도록 하기", "Packages exceeding 25 kg will be refused."))
+        self.assertFalse(wrong_actor("발주서에 서명해 돌려보내기", "Kindly countersign this order and send it back to us."))
+        self.assertFalse(wrong_actor("손상 사진 보내기", "The goods were damaged in transit; please send photos."))
+        self.assertTrue(wrong_actor("송장 수령 후 90일 내 결제하기", "Payment terms are 90 days from receipt of invoice.", is_po=True))
+        self.assertFalse(wrong_actor("송장 수령 후 90일 내 결제하기", "Payment terms are 90 days from receipt of invoice."))
