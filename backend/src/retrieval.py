@@ -451,7 +451,8 @@ class Retriever:
         ev = []
         for k, v in w.items():
             if k == "flag":
-                hit = [f for f in flags if f.get("rule") == v and ("path" not in w or f.get("path") == w["path"])]
+                # 문서 전체 표시(path "*", 예: 스캔 문서라 인쇄 확인 불가)는 칸의 문제가 아니므로 path: "*" 로 적은 규칙만 받는다
+                hit = [f for f in flags if f.get("rule") == v and (f.get("path") == w["path"] if "path" in w else f.get("path") != "*")]
                 ev += [{"path": f.get("path"), "reason": f.get("reason")} for f in hit]
             elif k == "path":
                 continue

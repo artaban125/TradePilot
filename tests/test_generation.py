@@ -1,0 +1,148 @@
+"""LLM 2차 시험 (GPU 없이 가짜 LLM): 쉬운 해설(수정할 내용 4번), 요청 사항에서 뽑는 할 일(6번), 규칙 근거 칸(13번)."""
+import copy
+import datetime as dt
+import json
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "backend" / "src"))
+import generation as G  # noqa: E402
+import llm  # noqa: E402
+from retrieval import Retriever  # noqa: E402
+from validation import validate  # noqa: E402
+
+TODAY = dt.date(2024, 10, 14)
+R = Retriever()
+
+
+def demo(name):
+    return json.loads((ROOT / "backend" / "mock" / f"demo_{name}.json").read_text(encoding="utf-8"))["extraction"]
+
+
+def prepared(name):
+    v = validate(copy.deepcopy(demo(name)), None, TODAY)
+    rag = R.retrieve(v["doc"], v["flags"], TODAY)
+    ko = {f["path"]: f["ko"] for f in rag["fields"] if f.get("ko")}
+    return v, rag, ko
+
+
+class Fake:
+    def __init__(self, answers):
+        self.answers, self.calls = list(answers), []
+
+    def generate(self, chats, max_new_tokens=0, temperature=0.0):
+        self.calls.append(chats)
+        return [self.answers.pop(0) for _ in chats]
+
+
+def run(name, answers):
+    v, rag, ko = prepared(name)
+    fake = Fake(answers)
+    with mock.patch.object(llm, "available", lambda: True), mock.patch.object(llm, "get", lambda: fake):
+        out = G.generate(v["doc"], ko, v["issues"], v["key_date"], ko.get("currency"), None)
+    return out, fake, v, rag
+
+
+GOOD_PO = ("독일 Hamburg의 Global Bike Retailers GmbH가 우리 회사(Hanbit Bike Co., Ltd.)에 자전거 20대와 헬멧, 페달을 주문한 발주서입니다.\n\n"
+           "주문 금액은 모두 **20,995.00유로**이고, 대금은 전신환 송금으로 30%를 먼저 받고 잔금은 선하증권 사본을 보낸 뒤 받습니다.\n\n"
+           "2024년 11월 15일까지 부산항에서 배에 실으면 됩니다.")
+GOOD_INV = ("영국 Manchester의 Atlas Cycles Ltd.가 우리 회사(Hanbit Bike Co., Ltd.)에 자전거와 용품을 팔고 보낸 송장입니다.\n\n"
+            "물건값 12,814.65파운드에서 할인 243.01파운드를 빼고 운송비와 세금을 더해 **총 15,691.93파운드**입니다.\n\n"
+            "이 금액을 2024년 10월 21일까지 NatWest 계좌로 송금하면 됩니다.")
+
+
+class Facts(unittest.TestCase):
+    def test_only_values_in_korean(self):
+        v, rag, ko = prepared("inv")
+        f = G.facts(v["doc"], ko, v["issues"], v["key_date"], ko.get("currency"))
+        self.assertNotIn(None, f.values())
+        self.assertFalse(any(isinstance(x, bool) for x in f.values()))
+        self.assertNotIn("인도 조건", f)                         # 값이 없으면 넣지 않음
+        self.assertIn("Hanbit Bike", f["구매한 회사(우리 회사)"])
+        self.assertIn("Atlas Cycles", f["판매한 회사(보낸 곳)"])
+        self.assertEqual(f["할인"], "243.01")
+        self.assertTrue(any("11" in x for x in f["품목"]))
+
+    def test_estimated_date_in_words(self):
+        v, rag, ko = prepared("err")
+        f = G.facts(v["doc"], ko, v["issues"], v["key_date"], None)
+        self.assertIn("문서에 없어 결제 조건 Net 30으로 계산한 날짜", f["결제 기한"])
+        self.assertTrue(f["확인 필요"])
+        self.assertNotIn("비고", f)                              # 확인할 문제가 있으면 비고는 체크리스트에 맡긴다
+
+    def test_po_roles(self):
+        v, rag, ko = prepared("po")
+        f = G.facts(v["doc"], ko, v["issues"], v["key_date"], None)
+        self.assertIn("Global Bike", f["주문한 회사(발주처)"])
+        self.assertIn("Hanbit", f["주문받은 회사(우리 회사, 공급사)"])
+
+    def test_bold(self):
+        self.assertEqual(G.tidy("**송금하기 전에 확인하세요.**\n\n둘째 문단."), ["**송금하기 전에 확인하세요.**", "둘째 문단."])
+        self.assertEqual(G.tidy("*2024년 11월 15일**까지 선적합니다."), ["2024년 11월 15일까지 선적합니다."])   # 짝이 안 맞으면 지움
+        self.assertEqual(G.tidy("- 첫째\n\n1. 둘째"), ["첫째", "둘째"])
+
+
+class ExplanationCheck(unittest.TestCase):
+    def setUp(self):
+        v, rag, ko = prepared("inv")
+        self.f = G.facts(v["doc"], ko, v["issues"], v["key_date"], ko.get("currency"))
+
+    def test_good(self):
+        self.assertEqual(G.explanation_problems(GOOD_INV, self.f), [])
+
+    def test_bad(self):
+        for text, word in [(GOOD_INV + "\n\n결제 기한은 false로 되어 있습니다.", "false"),
+                           (GOOD_INV + "\n\n기한 추정 여부도 확인했습니다.", "추정 여부"),
+                           (GOOD_INV.replace("10월 21일", "1월 21일"), "날짜"),
+                           (GOOD_INV + "\n\n인도 조건은 명시되지 않았습니다.", "명시"),
+                           ("한 문단만 씁니다.", "문단")]:
+            self.assertTrue(any(word in b for b in G.explanation_problems(text, self.f)), text)
+
+
+class Flow(unittest.TestCase):
+    def test_retry_then_ok(self):
+        (text, src, todos), fake, _, _ = run("inv", [GOOD_INV + "\n\n결제 기한은 false입니다.", "[]", GOOD_INV])
+        self.assertEqual((src, text), ("llm", GOOD_INV))
+        self.assertIn("false", fake.calls[1][0][-1]["content"])
+
+    def test_two_bad_answers_use_template(self):
+        (text, src, _), _, _, _ = run("inv", ["한 문단.", "[]", "또 한 문단."])
+        self.assertEqual(src, "template")
+        self.assertIn("15,691.93", text)
+
+    def test_request_todos(self):
+        ans = ('[{"문장": 1, "할 일": "자전거를 한 대씩 포장하고 상자마다 발주 번호 적기"}, {"문장": 2, "할 일": "선적 전 사진 보내기"},'
+               ' {"문장": 2, "할 일": "선적 3일 전 사진 보내기"}, {"문장": 9, "할 일": "없는 문장"}]')
+        (text, src, todos), fake, v, rag = run("po", [GOOD_PO, ans])
+        self.assertEqual(src, "llm")
+        self.assertEqual([t["text"] for t in todos], ["자전거를 한 대씩 포장하고 상자마다 발주 번호 적기", "선적 전 사진 보내기"])
+        self.assertEqual({t["source"] for t in todos}, {"llm"})
+        self.assertIn("Please pack each bicycle", todos[0]["evidence"])
+        cl = G.checklist(v["doc"], rag["rules"], v["issues"], v["key_date"], None, todos, rag["terms"])
+        self.assertEqual(cl[0]["text"], todos[0]["text"])          # 발주서는 송금 할 일이 없어 맨 위
+        self.assertIn("1", json.dumps(fake.calls[0][1][-1], ensure_ascii=False))
+
+    def test_bad_json(self):
+        (_, _, todos), _, _, _ = run("po", [GOOD_PO, "할 일이 없습니다"])
+        self.assertEqual(todos, [])
+
+
+class RuleEvidence(unittest.TestCase):
+    def test_scan_does_not_trigger_missing_value_rule(self):   # 스캔·사진: 인쇄 확인 불가(R-19 *)만으로 CHK-08 을 걸지 않음
+        v, rag, ko = prepared("inv")
+        self.assertIn(("R-19", "*"), [(f["rule"], f["path"]) for f in v["flags"]])
+        self.assertNotIn("CHK-08", [r["id"] for r in rag["rules"]])
+
+    def test_term_rules_get_field(self):                       # 13번: 용어로 걸린 규칙도 근거 칸이 있어야 함
+        v, rag, ko = prepared("inv")
+        cl = G.checklist(v["doc"], rag["rules"], v["issues"], v["key_date"], None, [], rag["terms"])
+        by = {c["rule_id"]: c["source_fields"] for c in cl if c["rule_id"]}
+        self.assertTrue(by, cl)
+        self.assertTrue(all(by.values()), by)
+
+
+if __name__ == "__main__":
+    unittest.main()

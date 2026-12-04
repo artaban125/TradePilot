@@ -1,9 +1,15 @@
-"""[6] LLM 2차 (W-08): 쉬운 해설 + 부서별 체크리스트.
+"""[6] LLM 2차 (W-08): 쉬운 해설 + 체크리스트.
 
 - 해설: members/hbj/ux/LLM_출력규칙.md (3~4문단, 문단 사이 \\n\\n, 문서 → 금액 → 기한·송금 → 확인할 일).
-  mock = backend/mock 의 llm2.explanation / model = LLM / LLM이 없으면 정해진 틀로 만든 문장(숫자는 코드 값만).
-- 체크리스트: mock = llm2.checklist / 그 밖 = 키워드 RAG가 고른 대응 규칙(knowledge/rules.yaml)의 todo 를 그대로 씀
-  (LLM이 할 일을 지어내지 않게, 설계서 P1).
+  mock = backend/mock 의 llm2.explanation / model = LLM / LLM이 없거나 검사에 두 번 걸리면 정해진 틀로 만든 문장.
+  LLM 에는 값이 있는 사실만 한국어로 준다 (값이 없는 항목·true/false 를 주면 "명시되지 않았습니다", "false로 설정" 같은 말을 쓴다).
+- 체크리스트 (위에서부터)
+  1. 송장의 송금 할 일 (코드가 만듦. 금액 검산에 걸리면 먼저 확인하게 함)
+  2. 비고·요청 사항에서 LLM 이 뽑은 할 일. 어느 문장에서 나왔는지 함께 받아 확인하고, 원문에 없는 숫자가 있으면 버린다.
+     화면에는 ✦(AI 작성)로 보인다 (source = "llm")
+  3. 키워드 RAG 가 고른 대응 규칙(knowledge/rules.yaml)의 todo
+  mock = llm2.checklist
+- 해설과 할 일 뽑기는 GPU 에서 한꺼번에 처리한다.
 """
 from __future__ import annotations
 
@@ -11,12 +17,65 @@ import json
 import re
 
 import llm
-from translation import numbers
+from translation import numbers, sentences
 
 DEPT = {"경리": "finance", "재무": "finance", "구매": "purchasing", "생산": "production", "물류": "logistics"}
-RULES_MD = ("해설 규칙: 3~4문단, 문단 사이는 빈 줄 하나. 문단 안에서 줄을 바꾸지 않는다. 순서는 ① 무슨 문서(누가 어느 나라에서 누구에게 무엇을) "
-            "② 금액 구성 → 총액 ③ 기한·송금(발주서는 선적) ④ 확인할 일(확인 필요가 있으면 반드시 따로 한 문단, 단정하지 말고 확인 요청). "
-            "문체는 '~입니다'. 금액은 '15,691.93파운드', 날짜는 '2024년 10월 21일'. 아래 사실에 없는 숫자는 쓰지 않는다. 마크다운을 쓰지 않는다.")
+MAX_NEW_TOKENS = 700
+CUR_WORD = {"GBP": "파운드", "EUR": "유로", "USD": "달러", "KRW": "원", "JPY": "엔", "CNY": "위안", "CHF": "스위스 프랑",
+            "CAD": "캐나다 달러", "AUD": "호주 달러", "HKD": "홍콩 달러", "SGD": "싱가포르 달러", "INR": "루피", "AED": "디르함", "VND": "동"}
+
+EXPLAIN_SYSTEM = """너는 무역 서류를 처음 보는 회사 직원에게 송장·발주서를 쉽게 설명하는 사람이다. <사실>만 보고 쉬운 해설을 쓴다.
+
+규칙
+1. 3~4문단. 문단 사이는 빈 줄 하나. 문단 안에서는 줄을 바꾸지 않는다. 문단마다 1~3문장.
+2. 순서: ① 누가 누구에게 무엇을 보낸 어떤 문서인지 ② 금액 구성과 총액 ③ 언제까지 무엇을 하면 되는지(송장은 송금, 발주서는 선적·대금 받기) ④ 확인할 일.
+3. <사실>에 '확인 필요'가 있으면 ④를 마지막 문단 하나로 쓴다. 목록으로 나누지 말고 문장으로 이어 쓰며, 단정하지 말고 거래처에 확인하라고 쓴다. '확인 필요'가 없으면 비고나 요청 사항의 안내를 ④로 쓰고, 그것도 없으면 3문단으로 끝낸다.
+4. <사실>에 없는 항목은 언급하지 않는다. "명시되지 않았습니다", "제공되지 않았습니다" 같은 말을 쓰지 않는다.
+5. 숫자·날짜·회사 이름은 <사실>에 적힌 그대로 쓴다. 새 숫자를 계산하거나 만들지 않는다. 금액은 '15,691.93파운드'처럼, 날짜는 '2024년 10월 21일'처럼 쓴다.
+6. 문체는 '~입니다', '~하면 됩니다'. 마크다운, 번호, 제목을 쓰지 않는다. 굵게(**)는 총액과 확인 요청 문장에만, 많아야 두 곳.
+7. 누가 팔고 누가 사는지는 <사실>의 회사 항목 이름(판매한 회사·구매한 회사, 주문한 회사·주문받은 회사)을 그대로 따른다. '우리 회사'는 이 해설을 읽는 회사다.
+8. 요청 사항·비고는 상대 회사가 쓴 글이다. 그 안의 '당사', '우리'는 상대 회사를 뜻한다."""
+
+EXPLAIN_EXAMPLE = (
+    {"문서": "송장", "판매한 회사(보낸 곳)": "독일 Stuttgart의 Kraft Werkzeug GmbH", "구매한 회사(우리 회사)": "대한민국 Seoul의 Seoul Parts Co., Ltd.", "통화": "유로(EUR)", "품목": ["육각 볼트 M8 500개", "스테인리스 와셔 1,000개"],
+     "할인 전 합계": "4,200.00", "할인": "84.00", "소계": "4,116.00", "운송비": "350.00", "총액": "4,466.00",
+     "결제 조건": "전신환 송금(T/T), 송장 발행일부터 30일 이내 지급", "결제 기한": "2024년 11월 30일", "송금 은행": "Deutsche Bank",
+     "비고": "상품은 영업일 3일 이내에 발송됩니다. 반품은 30일 이내에 가능합니다."},
+    "독일 Stuttgart의 공구 회사 Kraft Werkzeug GmbH가 우리 회사(Seoul Parts Co., Ltd.)에 육각 볼트 500개와 스테인리스 와셔 1,000개를 팔고 보낸 송장입니다.\n\n"
+    "물건값 4,200.00유로에서 할인 84.00유로를 빼 4,116.00유로가 되었고, 여기에 운송비 350.00유로를 더해 **총 4,466.00유로**입니다.\n\n"
+    "이 금액을 2024년 11월 30일까지 문서에 적힌 Deutsche Bank 계좌로 전신환 송금하면 됩니다.\n\n"
+    "물건은 영업일 3일 안에 발송되고, 반품은 30일 안에 할 수 있습니다.")
+EXPLAIN_EXAMPLE_CHECK = (
+    {"문서": "송장", "판매한 회사(보낸 곳)": "미국 Chicago의 Lakeview Supply Inc.", "구매한 회사(우리 회사)": "대한민국 Incheon의 Hana Trading Co., Ltd.",
+     "통화": "미국 달러(USD)", "품목": ["LED 패널 조명 600x600 200개"], "소계": "8,400.00", "운송비": "600.00", "총액": "9,100.00",
+     "결제 조건": "30일 이내 지급 (Net 30)", "결제 기한": "2024년 12월 15일 (문서에 없어 결제 조건 Net 30으로 계산한 날짜)",
+     "확인 필요": ["총액이 맞지 않아요: 품목·운송비·세금을 더하면 9,000.00 USD인데 문서에는 9,100.00 USD로 적혀 있어요. 송금하기 전에 거래처에 정확한 금액을 확인하세요.",
+                "결제 기한이 문서에 없어요: 결제 조건(Net 30)으로 계산하면 2024년 12월 15일이에요. 거래처에 기한을 확인하세요."]},
+    "미국 Chicago의 Lakeview Supply Inc.가 우리 회사(Hana Trading Co., Ltd.)에 LED 패널 조명 200개를 팔고 보낸 송장입니다.\n\n"
+    "물건값 8,400.00달러에 운송비 600.00달러를 더하면 9,000.00달러인데, 문서에는 총액이 9,100.00달러로 적혀 있습니다.\n\n"
+    "결제 기한은 문서에 없어 결제 조건(Net 30)으로 계산하면 2024년 12월 15일입니다.\n\n"
+    "**송금하기 전에 거래처에 정확한 총액과 결제 기한을 먼저 확인하세요.**")
+
+TODO_SYSTEM = """너는 무역 서류의 비고·요청 사항에서 우리 회사가 해야 할 일을 뽑는다.
+
+규칙
+1. <문장>의 각 문장을 보고, 우리 회사가 직접 해야 하거나 챙겨야 할 일이 있을 때만 할 일로 쓴다. 인사말, 단순 안내, 거래처가 하는 일은 뺀다.
+2. 할 일은 '~하기'로 끝나는 한국어 한 줄로, 짧고 구체적으로 쓴다. 무역 용어는 한국어로 쓴다 (proforma invoice → 견적송장, packing list → 포장명세서).
+5. 문장은 상대 회사가 쓴 글이다. 그 안의 our, we, us 는 상대 회사(송장은 판매자, 발주서는 발주처)를 뜻하고, you, your 가 우리 회사다.
+3. 숫자·기간·번호는 그 문장에 있는 것만 쓴다. 새 숫자를 만들지 않는다.
+4. 결과는 JSON 배열 하나로만 쓴다. 항목은 {"문장": 문장 번호, "할 일": "..."}. 할 일이 없으면 [] 를 쓴다."""
+
+TODO_EXAMPLES = [
+    ("송장 (우리 회사는 물건을 사는 쪽)",
+     ["Goods dispatched within 3 business days.", "Tracking number will be sent by email.", "Thank you for your business."],
+     '[{"문장": 2, "할 일": "이메일로 오는 배송 조회 번호 확인하기"}]'),
+    ("발주서 (우리 회사는 주문을 받은 공급사)",
+     ["Please label every pallet with the PO number.", "Send the packing list 2 days before shipment.",
+      "Please state our order number on your delivery note.", "Acknowledge receipt of this order by signing below."],
+     '[{"문장": 1, "할 일": "팔레트마다 발주 번호 라벨 붙이기"}, {"문장": 2, "할 일": "선적 2일 전까지 포장명세서 보내기"},'
+     ' {"문장": 3, "할 일": "납품서에 발주처의 주문 번호 적기"}, {"문장": 4, "할 일": "발주서에 서명해 받았다고 발주처에 알리기"}]'),
+]
+TODO_PATHS = ("instructions", "notes", "payment_instructions")
 
 
 def _money(v):
@@ -34,34 +93,65 @@ def _date_ko(v):
         return None
 
 
+def _place(p: dict | None, ko: dict, path: str) -> str | None:
+    if not p or not p.get("name"):
+        return None
+    where = " ".join(x for x in (ko.get(path + ".country") or p.get("country"), p.get("city")) if x)
+    return f"{where}의 {p['name']}" if where else p["name"]
+
+
 def facts(doc: dict, ko: dict, issues: list, kd: dict, cur_ko: str | None) -> dict:
-    P, t = doc.get("parties") or {}, doc.get("totals") or {}
+    """해설에 쓸 사실. 값이 있는 것만, 화면에 보이는 한국어로."""
+    P, t, tr = doc.get("parties") or {}, doc.get("totals") or {}, doc.get("trade") or {}
     is_po = doc.get("doc_type") == "purchase_order"
-    frm, to = (P.get("issuer"), P.get("vendor")) if is_po else (P.get("issuer"), P.get("bill_to"))
-    return {
+    us_path = "parties.vendor" if is_po else "parties.bill_to"
+    us = (P.get("vendor") if is_po else P.get("bill_to")) or {}
+    items = []
+    for i, it in enumerate(doc.get("items") or []):
+        name = ko.get(f"items[{i}].description") or it.get("description")
+        if name:
+            try:
+                n = float(it.get("quantity"))
+                qty = f" {n:,.0f}" if n.is_integer() else f" {n:,}"
+                qty += ko.get(f"items[{i}].unit") or it.get("unit") or "개"
+            except (TypeError, ValueError):
+                qty = ""
+            items.append(f"{name}{qty}")
+    if len(items) > 6:
+        items = items[:6] + [f"그 밖에 {len(items) - 6}가지"]
+    inc = " ".join(x for x in (ko.get("trade.incoterms.rule") or (tr.get("incoterms") or {}).get("rule"), (tr.get("incoterms") or {}).get("place")) if x)
+    when = _date_ko(kd.get("value"))
+    f = {
         "문서": "발주서" if is_po else "송장",
-        "보낸 곳": frm and {"이름": frm.get("name"), "나라": ko.get("parties.issuer.country") or frm.get("country"), "도시": frm.get("city")},
-        "받는 곳": to and {"이름": to.get("name"), "나라": ko.get("parties.vendor.country" if is_po else "parties.bill_to.country") or to.get("country")},
+        ("주문한 회사(발주처)" if is_po else "판매한 회사(보낸 곳)"): _place(P.get("issuer"), ko, "parties.issuer"),
+        ("주문받은 회사(우리 회사, 공급사)" if is_po else "구매한 회사(우리 회사)"): _place(us, ko, us_path),
         "통화": cur_ko or doc.get("currency"),
-        "품목 수": len(doc.get("items") or []),
-        "할인 전 합계": _money(t.get("gross")), "할인": _money(t.get("discount_total")), "소계": _money(t.get("subtotal")),
-        "운송비": _money(t.get("freight")), "세금": _money(t.get("tax_total")), "총액": _money(t.get("total")),
+        "품목": items or None,
+        "할인 전 합계": _money(t.get("gross")), "할인": _money(abs(float(t["discount_total"]))) if _money(t.get("discount_total")) else None,
+        "소계": _money(t.get("subtotal")), "운송비": _money(t.get("freight")), "세금": _money(t.get("tax_total")), "총액": _money(t.get("total")),
         "결제 조건": ko.get("payment_terms") or doc.get("payment_terms"),
-        kd["label"]: _date_ko(kd["value"]), "기한 추정": kd["estimated"],
-        "은행": (doc.get("bank") or {}).get("bank_name"),
-        "인도 조건": " ".join(x for x in [((doc.get("trade") or {}).get("incoterms") or {}).get("rule"), ((doc.get("trade") or {}).get("incoterms") or {}).get("place")] if x) or None,
-        "확인 필요": [f"{i['title']}: {i['message']}" for i in issues],
+        "결제 방식": ko.get("trade.payment_method") or tr.get("payment_method"),
+        kd["label"]: when and (when + (f" (문서에 없어 결제 조건 {kd.get('basis')}으로 계산한 날짜)" if kd.get("estimated") else "")),
+        "송금 은행": (doc.get("bank") or {}).get("bank_name"),
+        "인도 조건": inc or None,
+        "선적항": tr.get("port_of_loading"), "도착항": tr.get("port_of_discharge"),
+        "요청 사항": None if issues else ko.get("instructions") or doc.get("instructions"),
+        "비고": None if issues else ko.get("notes") or doc.get("notes"),
+        "확인 필요": [f"{i['title']}: {i['message']}" for i in issues] or None,
     }
+    return {k: v for k, v in f.items() if v not in (None, "", [])}
 
 
 def _template(f: dict, kd: dict) -> str:
     """LLM이 없을 때: 숫자는 코드 값만 쓰는 정해진 틀 (해설 규칙과 같은 문단 순서)."""
-    cur = f.get("통화") or ""
-    frm, to = f.get("보낸 곳") or {}, f.get("받는 곳") or {}
-    p1 = f"{frm.get('나라') or ''}의 {frm.get('이름') or '거래처'}가 {to.get('이름') or '우리 회사'}에 보낸 {f['문서']}입니다. 품목은 {f['품목 수']}가지입니다."
+    cur = CUR_WORD.get((re.search(r"\(([A-Z]{3})\)", f.get("통화") or "") or [None, None])[1], "")
+    goods = ", ".join(f.get("품목", [])[:3])
+    frm = f.get("판매한 회사(보낸 곳)") or f.get("주문한 회사(발주처)") or "거래처"
+    to = f.get("구매한 회사(우리 회사)") or f.get("주문받은 회사(우리 회사, 공급사)") or "우리 회사"
+    p1 = f"{frm}가 {to}에 보낸 {f['문서']}입니다." + (f" 품목은 {goods} 등입니다." if goods else "")
     parts = []
     if f.get("할인") and f.get("할인 전 합계"):
-        parts.append(f"물건값 {f['할인 전 합계']}{cur}에서 할인 {f['할인']}{cur}을 빼고")
+        parts.append(f"물건값 {f['할인 전 합계']}{cur}에서 할인 {f['할인']}{cur}{'을' if cur in ('원', '엔', '동') else '를'} 빼고")
     if f.get("운송비"):
         parts.append(f"운송비 {f['운송비']}{cur}")
     if f.get("세금"):
@@ -69,13 +159,17 @@ def _template(f: dict, kd: dict) -> str:
     p2 = (", ".join(parts) + "를 더해 " if parts else "") + f"총액은 {f.get('총액') or '-'}{cur}입니다."
     when = f.get(kd["label"])
     if f["문서"] == "송장":
-        p3 = (f"{kd['label']}은 {when}입니다" + (" (문서에 없어 결제 조건으로 계산한 날짜)" if f.get("기한 추정") else "") + (f". {f['은행']} 계좌로 송금합니다." if f.get("은행") else ".")) if when else "결제 기한이 문서에 없습니다."
+        p3 = (f"{kd['label']}은 {when}입니다" + (f". {f['송금 은행']} 계좌로 송금하면 됩니다." if f.get("송금 은행") else ".")) if when else "결제 기한이 문서에 없습니다."
     else:
         p3 = (f"{kd['label']}은 {when}입니다" + (f", 인도 조건은 {f['인도 조건']}입니다." if f.get("인도 조건") else ".")) if when else "선적 날짜가 문서에 없습니다."
     paras = [p1, p2, p3]
-    if f["확인 필요"]:
+    if f.get("확인 필요"):
         paras.append("확인이 필요한 곳이 있습니다. " + " ".join(f["확인 필요"]))
     return "\n\n".join(paras)
+
+
+# ---------------------------------------------------------------- 해설 검사
+BANNED = re.compile(r"(?<![A-Za-z])(?:true|false|null|None|JSON)(?![A-Za-z])|추정 여부|명시되(?:어 있지|지) 않|제공되지 않|기재되어 있지 않|<사실>|사실\(")
 
 
 def wrong_numbers(text: str, f: dict) -> list[str]:
@@ -87,19 +181,110 @@ def wrong_numbers(text: str, f: dict) -> list[str]:
     return bad + [f"{m}월 {d}일" for m, d in dates(text) - dates(src)]
 
 
-def explanation(doc, ko, issues, kd, cur_ko, mock: dict | None) -> tuple[str, str]:
-    """반환 (해설, 출처: mock|llm|template)."""
+def tidy(text: str) -> list[str]:
+    if text.count("**") % 2:
+        text = text.replace("**", "")
+    return [re.sub(r"^(?:[①-⑩]|\d+[.)]|[-•]|\*(?!\*))\s*", "", p.strip()).replace("\n", " ") for p in text.replace("\r", "").split("\n\n") if p.strip()]
+
+
+def explanation_problems(text: str, f: dict) -> list[str]:
+    paras, bad = tidy(text), []
+    if not 3 <= len(paras) <= 4 and not (len(paras) == 2 and len(f) <= 6):
+        bad.append(f"문단이 {len(paras)}개임 (3~4문단)")
+    w = wrong_numbers(text, f)
+    if w:
+        bad.append("사실에 없는 숫자·날짜: " + ", ".join(w))
+    m = BANNED.search(text)
+    if m:
+        bad.append(f"쓰면 안 되는 말: {m.group(0)}")
+    if re.search(r"^#|\n#|^\s*[-*] ", text, re.M) or text.count("**") > 4:
+        bad.append("마크다운·목록을 씀")
+    if f.get("확인 필요") and not re.search(r"확인", paras[-1] if paras else ""):
+        bad.append("확인 필요가 있는데 마지막 문단에 확인 요청이 없음")
+    return bad
+
+
+def _explain_chat(f: dict) -> list[dict]:
+    user = lambda x: "<사실>\n" + json.dumps(x, ensure_ascii=False, indent=1) + "\n</사실>"  # noqa: E731
+    chat = [{"role": "system", "content": EXPLAIN_SYSTEM}]
+    for ex_f, ex_t in (EXPLAIN_EXAMPLE_CHECK if f.get("확인 필요") else EXPLAIN_EXAMPLE,):
+        chat += [{"role": "user", "content": user(ex_f)}, {"role": "assistant", "content": ex_t}]
+    return chat + [{"role": "user", "content": user(f)}]
+
+
+# ---------------------------------------------------------------- 요청 사항 → 할 일
+def request_sentences(doc: dict) -> list[tuple[str, str]]:
+    """[(칸 경로, 문장)] 비고·요청 사항·지급 안내의 문장."""
+    out = []
+    for p in TODO_PATHS:
+        v = doc.get(p)
+        if isinstance(v, str) and v.strip():
+            for line in v.split("\n"):
+                out += [(p, line[a:b].strip()) for a, b in sentences(line, []) if len(line[a:b].strip()) > 3]
+    return out[:12]
+
+
+def _todo_chat(doc: dict, sents: list[tuple[str, str]]) -> list[dict]:
+    who = "발주서 (우리 회사는 주문을 받은 공급사)" if doc.get("doc_type") == "purchase_order" else "송장 (우리 회사는 물건을 사는 쪽)"
+    user = lambda kind, ss: f"<문서>{kind}</문서>\n<문장>\n" + "\n".join(f"{i}. {s}" for i, s in enumerate(ss, 1)) + "\n</문장>"  # noqa: E731
+    chat = [{"role": "system", "content": TODO_SYSTEM}]
+    for kind, ss, ans in TODO_EXAMPLES:
+        chat += [{"role": "user", "content": user(kind, ss)}, {"role": "assistant", "content": ans}]
+    return chat + [{"role": "user", "content": user(who, [s for _, s in sents])}]
+
+
+def parse_todos(text: str, sents: list[tuple[str, str]]) -> list[dict]:
+    """LLM 답 → 할 일. 문장 번호가 맞고, 한국어이고, 원문 문장에 없는 숫자가 없는 것만."""
+    m = re.search(r"\[.*\]", text, re.S)
+    try:
+        rows = json.loads(m.group(0)) if m else []
+    except json.JSONDecodeError:
+        return []
+    out, seen = [], set()
+    for r in rows if isinstance(rows, list) else []:
+        if not isinstance(r, dict):
+            continue
+        n, t = r.get("문장"), str(r.get("할 일") or "").strip()
+        if not isinstance(n, int) or not 1 <= n <= len(sents) or not re.search(r"[가-힣]", t) or len(t) > 80 or t in seen:
+            continue
+        path, src = sents[n - 1]
+        if numbers(t) - numbers(src):                  # 원문에 없는 숫자
+            continue
+        seen.add(t)
+        out.append({"dept": "logistics", "text": t, "due": None, "important": False, "needs_check": False,
+                    "source_fields": [path], "rule_id": None, "source": "llm", "evidence": src})
+    return out[:5]
+
+
+# ---------------------------------------------------------------- 함께 처리
+def generate(doc, ko, issues, kd, cur_ko, mock: dict | None) -> tuple[str, str, list[dict]]:
+    """(해설, 해설 출처 mock|llm|template, 요청 사항에서 뽑은 할 일)."""
     if mock is not None and mock.get("explanation"):
-        return mock["explanation"], "mock"
+        return mock["explanation"], "mock", []
     f = facts(doc, ko, issues, kd, cur_ko)
-    if llm.available():
-        text = llm.generate(RULES_MD, "사실(JSON):\n" + json.dumps(f, ensure_ascii=False))
-        paras = [re.sub(r"^[①-⑩]\s*", "", p.strip()) for p in text.replace("\r", "").split("\n\n") if p.strip()]
-        if 2 <= len(paras) <= 5 and not wrong_numbers(text, f):   # 숫자를 지어냈으면 정해진 틀로 쓴다
-            return "\n\n".join(p.replace("\n", " ") for p in paras), "llm"
-    return _template(f, kd), "template"
+    if not llm.available():
+        return _template(f, kd), "template", []
+    sents = request_sentences(doc)
+    chats = [_explain_chat(f)] + ([_todo_chat(doc, sents)] if sents else [])
+    outs = llm.get().generate(chats, MAX_NEW_TOKENS)
+    text, todos = outs[0], parse_todos(outs[1], sents) if sents else []
+    bad = explanation_problems(text, f)
+    if bad:                                            # 한 번 더: 무엇이 틀렸는지 알려 준다
+        again = chats[0] + [{"role": "assistant", "content": text},
+                            {"role": "user", "content": "문제가 있다: " + "; ".join(bad) + ". 규칙을 지켜 해설만 다시 써라."}]
+        text = llm.get().generate([again], MAX_NEW_TOKENS)[0]
+        if explanation_problems(text, f):
+            return _template(f, kd), "template", todos
+    return "\n\n".join(tidy(text)), "llm", todos
 
 
+def explanation(doc, ko, issues, kd, cur_ko, mock: dict | None) -> tuple[str, str]:
+    """반환 (해설, 출처: mock|llm|template). 할 일까지 받으려면 generate() 를 쓴다."""
+    text, src, _ = generate(doc, ko, issues, kd, cur_ko, mock)
+    return text, src
+
+
+# ---------------------------------------------------------------- 체크리스트
 AMOUNT_RULES = {"R-09", "R-10", "R-11"}      # 품목 금액·소계·총액·세금 검산
 
 
@@ -115,21 +300,33 @@ def pay_text(doc: dict, issues: list) -> str:
     return f"거래처에 정확한 금액을 확인한 뒤 결제 기한까지 송금하기 ({amounts.strip()})"
 
 
-def checklist(doc: dict, rules: list, issues: list, kd: dict, mock: dict | None) -> list:
+def checklist(doc: dict, rules: list, issues: list, kd: dict, mock: dict | None,
+              todos: list | None = None, terms: list | None = None) -> list:
+    """todos: generate() 가 비고·요청 사항에서 뽑은 할 일. terms: 키워드 RAG 가 찾은 용어 (용어로 걸린 규칙의 근거 칸)."""
     if mock is not None and mock.get("checklist"):
         return mock["checklist"]
     out, seen = [], set()
     flagged = {p for i in issues for p in i["fields"]}
+    term_path = {}
+    for t in terms or []:
+        for k in (t["id"], *t.get("same_as", [])):
+            term_path.setdefault(k, t["path"])
     is_inv = doc.get("doc_type") == "invoice"
     t = doc.get("totals") or {}
     if is_inv and t.get("total"):
         out.append({"dept": "finance", "text": pay_text(doc, issues),
                     "due": kd["value"], "important": True, "needs_check": bool(flagged & {"totals.total", "due_date"}),
                     "source_fields": ["totals.total", "due_date"], "rule_id": None})
+    for x in todos or []:
+        if x["text"] not in seen:
+            seen.add(x["text"])
+            out.append(x)
     for r in rules:
         todo = r.get("todo") or []
         depts = [DEPT.get(d, "finance") for d in (r.get("dept") or ["경리"])]
         ev = [e.get("path") for e in r.get("evidence") or [] if e.get("path") and e.get("path") != "*"]
+        ev += [term_path[e["term"]] for e in r.get("evidence") or [] if e.get("term") in term_path]   # 용어로 걸린 규칙 (13번)
+        ev = list(dict.fromkeys(ev))
         for i, txt in enumerate(todo):
             if txt in seen:
                 continue

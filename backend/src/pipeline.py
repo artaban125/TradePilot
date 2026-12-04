@@ -128,8 +128,8 @@ def run(job: Job) -> None:
         llm2 = mock and mock.get("llm2")
 
         def gen():
-            ex, src = generation.explanation(val["doc"], ko, val["issues"], val["key_date"], cur_ko, llm2)
-            cl = generation.checklist(val["doc"], rag["rules"], val["issues"], val["key_date"], llm2)
+            ex, src, todos = generation.generate(val["doc"], ko, val["issues"], val["key_date"], cur_ko, llm2)
+            cl = generation.checklist(val["doc"], rag["rules"], val["issues"], val["key_date"], llm2, todos, rag["terms"])
             return ex, src, cl
         ex, src, cl = _stage(job, "generate", timings, gen)
         res = result.build(job_id=job.id, file_name=job.file_name, mode=config.MODE, ingest_info=info, val=val, rag=rag,
