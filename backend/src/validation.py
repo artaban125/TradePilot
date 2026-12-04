@@ -274,6 +274,13 @@ def validate(doc: dict, pdf_text: str | None, today: dt.date, repaired: str | No
         msg = f"결제 조건({kd['basis']})으로 계산하면 {_date_ko(kd['value'])}이에요. 거래처에 기한을 확인하세요." if kd["estimated"] else "결제 조건으로도 기한을 계산할 수 없어요. 거래처에 확인하세요."
         issues.append({"id": "V-01:due_date", "rule": "V-01", "severity": "warning", "title": "결제 기한이 문서에 없어요",
                        "message": msg, "fields": ["due_date"]})
+    # 스캔·사진 발주서에서 최종 선적일·납기일이 둘 다 비었으면 (12-04 한병준 6번: 'Latest Shipment' 는 학습에 없던 라벨이라
+    # 스캔에서 날짜를 통째로 빠뜨린다. 글자가 있는 PDF 는 문서에 정말 없는 것이므로 알리지 않는다)
+    if d.get("doc_type") == "purchase_order" and not pdf_text and not d.get("delivery_date") \
+            and not (d.get("trade") or {}).get("latest_shipment_date"):
+        issues.append({"id": "V-06:delivery_date", "rule": "V-06", "severity": "warning", "title": "선적일·납기일을 읽지 못했어요",
+                       "message": "스캔·사진에서 최종 선적일(Latest Shipment)이나 납기일을 읽지 못했을 수 있어요. 원본에서 날짜를 확인하세요.",
+                       "fields": ["delivery_date", "trade.latest_shipment_date"]})
     if repaired:
         # VLM 출력이 끝에서 잘려 고쳐 읽음 → 문서 끝부분(요청 사항, 기타 항목 등) 값이 빠졌을 수 있다
         flags.append({"rule": "V-04", "path": "*", "action": "review", "reason": f"VLM 출력 JSON 복구: {repaired}"})

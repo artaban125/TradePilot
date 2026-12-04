@@ -119,7 +119,7 @@ PDF·PNG·JPG, 20MB 이하, PDF는 1페이지만.
 ```
 
 - `fields[].source`: `format` 숫자·날짜 형식만 바꿈 / `raw` 원문 그대로 / `code_table` 코드표(통화·나라 등) / `glossary` 용어집 / `llm` LLM 번역 / `needs_review` 번역했지만 확인 필요(`review_reason`) / `pending` 번역 못 함(LLM 없음)
-- `issues`는 사람이 확인해야 할 것만 (후처리 flag 중 error·review, 문서 전체 `*` 제외) + 결제 기한 없음(V-01) + VLM 출력 JSON 을 고쳐 읽음(V-04, `fields` 빈 목록: 문서 끝부분 값이 빠졌을 수 있음). 원본 flag는 `flags`
+- `issues`는 사람이 확인해야 할 것만 (후처리 flag 중 error·review, 문서 전체 `*` 제외) + 결제 기한 없음(V-01) + VLM 출력 JSON 을 고쳐 읽음(V-04, `fields` 빈 목록: 문서 끝부분 값이 빠졌을 수 있음) + 스캔·사진 발주서에서 최종 선적일·납기일이 둘 다 빔(V-06). 원본 flag는 `flags`
 - `key_date.estimated`: 문서에 날짜가 없어 결제 조건(Net N)으로 계산한 값
 - `term_spans`: 해설 글에서 용어가 나온 위치 (화면 밑줄·설명 팝업용)
 - `checklist`: `mock`은 목업, 그 밖은 대응 규칙(`knowledge/rules.yaml`)의 `todo`를 그대로 씀 (LLM이 할 일을 지어내지 않음)

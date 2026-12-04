@@ -143,6 +143,29 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class PoDatesOnScan(unittest.TestCase):
+    """스캔·사진 발주서에서 최종 선적일·납기일이 둘 다 비면 V-06"""
+
+    def setUp(self):
+        self.po = demo("po")
+        self.po["delivery_date"] = None
+        self.po.setdefault("trade", {})["latest_shipment_date"] = None
+
+    def v6(self, doc, text):
+        return [i for i in validate(doc, text, TODAY)["issues"] if i["rule"] == "V-06"]
+
+    def test_scan_without_dates(self):
+        self.assertEqual(len(self.v6(self.po, None)), 1)
+
+    def test_pdf_text_not_warned(self):
+        self.assertEqual(self.v6(self.po, "PURCHASE ORDER ..."), [])
+
+    def test_one_date_is_enough(self):
+        self.po["trade"]["latest_shipment_date"] = "2024-11-15"
+        self.assertEqual(self.v6(self.po, None), [])
+        self.assertEqual(self.v6(demo("inv"), None), [])
+
+
 class RepairedJson(unittest.TestCase):
     """VLM 출력 JSON 복구 (한병준 repair_json) 연결과 V-04 경고"""
 
