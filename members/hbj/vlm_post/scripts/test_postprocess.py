@@ -1,0 +1,283 @@
+"""postprocess.py 단위 테스트 — 요건 문서 5절 표의 예시 (실제 문서 원문 대신 같은 유형의 가짜 값).
+
+    python members/jongho/vlm_test/scripts/test_postprocess.py      # pytest 없이 실행 가능
+"""
+import copy, sys, time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from postprocess import fix_date, postprocess, snake  # noqa: E402
+
+PROMPT = 'instructions: e.g. "Please send an order confirmation.", "Ship all items in one delivery."'
+
+
+def base(dt="purchase_order"):
+    d = {"schema_version": "0.2", "doc_type": dt, "number": "PO-1", "issue_date": "2025-04-28", "currency": "USD",
+         "parties": {"issuer": {"name": "Acme Ltd", "city": "Leeds", "country": "United Kingdom"},
+                     ("vendor" if dt == "purchase_order" else "bill_to"): {"name": "Beta Co", "city": "Paris",
+                                                                             "country": "France"},
+                     ("deliver_to" if dt == "purchase_order" else "ship_to"): None},
+         "items": [{"sku": "A1", "description": "Widget", "details": None, "quantity": 2, "unit": None,
+                    "unit_price": "10.00", "discount_rate": "0.00", "tax_rate": None, "line_total": "20.00",
+                    "hs_code": None, "country_of_origin": None}],
+         "totals": {"gross": None, "discount_total": None, "subtotal": "20.00", "freight": None, "taxes": [],
+                    "tax_total": None, "total": "20.00"},
+         "payment_terms": "Net 30 days", "bank": None, "notes": None, "trade": None, "other_fields": {},
+         "other_text": []}
+    if dt == "purchase_order":
+        d |= {"delivery_date": None, "instructions": None, "carrier": None, "requested_by": None}
+    else:
+        d |= {"invoice_kind": None, "due_date": None, "payment_instructions": None}
+    return d
+
+
+def flag(res, rule, action=None, path=None):
+    return [f for f in res["flags"] if f["rule"] == rule and (action is None or f["action"] == action)
+            and (path is None or f["path"] == path)]
+
+
+CASES = []
+
+
+def case(fn):
+    CASES.append(fn)
+    return fn
+
+
+@case
+def r01_money():
+    d = base()
+    d["items"][0] |= {"unit_price": "$1,234.50", "line_total": "889,20"}
+    d["totals"] |= {"subtotal": "1.234,56", "total": "€ 1 234,50", "discount_total": "(243.01)"}
+    r = postprocess(d)["doc"]
+    assert r["items"][0]["unit_price"] == "1234.50" and r["items"][0]["line_total"] == "889.20"
+    assert r["totals"]["subtotal"] == "1234.56" and r["totals"]["total"] == "1234.50"
+    assert r["totals"]["discount_total"] == "243.01"        # 할인 합계는 양수
+
+
+@case
+def r02_rate():
+    d = base(); d["items"][0]["tax_rate"] = "8.25%"; d["items"][0]["discount_rate"] = "8.2%"
+    r = postprocess(d)["doc"]["items"][0]
+    assert r["tax_rate"] == "0.0825" and r["discount_rate"] == "0.082"
+
+
+@case
+def r03_month_dates():
+    for s in ("25 Jun 2014", "June 25, 2014", "25-Jun-2014", "Jun 25 2014"):
+        assert fix_date(s)[:2] == ("2014-06-25", "R-03"), s
+    d = base(); d["issue_date"] = "25 Jun 2014"
+    res = postprocess(d)
+    assert res["doc"]["issue_date"] == "2014-06-25" and flag(res, "R-03", "fixed", "issue_date")
+
+
+@case
+def r04_numeric_dates():
+    assert fix_date("2014/06/25")[:2] == ("2014-06-25", "R-04")
+    assert fix_date("2014.06.25")[:2] == ("2014-06-25", "R-04")
+    assert fix_date("25/06/2014")[:2] == ("2014-06-25", "R-04")
+    d = base(); d["delivery_date"] = "06/10/2024"
+    res = postprocess(d)
+    assert res["doc"]["delivery_date"] == "06/10/2024"       # 애매하면 그대로
+    assert flag(res, "R-04", "review", "delivery_date")
+
+
+@case
+def r15_nested_missing():
+    d = base(); d["parties"]["vendor"] = {"name": "AAA CO.,LTD"}
+    res = postprocess(d)
+    assert res["doc"]["parties"]["vendor"] == {"name": "AAA CO.,LTD", "city": None, "country": None}
+    assert flag(res, "R-15", "fixed", "parties.vendor.city")
+
+
+@case
+def r16_bank_alias():
+    d = base("invoice"); d["bank"] = {"bank_name": "Test Bank", "account": "ACC-1", "bic": "TESTKRSE", "aba": "0123"}
+    b = postprocess(d)["doc"]["bank"]
+    assert b["account_number"] == "ACC-1" and b["swift"] == "TESTKRSE" and b["routing_number"] == "0123"
+    assert "account" not in b and b["account_name"] is None and b["iban"] is None
+    d = base("invoice"); d["bank"] = {"account_number": "X", "account": "Y"}
+    res = postprocess(d)
+    assert res["doc"]["bank"]["account_number"] == "X" and flag(res, "R-16", "review")
+
+
+@case
+def r17_other_fields():
+    d = base("invoice"); d["bank"] = {"bank_name": "Test Bank", "branch": "Main BR.", "address": "1 Test Road"}
+    d["other_fields"] = {"M.S.D.N Registration Number": "123", "bank_details": {"bank_name": "X"}}
+    r = postprocess(d)["doc"]
+    assert r["other_fields"]["bank_branch"] == "Main BR." and r["other_fields"]["bank_address"] == "1 Test Road"
+    assert "branch" not in r["bank"]
+    assert "msdn_registration_number" in r["other_fields"] or r["parties"]["issuer"].get("tax_id")
+    assert r["other_fields"].get("bank_details_bank_name") == "X"
+    assert snake("M.S.D.N Registration Number") == "msdn_registration_number"
+
+
+@case
+def r05_us_states():
+    d = base(); d["parties"]["issuer"] = {"name": "X", "city": "Portland", "country": "OR"}      # 겹치지 않는 약자
+    d["parties"]["vendor"] = {"name": "Y", "city": "Denver", "country": "CO"}                   # CO=콜롬비아와 겹침, 도시 목록 O
+    d["parties"]["deliver_to"] = {"name": "Z", "city": "Bogota", "country": "CO"}                # 도시 목록 X
+    res = postprocess(d); p = res["doc"]["parties"]
+    assert p["issuer"]["country"] == "United States" and p["vendor"]["country"] == "United States"
+    assert p["deliver_to"]["country"] == "CO" and flag(res, "R-05", "review", "parties.deliver_to.country")
+
+
+@case
+def r06_canada():
+    d = base(); d["parties"]["issuer"] = {"name": "X", "city": "Vancouver", "country": "BC"}
+    assert postprocess(d)["doc"]["parties"]["issuer"]["country"] == "Canada"
+
+
+@case
+def r07_country_names():
+    for v, want in (("USA", "United States"), ("U.S.", "United States"), ("US", "United States"),
+                    ("UK", "United Kingdom"), ("Great Britain", "United Kingdom"), ("Vietnam", "Vietnam")):
+        d = base(); d["parties"]["vendor"]["country"] = v
+        assert postprocess(d)["doc"]["parties"]["vendor"]["country"] == want, v
+
+
+@case
+def r08_spaces():
+    d = base(); d["items"][0]["details"] = "  Universal fit , light   weight "
+    assert postprocess(d)["doc"]["items"][0]["details"] == "Universal fit, light weight"
+
+
+@case
+def r21_tax_id():
+    d = base("invoice"); d["other_fields"] = {"Company Registration Number": "609-00-00000"}
+    res = postprocess(d)
+    assert res["doc"]["parties"]["issuer"]["tax_id"] == "Company Registration Number 609-00-00000"
+    assert "company_registration_number" not in res["doc"]["other_fields"]
+    d = base("invoice"); d["parties"]["issuer"]["tax_id"] = "VAT GB1"; d["other_fields"] = {"ein": "12-3"}
+    res = postprocess(d)
+    assert res["doc"]["parties"]["issuer"]["tax_id"] == "VAT GB1" and flag(res, "R-21", "review")
+
+
+@case
+def r18_prompt_example():
+    d = base(); d["instructions"] = "Please send an order confirmation."
+    res = postprocess(d, prompt_text=PROMPT)
+    assert res["doc"]["instructions"] is None
+    assert flag(res, "R-18", "fixed", "instructions") and flag(res, "R-18", "review", "instructions")
+    d = base(); d["instructions"] = "Please confirm this order and quote our PO number."      # 다른 문장은 유지
+    assert postprocess(d, prompt_text=PROMPT)["doc"]["instructions"] == d["instructions"]
+
+
+PDF = """PURCHASE ORDER   Ref. No. : PO-1   Date : 2025/04/28
+Acme Ltd   Leeds   United Kingdom      To: Beta Co  Paris  France
+Item  Widget   2   10.00   20.00      TOTAL 20.00
+Payment terms: Net 30 days    Delivery term: FOB"""
+
+
+@case
+def r19_printed():
+    d = base(); d["issue_date"] = "2025/04/28"
+    d["trade"] = {"incoterms": {"rule": "FOB", "place": "Some Industrial Park"}}
+    res = postprocess(d, pdf_text=PDF)
+    assert res["doc"]["issue_date"] == "2025-04-28"                       # R-04, 원래 표기로 인쇄 확인
+    assert not flag(res, "R-19", path="issue_date")
+    assert flag(res, "R-19", "review", "trade.incoterms.place")          # 인쇄 안 된 FOB 장소
+    d2 = base(); d2["trade"] = {"incoterms": {"rule": "FOB", "place": "Leeds"}}   # 문서에 있는 글자지만 FOB 옆이 아님
+    assert flag(postprocess(d2, pdf_text=PDF), "R-19", "review", "trade.incoterms.place")
+    d3 = base(); d3["trade"] = {"incoterms": {"rule": "CIF", "place": "Hanoi Airport"}}
+    assert not flag(postprocess(d3, pdf_text=PDF + "\nTerms of Delivery  CIF HANOI AIRPORT"), "R-19",
+                    path="trade.incoterms.place")
+    assert not flag(res, "R-19", path="trade.incoterms.rule")
+    assert not flag(res, "R-19", path="parties.issuer.name") and not flag(res, "R-19", path="items.0.line_total")
+    assert flag(postprocess(base()), "R-19", "review", "*")              # 텍스트 레이어 없음
+
+
+@case
+def r20_zero_not_printed():
+    d = base(); d["totals"] |= {"discount_total": "0.00", "freight": "0.00", "tax_total": "0.00"}
+    res = postprocess(d, pdf_text=PDF)
+    t = res["doc"]["totals"]
+    assert t["discount_total"] is None and t["freight"] is None and t["tax_total"] is None
+    assert len(flag(res, "R-20", "fixed")) == 3
+    t2 = postprocess(d, pdf_text=PDF + "\nFreight 0.00")["doc"]["totals"]
+    assert t2["freight"] == "0.00"                                       # 라벨이 있으면 그대로
+
+
+@case
+def r09_to_r14_checks():
+    d = base("invoice"); d["items"][0]["line_total"] = "21.00"; d["totals"] |= {"subtotal": "20.00", "total": "25.00"}
+    d["totals"]["taxes"] = [{"label": None, "rate": "0.1", "amount": "2.00"}]; d["totals"]["tax_total"] = "3.00"
+    d["due_date"] = "2025-04-01"
+    res = postprocess(d, pdf_text=PDF + " £")
+    assert flag(res, "R-09", "error") and flag(res, "R-10", "error") and flag(res, "R-11", "error")
+    assert flag(res, "R-12", "review", "due_date") and flag(res, "R-13", "review") and flag(res, "R-14", "review")
+    assert res["doc"]["items"][0]["line_total"] == "21.00"               # [D] 는 값을 바꾸지 않음
+
+
+@case
+def r10_no_subtotal():
+    d = base("invoice")
+    it = d["items"][0]
+    d["items"] = [dict(it, description="TOTAL", quantity=None, unit_price=None, line_total="300.00"),
+                  dict(it, quantity=10, unit_price="10.00", line_total="100.00"),
+                  dict(it, quantity=5, unit_price="40.00", line_total="200.00")]
+    d["totals"] |= {"subtotal": None, "total": "300.00"}
+    res = postprocess(d)
+    assert flag(res, "R-10", "error", "totals.total"), "합계 줄이 품목에 섞이고 소계가 없으면 총액 검산으로 잡아야 함"
+    d["items"] = d["items"][1:]
+    assert not flag(postprocess(d), "R-10"), "품목 합 = 총액이면 경고 없음"
+    d["totals"]["freight"] = "15.00"; d["totals"]["total"] = "315.00"
+    assert not flag(postprocess(d), "R-10"), "운송비 포함"
+    d["totals"] |= {"discount_total": "30.00", "total": "285.00"}
+    assert not flag(postprocess(d), "R-10"), "문서 할인이 있으면 건너뜀"
+
+
+@case
+def r22_key_synonyms():
+    d = base("invoice")
+    d["other_fields"] = {"Name of Authorized Signatory": "J. DOE", "letter_of_credit_no": "LC-0001",
+                         "terms_of_delivery": "FOB", "approved_by": "K. LEE", "bl_no": "B-1", "bl_number": "B-2"}
+    res = postprocess(d)
+    of = res["doc"]["other_fields"]
+    assert of["signed_by"] == "J. DOE" and of["lc_number"] == "LC-0001" and of["delivery_terms"] == "FOB"
+    assert of["approved_by"] == "K. LEE"                                     # 승인자는 서명자로 바꾸지 않음
+    assert of["bl_no"] == "B-1" and of["bl_number"] == "B-2"                 # 정해 둔 키가 이미 있으면 덮어쓰지 않음
+    assert flag(res, "R-22", "fixed", "other_fields.name_of_authorized_signatory")   # R-17 snake_case 다음에 적용
+    assert not flag(res, "R-22", path="other_fields.bl_no")
+    assert list(of)[:2] == ["lc_number", "delivery_terms"]                   # 바꾼 키는 제자리 유지
+
+
+@case
+def r22_table_matches_knlee():
+    ks = Path(__file__).resolve().parents[3] / "knlee" / "vlm_ft" / "key_synonyms.py"
+    if not ks.exists():
+        return
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("key_synonyms", ks); m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    from postprocess import KEY_SYNONYMS
+    assert m.SYNONYMS == KEY_SYNONYMS, "key_synonyms.py 의 SYNONYMS 와 표가 다름"
+
+
+@case
+def gold_unchanged():
+    d = base("invoice")
+    res = postprocess(copy.deepcopy(d), pdf_text=PDF)
+    assert res["doc"] == d, "이미 맞는 형식은 바뀌면 안 됨"
+    assert not [f for f in res["flags"] if f["action"] == "fixed"]
+
+
+@case
+def deterministic_and_fast():
+    d = base("invoice"); d["parties"]["bill_to"]["country"] = "WA"
+    t0 = time.perf_counter(); a = postprocess(d, pdf_text=PDF * 20, prompt_text=PROMPT)
+    ms = (time.perf_counter() - t0) * 1000
+    assert a == postprocess(d, pdf_text=PDF * 20, prompt_text=PROMPT)
+    assert ms < 50, f"{ms:.1f}ms"
+
+
+if __name__ == "__main__":
+    bad = 0
+    for fn in CASES:
+        try:
+            fn(); print(f"PASS {fn.__name__}")
+        except AssertionError as e:
+            bad += 1; print(f"FAIL {fn.__name__}: {e}")
+    print(f"{len(CASES) - bad}/{len(CASES)} passed")
+    sys.exit(1 if bad else 0)
