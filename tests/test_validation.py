@@ -12,6 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend" / "src"))
+from generation import checklist  # noqa: E402
 from validation import fix_discounted_subtotal, validate  # noqa: E402
 
 TODAY = dt.date(2024, 10, 14)
@@ -70,6 +71,33 @@ class DiscountedSubtotal(unittest.TestCase):
         d["totals"]["discount_total"] = "-243.01"
         self.assertIsNotNone(fix_discounted_subtotal(d))
         self.assertEqual(d["totals"]["subtotal"], "12571.64")
+
+
+
+class PayTodo(unittest.TestCase):
+    """송장의 첫 할 일 (수정할 내용 2번): 금액이 틀리면 문서 총액을 그대로 송금하라고 하지 않는다."""
+
+    def first(self, doc):
+        r = validate(doc, None, TODAY)
+        return checklist(r["doc"], [], r["issues"], r["key_date"], None)[0]
+
+    def test_normal(self):
+        c = self.first(like_vlm(demo("inv")))
+        self.assertEqual((c["text"], c["needs_check"]), ("15,691.93 GBP를 결제 기한까지 송금하기", False))
+
+    def test_wrong_total(self):
+        c = self.first(like_vlm(demo("err")))
+        self.assertEqual(c["text"], "거래처에 정확한 금액을 확인한 뒤 결제 기한까지 송금하기 "
+                                    "(문서 총액 15,961.93 GBP, 계산한 총액 15,691.93 GBP)")
+        self.assertTrue(c["needs_check"])
+
+    def test_wrong_line_amount(self):
+        d = demo("inv")
+        d["items"][2]["line_total"] = "269.96"                    # 4 × 64.99 = 259.96
+        self.assertTrue(self.first(d)["text"].startswith("거래처에 정확한 금액을 확인한 뒤"))
+
+    def test_condition_conflict_keeps_amount(self):           # 금액은 맞고 기한만 문제
+        self.assertEqual(self.first(like_vlm(demo("cond")))["text"], "15,691.93 GBP를 결제 기한까지 송금하기")
 
 
 if __name__ == "__main__":

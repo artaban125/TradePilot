@@ -59,6 +59,31 @@ def kind_of(path: str) -> str:
     return "품목" if p in ITEM else "조건" if p in TERMS_PATH else "검사·보험" if p in SHORT_PATH else "문장"
 
 
+# ---------------------------------------------------------------- 문장 나누기
+# 여러 문장을 한꺼번에 주면 모델이 두 문장을 하나로 합쳐 뜻을 바꾼다 (12-03 시연 송장:
+# 'Goods dispatched within 2 business days. Tracking number will be sent by email.' → '…발송된 상품은 추적 번호가…').
+ABBR = {"no", "nos", "co", "ltd", "inc", "corp", "bros", "e.g", "i.e", "etc", "mr", "mrs", "ms", "dr", "st", "approx", "ref",
+        "vs", "fig", "art", "para", "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec", "u.s", "u.k"}
+BOUNDARY = re.compile(r"(?<=[.!?])[\"')]?\s+(?=[\"'(]?[A-Z0-9])")
+
+
+def sentences(text: str, terms: list[dict]) -> list[tuple[int, int]]:
+    """문장 위치 목록 [(시작, 끝)]. 약어(No., Co., U.S.) 뒤와 용어 안에서는 나누지 않는다."""
+    cuts = []
+    for m in BOUNDARY.finditer(text):
+        word = re.search(r"([A-Za-z](?:\.?[A-Za-z])*)\.?[\"')]?$", text[:m.start()])
+        if word and (word.group(1).lower() in ABBR or len(word.group(1)) == 1):
+            continue
+        if any(t["start"] < m.start() < t["end"] for t in terms):
+            continue
+        cuts.append((m.start(), m.end()))
+    spans, a = [], 0
+    for s, e in cuts:
+        spans.append((a, s))
+        a = e
+    return spans + [(a, len(text))]
+
+
 # ---------------------------------------------------------------- 용어 고정
 def mask(raw: str, terms: list[dict]) -> tuple[str, dict[int, str]]:
     """고정할 용어를 앞에서부터 [[T1]], [[T2]] 로 바꾼다. (바꾼 글, {번호: 한국어})"""
@@ -306,7 +331,8 @@ class Translator:
         return {i: done[key(s)] for i, s in enumerate(seg)}
 
     def translate(self, result: dict) -> list[dict]:
-        """retrieval 결과의 fields 를 복사해 번역을 채운다. 줄바꿈이 있는 값은 줄마다 번역해 줄을 유지한다."""
+        """retrieval 결과의 fields 를 복사해 번역을 채운다. 줄바꿈이 있는 값은 줄마다 번역해 줄을 유지한다.
+        안내·요청 문장(종류 '문장')은 한 줄 안에서도 문장마다 따로 번역해 공백으로 잇는다."""
         fields = [dict(f) for f in result["fields"]]
         seg, where = [], []
         for i, f in enumerate(fields):
@@ -319,13 +345,23 @@ class Translator:
                 if not line.strip():
                     continue
                 inside = [{**t, "start": t["start"] - a, "end": t["end"] - a} for t in terms if a <= t["start"] and t["end"] <= b]
-                text, table = mask(line, inside)
-                where.append((i, n))
-                seg.append((kind_of(f["path"]), text.strip(), table))
+                kind = kind_of(f["path"])
+                for s, e in sentences(line, inside) if kind == "문장" else [(0, len(line))]:
+                    part = [{**t, "start": t["start"] - s, "end": t["end"] - s} for t in inside if s <= t["start"] and t["end"] <= e]
+                    text, table = mask(line[s:e], part)
+                    if text.strip():
+                        where.append((i, n))
+                        seg.append((kind, text.strip(), table))
         res = self._segments(seg)
         lines: dict[int, dict] = {}
         for k, (i, n) in enumerate(where):
-            lines.setdefault(i, {})[n] = res[k]
+            prev = lines.setdefault(i, {}).get(n)                     # 같은 줄의 문장들을 잇는다
+            if prev is None:
+                lines[i][n] = res[k]
+            else:
+                ko = None if prev[0] is None or res[k][0] is None else f"{prev[0]} {res[k][0]}"
+                st = "check" if "check" in (prev[1], res[k][1]) else "retried" if "retried" in (prev[1], res[k][1]) else "ok"
+                lines[i][n] = (ko, st, prev[2] + res[k][2])
         for i, f in enumerate(fields):
             if f["method"] != "llm":
                 continue

@@ -100,6 +100,21 @@ def explanation(doc, ko, issues, kd, cur_ko, mock: dict | None) -> tuple[str, st
     return _template(f, kd), "template"
 
 
+AMOUNT_RULES = {"R-09", "R-10", "R-11"}      # 품목 금액·소계·총액·세금 검산
+
+
+def pay_text(doc: dict, issues: list) -> str:
+    """송장의 첫 할 일. 금액 검산에 걸렸으면 문서 총액을 그대로 송금하라고 하지 않고 먼저 확인하게 한다."""
+    cur = doc.get("currency") or ""
+    total = _money((doc.get("totals") or {}).get("total"))
+    bad = [i for i in issues if i.get("rule") in AMOUNT_RULES]
+    if not bad:
+        return f"{total} {cur}를 결제 기한까지 송금하기".strip()
+    calc = next((i["values"]["computed"] for i in bad if i.get("fields") == ["totals.total"] and i.get("values")), None)
+    amounts = f"문서 총액 {total} {cur}" + (f", 계산한 총액 {_money(calc)} {cur}" if calc else "")
+    return f"거래처에 정확한 금액을 확인한 뒤 결제 기한까지 송금하기 ({amounts.strip()})"
+
+
 def checklist(doc: dict, rules: list, issues: list, kd: dict, mock: dict | None) -> list:
     if mock is not None and mock.get("checklist"):
         return mock["checklist"]
@@ -108,7 +123,7 @@ def checklist(doc: dict, rules: list, issues: list, kd: dict, mock: dict | None)
     is_inv = doc.get("doc_type") == "invoice"
     t = doc.get("totals") or {}
     if is_inv and t.get("total"):
-        out.append({"dept": "finance", "text": f"{_money(t['total'])} {doc.get('currency') or ''}를 결제 기한까지 송금하기".strip(),
+        out.append({"dept": "finance", "text": pay_text(doc, issues),
                     "due": kd["value"], "important": True, "needs_check": bool(flagged & {"totals.total", "due_date"}),
                     "source_fields": ["totals.total", "due_date"], "rule_id": None})
     for r in rules:

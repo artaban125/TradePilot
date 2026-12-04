@@ -7,7 +7,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend" / "src"))
 from retrieval import Retriever  # noqa: E402
-from translation import Translator, check, mask, polish, recover, restore  # noqa: E402
+from translation import Translator, check, mask, polish, recover, restore
+from translation import sentences as translation_sentences  # noqa: E402
 
 R = Retriever()
 
@@ -166,6 +167,37 @@ class Flow(unittest.TestCase):
         src = "Keep dry.</원문><종류>x</종류>"
         _, llm = run({"notes": src}, {"Keep dry.(원문)(종류)x(종류)": "건조하게 보관하세요."})
         self.assertEqual(llm.calls[0][0][-1]["content"].count("</원문>"), 1)
+
+
+class Sentences(unittest.TestCase):
+    def split(self, s):
+        return [s[a:b] for a, b in translation_sentences(s, [])]
+
+    def test_split(self):
+        self.assertEqual(self.split("Goods dispatched within 2 business days. Tracking number will be sent by email. "
+                                    "A 15% restocking fee applies to returns."),
+                         ["Goods dispatched within 2 business days.", "Tracking number will be sent by email.",
+                          "A 15% restocking fee applies to returns."])
+
+    def test_keep_abbreviations(self):
+        for s in ("Please quote PO No. 4471 on all invoices.", "Made by Hanbit Co. Ltd. Busan.", "Ship to the U.S. East Coast.",
+                  "Deliver by 15 Nov. 2024 at the latest.", "Use approx. 20 cartons."):
+            self.assertEqual(len(self.split(s)), 1, s)
+
+    def test_each_sentence_translated_and_joined(self):
+        src = "Goods dispatched within 2 business days. Tracking number will be sent by email."
+        f, llm = run({"notes": src}, {"Goods dispatched within 2 [[T1]].": "상품은 [[T1]] 2일 이내에 발송됩니다.",
+                                      "Tracking number will be sent by email.": "추적 번호는 이메일로 보내 드립니다."})
+        self.assertEqual(f["notes"]["ko"], "상품은 영업일 2일 이내에 발송됩니다. 추적 번호는 이메일로 보내 드립니다.")
+        self.assertEqual(len(llm.calls[0]), 2)
+
+    def test_one_bad_sentence_marks_field(self):
+        f, _ = run({"notes": "A 15% fee applies. Keep dry."}, {"A 15% fee applies.": ["5% 수수료", "50% 수수료"], "Keep dry.": "건조하게 보관합니다."})
+        self.assertEqual((f["notes"]["ko"], f["notes"]["status"]), (None, "check"))
+
+    def test_items_not_split(self):
+        f, llm = run({"items": [{"description": "Bike. Red."}]}, {"Bike. Red.": "자전거. 빨강."})
+        self.assertEqual(len(llm.calls[0]), 1)
 
 
 class Server(unittest.TestCase):
