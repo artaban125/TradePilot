@@ -1,5 +1,6 @@
-/* 화면 흐름: S1 시작·업로드 → S2 처리 중 → S3 결과 / S4 오류
+/* 화면 흐름: S1 시작·업로드 → S2 처리 중 → S3 결과 / S4 오류, S5 문서 보관함 (상단 버튼으로 어디서나)
  * 모양·동작은 members/hbj/ux/prototype_v2/ui_v2.3.html + app_v2.3.js 를 옮겼다. 데이터는 백엔드 API (backend/API.md).
+ * 보관함: 분석이 끝나면 자동 저장(store/archive.js, 지금은 브라우저 IndexedDB). 설계는 members/hbj/ux/문서보관함_설계.md
  */
 import { useEffect, useRef, useState } from "react";
 import * as api from "./api/client.js";
@@ -10,6 +11,8 @@ import Upload, { checkFile } from "./screens/Upload.jsx";
 import Processing from "./screens/Processing.jsx";
 import Result from "./screens/Result.jsx";
 import ErrorScreen from "./screens/ErrorScreen.jsx";
+import Archive from "./screens/Archive.jsx";
+import { saveDocument, getDocument, setChecked, listDocuments, onArchiveChange, checksToCk } from "./store/archive.js";
 
 const POLL_MS = 500;
 const UPLOAD_MSG = {
@@ -19,7 +22,7 @@ const UPLOAD_MSG = {
 };
 
 export default function App() {
-  const [scr, setScr] = useState("upload");      // upload | proc | result | err
+  const [scr, setScr] = useState("upload");      // upload | proc | result | err | archive
   const [health, setHealth] = useState({ state: "check" });
   const [file, setFile] = useState(null);
   const [fileErr, setFileErr] = useState(null);
@@ -30,6 +33,18 @@ export default function App() {
   const [view, setView] = useState(null);
   const [err, setErr] = useState(null);          // { kind, code, detail, ... }
   const stepStart = useRef({});
+  const [saved, setSaved] = useState(null);      // 결과 화면의 보관함 문서 { id, checks, page(url), tab }
+  const [openN, setOpenN] = useState(0);         // 보관함 전체의 남은 할 일 수 (상단 버튼 숫자)
+  const today = health.today || new Date().toISOString().slice(0, 10);
+
+  /* 상단 버튼 숫자: 보관함이 바뀔 때마다 다시 센다 */
+  useEffect(() => {
+    const count = () => listDocuments().then((ds) => setOpenN(ds.reduce((a, d) => a + (d.result?.checklist || []).filter((_, i) => !d.checks?.[i]?.done).length, 0))).catch(() => {});
+    count();
+    return onArchiveChange(count);
+  }, []);
+  /* 보관함에서 연 원문 이미지 주소는 다른 문서로 갈 때 놓아 준다 */
+  useEffect(() => () => { if (saved?.page) URL.revokeObjectURL(saved.page); }, [saved]);
 
   /* 서버 상태: 시작 화면에 있는 동안 3초마다 */
   useEffect(() => {
@@ -93,6 +108,13 @@ export default function App() {
           if (stop) return;
           const v = fromResult(res, { today: health.today });
           setView(v);
+          // 보관함에 자동 저장: 결과 JSON + 1쪽 이미지 + 원본 파일
+          (async () => {
+            let page = null;
+            try { const r = await fetch(api.pageUrl(job.id)); if (r.ok) page = await r.blob(); } catch { /* 이미지 없이도 저장 */ }
+            const doc = await saveDocument({ result: res, fileName: job.fileName || file?.name, page, original: file });
+            if (!stop) { setSaved({ id: doc.id, checks: {}, page: null }); toast("문서 보관함에 저장했어요"); }
+          })().catch(() => toast("문서 보관함에 저장하지 못했어요. 결과는 그대로 볼 수 있어요."));
           setTimeout(() => { if (!stop) setScr("result"); }, 700);
           return;
         }
@@ -110,9 +132,29 @@ export default function App() {
     setScr("upload");
     toast("분석을 취소했어요. 올린 파일은 그대로 있어요.");
   }
-  function newDoc() { setFile(null); setFileErr(null); setJob(null); setView(null); setScr("upload"); }
+  function newDoc() { setFile(null); setFileErr(null); setJob(null); setView(null); setSaved(null); setScr("upload"); }
 
-  const pageSrc = job ? api.pageUrl(job.id) : null;
+  /* 상단 버튼으로 옮겨 갈 때: 분석 중이면 한 번 묻고 멈춘다 */
+  function leave(go) {
+    if (scr === "proc") {
+      if (!window.confirm("분석을 멈추고 이동할까요?\n지금까지 처리한 내용은 저장되지 않아요.")) return;
+      if (job) api.cancel(job.id);
+    }
+    go();
+  }
+  /* 보관함에서 문서 열기: 다시 분석하지 않고 저장된 결과·원문·체크로 결과 화면을 그린다 */
+  async function openSaved(id, tab) {
+    const d = await getDocument(id);
+    if (!d) { toast("문서를 찾지 못했어요"); return; }
+    const v = fromResult(d.result, { today });
+    const f = d.original ? new File([d.original], d.fileName, { type: d.original.type }) : null;
+    setJob(null); setFile(f); setView(v);
+    setSaved({ id, checks: d.checks, page: d.page ? URL.createObjectURL(d.page) : null, tab });
+    setScr("result");
+  }
+  const onCheck = (key, on) => { if (saved?.id) setChecked(saved.id, key.replace(/^c/, ""), on); };
+
+  const pageSrc = saved?.page || (job ? api.pageUrl(job.id) : null);
   return (
     <div className="shell">
       <section className="view">
@@ -120,17 +162,24 @@ export default function App() {
           <header className="app-bar">
             <div className="brand"><span className="brand-mark"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 11.5 8 3l5 8.5" /><path d="M5.2 8h5.6" /><path d="M2 13.5h12" /></svg></span>TradePilot</div>
             <div className="bar-doc">{scr === "result" && view && <>
-              <button className="btn btn-ghost btn-sm" onClick={newDoc}><Ic n="back" />새 문서</button><span className="sep" />
-              <b className="bd-file" title={view.file}>{view.file}</b><span className="pill pill-accent">{view.docBadge}</span>
-              <button className="btn btn-ghost btn-sm bd-print" onClick={() => window.print()} title="인쇄하거나 PDF로 저장"><Ic n="print" /><span>인쇄·PDF</span></button>
+              <span className="sep" /><b className="bd-file" title={view.file}>{view.file}</b><span className="pill pill-accent">{view.docBadge}</span>
             </>}</div>
+            <nav className="bar-nav" aria-label="메뉴">
+              <button className="btn btn-ghost btn-sm" aria-current={scr === "upload" ? "page" : undefined} onClick={() => leave(newDoc)} title="새 문서를 올려 분석해요"><Ic n="upload" /><span>문서 불러오기</span></button>
+              <button className="btn btn-ghost btn-sm" aria-current={scr === "archive" ? "page" : undefined} onClick={() => leave(() => setScr("archive"))} title="분석한 문서와 남은 할 일을 봐요">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"><rect x="2" y="3" width="12" height="3.2" rx="1" /><path d="M3 6.2v6.3a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V6.2" /><path d="M6.5 9h3" strokeLinecap="round" /></svg>
+                <span>문서 보관함</span>{openN > 0 && <span className="bar-n" aria-label={`남은 할 일 ${openN}개`}>{openN}</span>}</button>
+              <button className="btn btn-ghost btn-sm bd-print" onClick={() => window.print()} disabled={scr !== "result"} title={scr === "result" ? "인쇄하거나 PDF로 저장" : "결과 화면에서 쓸 수 있어요"}><Ic n="print" /><span>인쇄·PDF</span></button>
+            </nav>
             <button className="btn btn-text btn-sm bar-help" data-help><Ic n="help" /><span>도움말</span></button>
             <span className="secure"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6"><rect x="3" y="7" width="10" height="7" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></svg>사내 서버에서만 처리<span className="long">&nbsp;· 외부 전송 없음</span></span>
           </header>
           <main className={"app-main scr-" + scr} aria-live="polite">
             {scr === "upload" && <Upload health={health.state} file={file} fileErr={fileErr} onPick={pick} onStart={() => start()} starting={starting} />}
             {scr === "proc" && <Processing fileName={job?.fileName} st={st} stepTimes={stepTimes} view={view} pageSrc={pageSrc} onCancel={cancel} />}
-            {scr === "result" && view && <Result v={view} pageSrc={pageSrc} file={file} />}
+            {scr === "result" && view && <Result key={job?.id || saved?.id} v={view} pageSrc={pageSrc} file={file}
+              checks={checksToCk(saved?.checks)} onCheck={onCheck} initialTab={saved?.tab} />}
+            {scr === "archive" && <Archive today={today} onOpen={openSaved} onUpload={newDoc} />}
             {scr === "err" && <ErrorScreen kind={err?.kind} err={err} fileName={job?.fileName || file?.name || ""} jobId={job?.id}
               onRetry={() => { setScr("upload"); start(file); }} onUpload={newDoc} />}
           </main>

@@ -74,12 +74,12 @@ function Todo({ x, on, id, onToggle, onGo }) {
   );
 }
 
-export default function Result({ v, pageSrc, file }) {
-  const [rtab, setRtab] = useState("explain");
+export default function Result({ v, pageSrc, file, checks, onCheck, initialTab }) {
+  const [rtab, setRtab] = useState(initialTab || "explain");
   const [zoom, setZoom] = useState(null);         // null = 폭에 맞춤
   const [leftW, setLeftW] = useState(() => Number(localStorage.getItem("tp.leftW")) || null);  // 원문 칸 폭(px), null = 반반
   const [filter, setFilter] = useState("all");
-  const [ck, setCk] = useState({});
+  const [ck, setCk] = useState(() => checks || {});   // 체크 상태. 바꿀 때마다 onCheck 로 보관함에 저장
   const [canvasW, setCanvasW] = useState(300);
   const canvas = useRef(null);
   const col = useRef(null);
@@ -289,7 +289,7 @@ export default function Result({ v, pageSrc, file }) {
             <div className="cl-top"><div className="cl-prog"><span className="t"><b>{allTodos.length}개 중 {doneN}개</b> 완료</span><div className="bar"><i style={{ width: `${allTodos.length ? (doneN / allTodos.length) * 100 : 0}%` }} /></div></div>
               <span className="seg">{[["all", "전체"], ["imp", "중요"], ["due", "기한 있음"]].map(([f, l]) => <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>{l}</button>)}</span></div>
             <div className="cl-list">
-              {todoList.length ? todoList.map((x) => <Todo key={x.key} x={x} on={ck[x.key]} id={`cb-${v.jobId}-${x.key}`} onToggle={(on) => setCk((c) => ({ ...c, [x.key]: on }))} onGo={jumpTo} />)
+              {todoList.length ? todoList.map((x) => <Todo key={x.key} x={x} on={ck[x.key]} id={`cb-${v.jobId}-${x.key}`} onToggle={(on) => { setCk((c) => ({ ...c, [x.key]: on })); onCheck?.(x.key, on); }} onGo={jumpTo} />)
                 : <div className="empty-row">{allTodos.length ? "이 조건에 맞는 항목이 없어요" : "이 문서에는 체크리스트 항목이 없어요"}</div>}
             </div>
           </section>
