@@ -75,6 +75,36 @@ class DiscountedSubtotal(unittest.TestCase):
             r = validate(like_vlm(demo(doc)), text, TODAY)
             self.assertNotIn("R-19", [f["rule"] for f in r["flags"] if f.get("path", "").startswith("totals")], name)
 
+    def test_wrong_gross(self):
+        """V-03: 할인 전 합계가 틀리게 찍히면 경고 (그 전에는 아무 경고도 없었음)"""
+        d = demo("inv")
+        d["totals"]["gross"] = "12814.61"
+        got = issues(d)
+        self.assertEqual(got[0][:2], ("V-03", "totals.gross"))
+        self.assertEqual(issues(demo("inv")), [])                 # 맞는 문서는 그대로
+
+    def test_no_subtotal_with_discount(self):
+        """소계 칸 없이 '할인 전 합계 − 할인 = 총액'인 발주서 (P01). 할인 전 합계나 총액이 틀리면 잡는다"""
+        d = demo("po")
+        lts = [x["line_total"] for x in d["items"]]
+        d["totals"] = {"gross": "20995.00", "discount_total": "995.00", "subtotal": None, "freight": None, "taxes": [], "tax_total": None, "total": "20000.00"}
+        self.assertEqual(issues(d), [])
+        d["totals"]["gross"] = "29995.00"                          # 할인 전 합계가 틀림 → 품목 합과 다르고 총액도 안 맞음
+        self.assertEqual({g[0] for g in issues(d)}, {"V-03", "R-10"})
+        d["totals"]["gross"], d["totals"]["total"] = "20995.00", "20900.00"     # 총액만 틀림
+        self.assertEqual([g[:2] for g in issues(d)], [("R-10", "totals.total")])
+        self.assertEqual(sum(float(x) for x in lts), 20995.0)
+
+    def test_items_without_amounts(self):
+        """VLM 이 품목 금액을 모두 빼먹어도 수량 × 단가로 총액을 본다"""
+        d = demo("po")
+        for x in d["items"]:
+            x["line_total"] = None
+        d["totals"].update({"subtotal": None})
+        self.assertEqual(issues(d), [])
+        d["items"][1]["quantity"] = 31                              # 30 → 31
+        self.assertEqual([g[:2] for g in issues(d)], [("R-10", "totals.total")])
+
     def test_negative_discount_printed(self):
         d = like_vlm(demo("inv"))
         d["totals"]["discount_total"] = "-243.01"

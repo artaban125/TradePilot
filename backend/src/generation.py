@@ -338,7 +338,7 @@ def explanation(doc, ko, issues, kd, cur_ko, mock: dict | None) -> tuple[str, st
 
 
 # ---------------------------------------------------------------- 체크리스트
-AMOUNT_RULES = {"R-09", "R-10", "R-11"}      # 품목 금액·소계·총액·세금 검산
+AMOUNT_RULES = {"R-09", "R-10", "R-11", "V-03"}      # 품목 금액·소계·총액·세금·할인 전 합계 검산
 
 
 def pay_text(doc: dict, issues: list) -> str:

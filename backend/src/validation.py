@@ -30,6 +30,7 @@ TITLES = {
     ("R-12", None): "기한이 발행일보다 빨라요",
     ("R-13", None): "결제 조건과 결제 기한이 서로 맞지 않아요",
     ("R-14", None): "통화가 문서의 기호와 달라요",
+    ("V-03", None): "할인 전 합계가 품목 금액·소계와 맞지 않아요",
 }
 
 
@@ -55,6 +56,9 @@ def _message(rule: str, path: str, vals: dict | None, doc: dict) -> str | None:
     if vals and rule == "R-10" and path == "totals.total":
         return (f"품목·운송비·세금을 더하면 {_money(vals['computed'])} {cur}인데 문서에는 {_money(vals['document'])} {cur}로 적혀 있어요. "
                 "송금하기 전에 거래처에 정확한 금액을 확인하세요.")
+    if vals and rule == "V-03":
+        return (f"계산하면 {_money(vals['computed'])} {cur}인데 문서에는 {_money(vals['document'])} {cur}로 적혀 있어요. "
+                "할인 전 합계·할인·소계를 거래처에 확인하세요.")
     if vals and rule in ("R-09", "R-10", "R-11"):
         return f"계산하면 {_money(vals['computed'])} {cur}인데 문서에는 {_money(vals['document'])} {cur}로 적혀 있어요. 거래처에 확인하세요."
     if rule == "R-13":
@@ -132,6 +136,58 @@ def discount_explains_subtotal(d: dict) -> bool:
     return abs(sum(lts) - gross) <= TOL and abs(gross - abs(disc) - sub) <= TOL
 
 
+def check_gross(d: dict) -> list[dict]:
+    """할인 전 합계(gross)가 들어간 검산. 후처리기는 gross 를 보지 않고, 소계가 없고 할인이 있으면 총액 검산도 건너뛴다.
+    그래서 할인 전 합계나 총액이 틀리게 찍혀도 경고가 없었다 (12-04 금액 검산 평가 세트에서 찾음).
+      V-03  할인 전 합계 − 할인 ≠ 소계, 또는 할인 전 합계 ≠ 품목 금액의 합 (할인 전 금액 합과도 다를 때)
+      R-10  소계가 없을 때: 할인 전 합계 − 할인 + 운송비 + 세금 ≠ 총액 (후처리기의 총액 검산과 같은 이름)"""
+    t = d.get("totals") if isinstance(d.get("totals"), dict) else {}
+    gross, sub, disc, tot = _dec(t.get("gross")), _dec(t.get("subtotal")), _dec(t.get("discount_total")), _dec(t.get("total"))
+    disc = abs(disc or 0)
+    out = items_without_amounts(d, t, disc, tot) if gross is None and sub is None else []
+    if gross is None:
+        return out
+    if sub is not None and disc and abs(gross - disc - sub) > TOL:
+        out.append({"rule": "V-03", "path": "totals.gross", "action": "error",
+                    "reason": f"할인 전 합계 − 할인 = {gross - disc}, 소계 = {sub}"})
+    items = [x for x in d.get("items") or [] if isinstance(x, dict)]
+    lts = [_dec(x.get("line_total")) for x in items]
+    if items and None not in lts:
+        before = [(_dec(x.get("quantity")), _dec(x.get("unit_price"))) for x in items]
+        sums = [sum(lts)] + ([sum(q * p for q, p in before)] if all(q is not None and p is not None for q, p in before) else [])
+        if all(abs(s - gross) > TOL for s in sums):
+            out.append({"rule": "V-03", "path": "totals.gross", "action": "error",
+                        "reason": f"품목 금액 합계 = {sum(lts)}, 할인 전 합계 = {gross}"})
+    if sub is None and tot is not None:
+        calc = gross - disc + (_dec(t.get("freight")) or 0) + _tax(t)
+        if abs(calc - tot) > TOL:
+            out.append({"rule": "R-10", "path": "totals.total", "action": "error",
+                        "reason": f"할인 전 합계−할인+운송비+세금 = {calc}, 문서 총액 = {tot}"})
+    return out
+
+
+def _tax(t: dict):
+    taxes = [_dec(x.get("amount")) for x in t.get("taxes") or [] if isinstance(x, dict)]
+    tax = _dec(t.get("tax_total"))
+    return tax if tax is not None else sum(x for x in taxes if x is not None)
+
+
+def items_without_amounts(d: dict, t: dict, disc, tot) -> list[dict]:
+    """품목 금액이 모두 비어 있고 소계도 없으면 검산할 것이 없어 경고가 사라진다. 그럴 때 수량 × 단가로 총액을 다시 본다.
+    (12-04 금액 검산 평가: 처음 보는 양식을 스캔으로 읽은 VLM 이 품목 금액 4줄을 모두 빼먹어, 수량을 바꾼 것을 놓침)"""
+    items = [x for x in d.get("items") or [] if isinstance(x, dict)]
+    if not items or tot is None or any(_dec(x.get("line_total")) is not None for x in items):
+        return []
+    parts = [(_dec(x.get("quantity")), _dec(x.get("unit_price")), _dec(x.get("discount_rate")) or 0) for x in items]
+    if any(q is None or p is None for q, p, _ in parts):
+        return []
+    calc = sum((q * p * (1 - r)).quantize(Decimal("0.01")) for q, p, r in parts) - disc + (_dec(t.get("freight")) or 0) + _tax(t)
+    if abs(calc - tot) <= TOL:
+        return []
+    return [{"rule": "R-10", "path": "totals.total", "action": "error",
+             "reason": f"품목 금액이 없어 수량×단가로 계산: 품목+운송비+세금−할인 = {calc}, 문서 총액 = {tot}"}]
+
+
 def validate(doc: dict, pdf_text: str | None, today: dt.date) -> dict:
     out = postprocess(doc, pdf_text=pdf_text, prompt_text=extraction.prompt_text())
     fixed = fix_discounted_subtotal(out["doc"])
@@ -142,6 +198,8 @@ def validate(doc: dict, pdf_text: str | None, today: dt.date) -> dict:
         out["flags"].insert(0, fixed)
     if discount_explains_subtotal(out["doc"]):
         out["flags"] = [f for f in out["flags"] if (f.get("rule"), f.get("path")) != ("R-10", "totals.subtotal")]
+    have = {(f.get("rule"), f.get("path")) for f in out["flags"]}
+    out["flags"] += [f for f in check_gross(out["doc"]) if (f["rule"], f["path"]) not in have]
     d, flags = out["doc"], out["flags"]
     issues = []
     for f in flags:
@@ -153,7 +211,7 @@ def validate(doc: dict, pdf_text: str | None, today: dt.date) -> dict:
         nums = NUM.findall(f.get("reason") or "")
         iss = {"id": f"{f['rule']}:{f['path']}", "rule": f["rule"], "severity": "error" if f["action"] == "error" else "warning",
                "title": title, "message": f.get("reason") or "", "detail": f.get("reason") or "", "fields": [f["path"]]}
-        if f["rule"] in ("R-09", "R-10", "R-11") and len(nums) >= 2:
+        if f["rule"] in ("R-09", "R-10", "R-11", "V-03") and len(nums) >= 2:
             iss["values"] = {"computed": nums[0], "document": nums[-1]}
         iss["message"] = _message(f["rule"], f["path"], iss.get("values"), d) or iss["message"]
         if f["rule"] == "R-13":
