@@ -102,6 +102,35 @@ class ExplanationCheck(unittest.TestCase):
             self.assertTrue(any(word in b for b in G.explanation_problems(text, self.f)), text)
 
 
+class WrongTotal(unittest.TestCase):
+    """수정할 내용 남은 일 1번: 문서 총액이 틀린 송장에서 문서 총액을 더한 결과처럼 쓰지 않는다."""
+
+    def setUp(self):
+        v, rag, ko = prepared("err")
+        self.f = G.facts(v["doc"], ko, v["issues"], v["key_date"], ko.get("currency"))
+
+    def test_facts(self):
+        self.assertEqual((self.f["총액"], self.f["계산한 총액"]), ("15,961.93 (문서에 적힌 값)", "15,691.93"))
+
+    def test_mixup_caught(self):
+        bad = "운송비 1,902.10파운드와 세금 1,218.19파운드를 더해 총액은 15,961.93파운드입니다."
+        self.assertTrue(any("더한 결과처럼" in b for b in G.total_mixup(bad, self.f)))
+        good = "운송비와 세금을 더하면 15,691.93파운드인데, 문서에는 총액이 15,961.93파운드로 적혀 있습니다."
+        self.assertEqual(G.total_mixup(good, self.f), [])
+        self.assertTrue(G.total_mixup("문서에는 총액이 15,961.93파운드로 적혀 있습니다.", self.f))   # 계산한 총액이 없음
+
+    def test_template(self):
+        t = G._template(self.f, {"label": "결제 기한"})
+        self.assertIn("더하면 15,691.93파운드인데, 문서에는 총액이 15,961.93파운드로 적혀 있습니다", t)
+        self.assertEqual(G.total_mixup(t, self.f), [])
+
+    def test_normal_invoice_unchanged(self):
+        v, rag, ko = prepared("inv")
+        f = G.facts(v["doc"], ko, v["issues"], v["key_date"], None)
+        self.assertEqual(f["총액"], "15,691.93")
+        self.assertNotIn("계산한 총액", f)
+
+
 class Flow(unittest.TestCase):
     def test_retry_then_ok(self):
         (text, src, todos), fake, _, _ = run("inv", [GOOD_INV + "\n\n결제 기한은 false입니다.", "[]", GOOD_INV])
@@ -124,6 +153,18 @@ class Flow(unittest.TestCase):
         cl = G.checklist(v["doc"], rag["rules"], v["issues"], v["key_date"], None, todos, rag["terms"])
         self.assertEqual(cl[0]["text"], todos[0]["text"])          # 발주서는 송금 할 일이 없어 맨 위
         self.assertIn("1", json.dumps(fake.calls[0][1][-1], ensure_ascii=False))
+
+    def test_word_numbers_allowed(self):
+        ss = [("notes", "Late payments incur a fee of four percent per month."), ("instructions", "Do not ship before 1 March 2025.")]
+        got = G.parse_todos('[{"문장": 1, "할 일": "기한 안에 결제해 월 4% 연체료 피하기"}, {"문장": 2, "할 일": "2025년 3월 1일 전에 선적하지 않기"},'
+                            ' {"문장": 2, "할 일": "2025년 3월 5일 전에 선적하지 않기"}]', ss)
+        self.assertEqual([t["text"] for t in got], ["기한 안에 결제해 월 4% 연체료 피하기", "2025년 3월 1일 전에 선적하지 않기"])
+
+    def test_third_person(self):
+        self.assertEqual(G.third_person("Payment will be made by us. Labels must show our item code.", True),
+                         "Payment will be made by the buyer. Labels must show the buyer's item code.")
+        self.assertEqual(G.third_person("We will send the documents. Made in the US.", False),
+                         "the seller will send the documents. Made in the US.")
 
     def test_bad_json(self):
         (_, _, todos), _, _, _ = run("po", [GOOD_PO, "할 일이 없습니다"])
