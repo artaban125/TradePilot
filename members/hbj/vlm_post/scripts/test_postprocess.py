@@ -279,6 +279,53 @@ def gold_unchanged():
 
 
 @case
+def r23_notes_to_instructions():
+    """할 일 4: 시연 발주서 PO-GBR-24-0457 처럼 SPECIAL INSTRUCTIONS 제목 아래 글이 notes 에 들어간 경우."""
+    txt = "Please pack each bicycle individually and mark the PO number on every carton. Send photos before shipment."
+    pdf = ("Subtotal\n20,995.00\nSPECIAL INSTRUCTIONS\nPlease pack each bicycle individually and mark the PO number on"
+           " every carton. Send photos before\nshipment.\nAuthorized by: M. Weber")
+    d = base(); d["notes"] = txt
+    res = postprocess(copy.deepcopy(d), pdf_text=pdf)
+    assert res["doc"]["instructions"] == txt and res["doc"]["notes"] is None, res["doc"]
+    assert flag(res, "R-23", "fixed", "instructions") and flag(res, "R-23", "fixed", "notes")
+    same_line = "Delivery Instructions: " + txt                     # 제목과 글이 한 줄
+    assert postprocess(copy.deepcopy(d), pdf_text=same_line)["doc"]["instructions"] == txt
+    # 그대로 두는 경우: 제목이 비고·문장 / 송장 / 이미 instructions 있음 / PDF 글자 없음(스캔)
+    cond = "Goods subject to inspection on arrival."                # 합성 발주서 P07 정답: 조건 문장은 notes 로 둠
+    r = postprocess(base() | {"notes": cond}, pdf_text="Special Instructions: " + cond)
+    assert r["doc"]["notes"] == cond and not flag(r, "R-23"), r["doc"].get("instructions")
+    for pdf_x, dd in (("NOTES\n" + txt, d), ("Please follow these instructions\n" + txt, d),
+                      ("SPECIAL INSTRUCTIONS\n" + txt, d | {"instructions": "Ship in one lot."}),
+                      ("SPECIAL INSTRUCTIONS\n" + txt, base("invoice") | {"notes": txt}), (None, d)):
+        r = postprocess(copy.deepcopy(dd), pdf_text=pdf_x)
+        assert r["doc"]["notes"] == txt and not flag(r, "R-23"), (pdf_x, r["doc"].get("instructions"))
+
+
+@case
+def r24_po_roles_swapped():
+    """할 일 5: 처음 보는 양식 P03 (왼쪽 Vendor 칸, 오른쪽 Buyer 칸, 머리말 없음) 에서 발행처·공급사가 바뀜."""
+    d = base()
+    d["parties"]["issuer"] = {"name": "Redwood Cosmetics Corp.", "city": "Austin", "country": "United States"}
+    d["parties"]["vendor"] = {"name": "Thamesbridge Electric Ltd", "city": "Leeds", "country": "United Kingdom"}
+    pdf = "PURCHASE ORDER\nPO No.: PO-1\nSupplier\nRedwood Cosmetics Corp.\nAustin, United States\nBuyer\nThamesbridge Electric Ltd\nLeeds"
+    r = postprocess(copy.deepcopy(d), pdf_text=pdf)
+    assert r["doc"]["parties"]["issuer"]["name"] == "Thamesbridge Electric Ltd", r["doc"]["parties"]
+    assert r["doc"]["parties"]["vendor"]["city"] == "Austin" and not flag(r, "R-24", "review")
+    # 스캔(글자 없음): 배송지가 공급사와 같은 회사면 바꾸고 review
+    d2 = copy.deepcopy(d); d2["parties"]["deliver_to"] = {"name": "Thamesbridge Logistics Center", "city": "Leeds",
+                                                          "country": "United Kingdom"}
+    r2 = postprocess(d2)
+    assert r2["doc"]["parties"]["issuer"]["name"] == "Thamesbridge Electric Ltd" and flag(r2, "R-24", "review")
+    # 그대로 두는 경우: 제목이 맞음 / 배송지가 발행처 쪽 / 송장
+    ok = "Buyer\nRedwood Cosmetics Corp.\nVendor\nThamesbridge Electric Ltd"
+    assert not flag(postprocess(copy.deepcopy(d), pdf_text=ok), "R-24")
+    d3 = copy.deepcopy(d); d3["parties"]["deliver_to"] = {"name": "Redwood Warehouse", "city": None, "country": None}
+    assert not flag(postprocess(d3), "R-24")
+    inv = base("invoice"); inv["parties"]["ship_to"] = {"name": "Beta Co Depot", "city": None, "country": None}
+    assert not flag(postprocess(inv), "R-24")
+
+
+@case
 def deterministic_and_fast():
     d = base("invoice"); d["parties"]["bill_to"]["country"] = "WA"
     t0 = time.perf_counter(); a = postprocess(d, pdf_text=PDF * 20, prompt_text=PROMPT)

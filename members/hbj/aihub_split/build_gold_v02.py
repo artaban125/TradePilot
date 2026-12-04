@@ -550,6 +550,9 @@ def build(tname: str, j: dict) -> tuple[dict, dict]:
         pay = T("pay")
         if pay:
             g["payment_terms"] = pay
+            # 'Terms / Method of Payment' 칸(DEBIT·CASH·CHECK·CREDIT): T2·T5 처럼 결제 방식 칸에도 같은 값
+            # (12-07 작업지시 할 일 3, 한병준: 정답에도 값을 넣는 쪽 (나). 김종호 님과 확정 전)
+            trade("payment_method", pay)
         items, extra = table_rows(pg, cfg)
         g["totals"]["total"] = money(T("total"))
 
