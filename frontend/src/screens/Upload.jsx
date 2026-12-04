@@ -66,7 +66,7 @@ export default function Upload({ health, file, fileErr, onPick, onStart, startin
     <div className="s1">
       <div className="s1-hero"><span className="eyebrow">영문 송장 · 발주서 정리</span>
         <h2>해외 거래 서류, 올리면<br />한글로 정리해 드려요</h2>
-        <p>거래정보 표, 쉬운 해설, 부서별 할 일까지 30초 안에 만들어요. 금액은 자동으로 검산해서 틀린 곳을 먼저 알려 드려요.</p></div>
+        <p>거래정보 표, 쉬운 해설, 체크리스트까지 30초 안에 만들어요. 금액은 자동으로 검산해서 틀린 곳을 먼저 알려 드려요.</p></div>
       <div className="drop">
         <div className="drop-head"><span className="drop-t">새 문서 분석</span><span className={"health " + h[0]} role="status"><i />{h[1]}</span></div>
         {h[2] && <div className={"health-note " + h[0]}>{off ? <Ic n="offline" /> : <span className="spin" aria-hidden="true" />}<span>{h[2]}</span></div>}

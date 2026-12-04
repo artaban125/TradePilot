@@ -3,18 +3,16 @@
  * 1) extraction(영문 원본) 으로 칸 배치를 만든다 (fromExtraction.js)
  * 2) fields[path] 의 한국어 값·출처(✦ AI 번역 / 용어집 / 번역 확인 필요)를 칸마다 얹는다
  * 3) issues → 확인 필요 배너와 칸 표시, key_date → 요약 기한·D-day, terms → 점선 밑줄 용어,
- *    explanation → 쉬운 해설(용어 위치 포함), checklist → 부서별 할 일
+ *    explanation → 쉬운 해설(용어 위치 포함), checklist → 체크리스트 (부서 구분 없이 한 목록)
  */
 import { fromExtraction, fmtMoney, fmtDate, countryKo } from "./fromExtraction.js";
 
-export const DEPTS = [
-  { id: "fin", name: "재무" },
-  { id: "pur", name: "구매" },
-  { id: "pro", name: "생산" },
-  { id: "log", name: "물류" }
-];
-const DEPT_ID = { finance: "fin", purchasing: "pur", production: "pro", logistics: "log" };
 const LLM_SRC = new Set(["llm"]);
+/* 근거 칸 이름: 화면에 그 경로 칸이 따로 없을 때 쓰는 한국어 이름 */
+const PATH_KO = {
+  bank: "송금 계좌", parties: "거래 당사자", trade: "운송·결제 조건", totals: "금액", items: "품목",
+  other_fields: "그 밖의 항목", "trade.incoterms": "인도 조건", instructions: "요청 사항", notes: "비고"
+};
 const REVIEW_SRC = new Set(["needs_review", "pending"]);
 
 const dayDiff = (iso, today) => {
@@ -107,13 +105,17 @@ export function fromResult(res, { today } = {}) {
   /* ---- 칸 이름 목록 (경로 → 칸) ---- */
   const keys = new Set([...v.groups.flatMap((g) => g.rows.map((r) => r.f)), ...v.totals.map((r) => r.f), ...v.items.map((it) => it.f), "items",
     ...(v.route ? ["trade.port_of_loading", "trade.port_of_discharge"] : [])]);
+  const allRows = v.groups.flatMap((g) => g.rows).concat(v.totals);
   const label = (p) => {
     const k = rowKey(p, keys);
-    const r = v.groups.flatMap((g) => g.rows).concat(v.totals).find((y) => y.f === k);
-    if (r) return [k, r.l.replace(/\s*\(.*\)$/, "")];
+    const r = allRows.find((y) => y.f === k);
+    if (r) return [k, PATH_KO[p] || r.l.replace(/\s*\(.*\)$/, "")];
     if (k && k.startsWith("items")) return [k, "품목"];
     if (k && k.startsWith("trade.port_of")) return [k, k.endsWith("loading") ? "선적항" : "도착항"];
-    return [k || p, (F[p] && F[p].label) || p];
+    // 묶음 경로(bank, parties …)는 그 아래 첫 칸으로 잇고, 이름은 한국어로 (12.03 통합화면 10번)
+    const child = allRows.find((y) => y.f.startsWith(p + "."));
+    const name = PATH_KO[p] || (F[p] && F[p].label) || (child && child.l.replace(/\s*\(.*\)$/, "")) || p;
+    return [child ? child.f : k || p, name];
   };
 
   /* ---- 확인 필요 ---- */
@@ -184,16 +186,15 @@ export function fromResult(res, { today } = {}) {
   if (para.length) v.explain.push(para);
   v.explainSource = res.meta?.explain_source || null;
 
-  /* ---- 부서별 할 일 ---- */
-  v.checklist = { fin: [], pur: [], pro: [], log: [] };
-  for (const c of res.checklist || []) {
-    const d = DEPT_ID[c.dept] || "fin";
-    v.checklist[d].push({
-      t: c.text, imp: !!c.important, check: !!c.needs_check,
-      due: c.due ? md(c.due) : c.due_text || null, dday: c.due ? dayDiff(c.due, today) ?? (c.due === kd.value ? kd.d_day : null) : null,
-      src: [...new Map((c.source_fields || []).map((p) => label(p)).filter((p) => p[0]).map((p) => [p[0], p])).values()]
-    });
-  }
+  /* ---- 체크리스트: 백엔드의 dept 는 쓰지 않고 한 목록으로 (나온 순서 그대로) ---- */
+  v.checklist = (res.checklist || []).map((c, i) => ({
+    key: "c" + i,
+    ai: LLM_SRC.has(c.source) || LLM_SRC.has(c.origin),   // 기본은 대응 규칙 문장. LLM이 뽑은 항목에만 ✦ (12.03 통합화면 9번)
+    rule: c.rule_id || null,
+    t: c.text, imp: !!c.important, check: !!c.needs_check,
+    due: c.due ? md(c.due) : c.due_text || null, dday: c.due ? dayDiff(c.due, today) ?? (c.due === kd.value ? kd.d_day : null) : null,
+    src: [...new Map((c.source_fields || []).map((p) => label(p)).filter((p) => p[0]).map((p) => [p[0], p])).values()]
+  }));
 
   /* 칸 글에서 용어 위치 찾기 (해설의 term_spans 와 같은 방식) */
   for (const r of [...v.groups.flatMap((g) => g.rows), ...v.totals]) {
@@ -205,6 +206,7 @@ export function fromResult(res, { today } = {}) {
   v.terms = terms;
   v.unmatched = res.unmatched || [];
   v.meta = res.meta || {};
+  v.extraction = res.extraction || {};   // 원문 위 칸 위치 찾기에 씀 (pdfBoxes.js)
   v.jobId = res.meta?.job_id;
   v.procSec = ((res.meta?.processing_ms || 0) / 1000).toFixed(1);
   v.unshown = unshown;
@@ -241,12 +243,7 @@ export function segment(text, ids, terms) {
 
 /* 복사·내보내기용 글자 */
 export function todoText(v, ck) {
-  const out = [`[${v.docBadge}] ${v.file} · 부서별 할 일`];
-  DEPTS.forEach((d) => {
-    const list = v.checklist[d.id] || [];
-    if (!list.length) return;
-    out.push("", `■ ${d.name}`);
-    list.forEach((x, i) => out.push(`${ck[d.id + i] ? "☑" : "☐"} ${x.t}${x.due ? ` (기한 ${x.due})` : ""}${x.check ? " [확인 필요]" : ""}`));
-  });
+  const out = [`[${v.docBadge}] ${v.file} · 체크리스트`, ""];
+  v.checklist.forEach((x) => out.push(`${ck[x.key] ? "☑" : "☐"} ${x.t}${x.due ? ` (기한 ${x.due})` : ""}${x.check ? " [확인 필요]" : ""}`));
   return out.join("\n");
 }

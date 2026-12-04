@@ -33,6 +33,9 @@ export const countryKo = (c) => (c ? COUNTRY_KO[c] || c : null);
 const placeOf = (p) => (p ? [countryKo(p.country), p.city].filter(Boolean).join(" · ") || null : null);
 const nonEmpty = (v) => v != null && v !== "" && !(Array.isArray(v) && !v.length);
 
+/* 지급 안내 글에 결제 방식이 적혀 있는지 */
+const PAY_METHOD_RE = /method|transfer|wire|remit|T\/T|telegraphic|SWIFT|cheque|check|L\/C|letter of credit|D\/P|D\/A|cash|card|paypal|이체|송금|신용장/i;
+
 /* ---------- 칸 하나 ---------- */
 function row(f, l, v, extra = {}) {
   return { f, l, v: nonEmpty(v) ? String(v) : null, raw: nonEmpty(v) ? String(v) : null, ...extra };
@@ -88,7 +91,8 @@ export function fromExtraction(x, { fileName = "" } = {}) {
     : { title: "결제·인도 조건", rows: [
         row("due_date", "결제 기한", fmtDate(x.due_date), { date: true }),
         row("payment_terms", "결제 조건", x.payment_terms),
-        row("trade.payment_method", "결제 방식", tr.payment_method),
+        // 결제 방식 칸이 비어 있어도 지급 안내 글에 방식이 적혀 있으면 "문서에 없음"을 띄우지 않는다 (12.03 통합화면 8번)
+        ...(!nonEmpty(tr.payment_method) && PAY_METHOD_RE.test(String(x.payment_instructions || "")) ? [] : [row("trade.payment_method", "결제 방식", tr.payment_method)]),
         ...(nonEmpty(x.payment_instructions) ? [row("payment_instructions", "지급 안내", x.payment_instructions)] : []),
         ...bankRows,
         row("trade.incoterms", "인도 조건", incoText)
@@ -156,7 +160,7 @@ export function fromExtraction(x, { fileName = "" } = {}) {
       to: to ? { name: to.name, c: placeOf(to), role: "받는 곳" } : null
     },
     /* 아래는 백엔드 결과(fromResult)에서 채움 */
-    issues: [], explain: [], terms: {}, checklist: { fin: [], pur: [], pro: [], log: [] }
+    issues: [], explain: [], terms: {}, checklist: []
   };
   return { view, unshown: unshownPaths(x) };
 }

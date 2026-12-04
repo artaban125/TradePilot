@@ -683,8 +683,6 @@ body { padding: 0; }
 /* 왼쪽 칸: 원문 미리보기 + 읽기 결과. 크게 보기에서는 원문만 */
 .lcol { display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; }
 .scr-result .v-large .viewer { height: auto; flex: 1; min-height: 0; }
-/* 크게 보기: 원문과 거래정보만 나란히. 탭 막대·해설·할 일은 숨김 (거래정보 제목이 이미 있음) */
-.v-large .rnav, .v-large #sec-explain, .v-large #sec-todo { display: none !important; }
 
 /* 쉬운 해설 탭: 해설 카드 + 용어 카드 */
 .tabwrap { display: grid; gap: 16px; }
@@ -913,3 +911,35 @@ dialog.help::backdrop { background: rgba(20,30,60,.32); }
   .app-bar .secure, .bar-help span, .bar-doc .bd-print span { display: none; }
   .bar-help { margin-right: 0; }
 }
+
+/* ---------- hbj 12.04: 결과 화면 = 원문 크게 | 경계 끌기 | 결과(탭 3개). 요약 패널·작게 보기 없음 ---------- */
+.split.v-resizable { grid-template-columns: var(--left-w, minmax(0, 1fr)) 12px minmax(0, 1fr); gap: 0; transition: none; }
+.v-resizable .lcol { padding-right: 2px; }
+.v-resizable .col { padding-left: 4px; }
+.splitter { position: relative; cursor: col-resize; touch-action: none; display: flex; justify-content: center; align-items: stretch; outline: none; }
+.splitter i { width: 4px; margin: 24px 0; border-radius: 4px; background: transparent; transition: background .15s; }
+.splitter::after { content: ""; position: absolute; top: 50%; left: 50%; width: 4px; height: 36px; transform: translate(-50%, -50%); border-radius: 4px; background: var(--line-strong); }
+.splitter:hover i, .splitter:focus-visible i, body.is-resizing .splitter i { background: var(--accent); }
+.splitter:hover::after, body.is-resizing .splitter::after { background: var(--accent); }
+body.is-resizing { cursor: col-resize; user-select: none; }
+body.is-resizing iframe, body.is-resizing img { pointer-events: none; }
+.v-tools button[aria-pressed="true"] { color: var(--accent); }
+#sec-todo .cl-list { padding: 2px 0 8px; }
+#sec-todo .cl-list .todo + .todo { border-top: 1px solid var(--line); }
+#sec-todo .cl-list .empty-row { padding: 10px 16px; }
+@media (max-width: 1100px) {
+  .split.v-resizable { grid-template-columns: 1fr !important; gap: 16px; }
+  .splitter { display: none; }
+}
+
+/* 원문 위 칸 상자 (pdfBoxes.js). 평소엔 안 보이고, 짝 칸에 마우스를 올리면 밝아짐. 확인 필요 칸은 늘 테두리 */
+.pg-wrap { position: relative; margin: 0 auto; }
+.pg-wrap .pg { width: 100%; }
+.src-box { position: absolute; border-radius: 3px; cursor: pointer; transition: background .12s, box-shadow .12s; }
+.src-box:hover, .src-box.hl { background: color-mix(in srgb, var(--accent) 22%, transparent); box-shadow: 0 0 0 2px var(--accent); }
+.src-box.bad { box-shadow: 0 0 0 1.5px var(--danger); }
+.src-box.warnbox { box-shadow: 0 0 0 1.5px var(--warn); }
+.src-box.bad.hl, .src-box.bad:hover { background: color-mix(in srgb, var(--danger) 18%, transparent); box-shadow: 0 0 0 2px var(--danger); }
+.src-box.warnbox.hl, .src-box.warnbox:hover { background: color-mix(in srgb, var(--warn) 20%, transparent); box-shadow: 0 0 0 2px var(--warn); }
+.viewer .v-foot { font-size: 11.5px; color: var(--ink-3); padding: 6px 12px 8px; border-top: 1px solid var(--line); margin: 0; }
+.scr-result .v-large .viewer { grid-template-rows: auto minmax(0, 1fr) auto; }

@@ -8,14 +8,15 @@ React(Vite) 사용자 화면입니다. 담당: **한병준**
 | --- | --- | --- |
 | 시작·업로드 | `src/screens/Upload.jsx` | 끌어다 놓기·파일 선택, 형식·용량·빈 파일 검사, 서버 상태(`/health`) |
 | 처리 중 | `src/screens/Processing.jsx` | 단계 ①~④(`/status`), 원문 이미지 + 형광펜, 찾은 값 표시, 취소 |
-| 결과 | `src/screens/Result.jsx` | 원문 이미지 · 확인 필요 · 쉬운 해설 · 거래정보 · 부서별 할 일 · 문서 요약, 복사·인쇄 |
+| 결과 | `src/screens/Result.jsx` | 왼쪽 원문(확대·축소, 칸 위치 표시) ↔ 오른쪽 금액·기한 · 확인 필요 · 탭(쉬운 해설 · 거래정보 · 체크리스트). 가운데 경계를 끌어 폭 조절(두 번 누르면 반반), 복사·인쇄 |
 | 오류 | `src/screens/ErrorScreen.jsx` | 판독 불가·문서 종류 아님·여러 페이지·파일 손상·시간 초과·서버 오류, 오류 코드 복사 |
 
 | 그 밖 | 내용 |
 | --- | --- |
 | `src/api/client.js` | API 호출. 백엔드 단계 → 화면 단계 `STAGES`, 오류 코드 → 화면 오류 `ERROR_MAP` |
 | `src/adapters/fromExtraction.js` | 추출 JSON(스키마 v0.2) → 칸 배치. 칸 이름은 스키마 경로 (`totals.total`, `bank.iban` …) |
-| `src/adapters/fromResult.js` | 결과 JSON → 화면 데이터: 칸마다 한국어 값·✦ AI 번역·번역 확인 필요, 확인 필요, 용어 밑줄, 해설, 할 일 |
+| `src/adapters/fromResult.js` | 결과 JSON → 화면 데이터: 칸마다 한국어 값·✦ AI 번역·번역 확인 필요, 확인 필요, 용어 밑줄, 해설, 체크리스트(부서 구분 없이 한 목록, 규칙 기반) |
+| `src/adapters/pdfBoxes.js` | 원문 위 칸 위치: 올린 PDF의 글자 위치를 브라우저에서 pdf.js(`pdfjs-dist`)로 읽어 추출 값과 맞춘다. 이미지·스캔 PDF는 지원 안 함 |
 | `src/ui/` | 아이콘, 용어 설명 카드, 복사, 알림, 도움말 |
 | `src/styles.css` | `ui_v2.3.html`의 CSS + 맨 아래 React 판 추가분 |
 | `src/mocks/` | 스키마 예시 2건, 백엔드 목업 결과 4건 (어댑터 검사용) |
@@ -65,5 +66,5 @@ cd frontend && nohup npx vite --host 127.0.0.1 --port 5173 --strictPort > /data/
 
 ## 아직 없는 것
 
-- 원문 위 칸 위치 표시: 추출 결과에 칸 좌표(bbox)가 없어서, 표 칸을 눌러도 원문 위에는 표시하지 않습니다. 처리 중 형광펜 위치도 보통 배치를 따른 근사값입니다.
+- 이미지·스캔 문서의 원문 위 칸 위치 표시: 추출 결과에 칸 좌표(bbox)가 없어서, 글자 층이 있는 PDF만 브라우저에서 위치를 찾습니다. 처리 중 형광펜 위치도 보통 배치를 따른 근사값입니다.
 - 실제 모델 모드(`TP_MODE=model`)로는 아직 화면을 돌려 보지 않았습니다.

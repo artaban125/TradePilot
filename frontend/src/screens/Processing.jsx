@@ -13,8 +13,8 @@ export const STEPS = [
     dn: (v) => (v.issues.length ? `확인이 필요한 곳을 ${v.issues.length}건 찾았어요` : "모든 금액이 맞아요") },
   { t: "용어 확인 · 번역", d: "무역 용어집에서 용어를 찾아 한국어로 옮기고 있어요",
     dn: (v) => `무역 용어 ${Object.keys(v.terms).length}개를 찾아 정해진 번역으로 옮겼어요` },
-  { t: "해설 · 할 일 작성", d: "쉬운 해설과 부서별 체크리스트를 쓰고 있어요",
-    dn: (v) => `해설과 할 일 ${Object.values(v.checklist).reduce((a, l) => a + l.length, 0)}개를 만들었어요` }
+  { t: "해설 · 할 일 작성", d: "쉬운 해설과 체크리스트를 쓰고 있어요",
+    dn: (v) => `해설과 할 일 ${v.checklist.length}개를 만들었어요` }
 ];
 /* 형광펜 띠 [위 %, 왼쪽 %, 너비 %] — 단계마다 그 단계가 읽는 영역 (근사) */
 const BANDS = [

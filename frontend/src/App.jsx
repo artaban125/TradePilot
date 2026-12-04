@@ -130,7 +130,7 @@ export default function App() {
           <main className={"app-main scr-" + scr} aria-live="polite">
             {scr === "upload" && <Upload health={health.state} file={file} fileErr={fileErr} onPick={pick} onStart={() => start()} starting={starting} />}
             {scr === "proc" && <Processing fileName={job?.fileName} st={st} stepTimes={stepTimes} view={view} pageSrc={pageSrc} onCancel={cancel} />}
-            {scr === "result" && view && <Result v={view} pageSrc={pageSrc} />}
+            {scr === "result" && view && <Result v={view} pageSrc={pageSrc} file={file} />}
             {scr === "err" && <ErrorScreen kind={err?.kind} err={err} fileName={job?.fileName || file?.name || ""} jobId={job?.id}
               onRetry={() => { setScr("upload"); start(file); }} onUpload={newDoc} />}
           </main>
