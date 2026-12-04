@@ -215,6 +215,21 @@ def tidy(text: str) -> list[str]:
     return [re.sub(r"^(?:[①-⑩]|\d+[.)]|[-•]|\*(?!\*))\s*", "", p.strip()).replace("\n", " ") for p in text.replace("\r", "").split("\n\n") if p.strip()]
 
 
+MISSING_SAY = re.compile(r"명시되(?:어 있지|지) 않|기재되어 있지 않|제공되지 않")
+
+
+def _missing_allowed(text: str, m: re.Match, f: dict) -> bool:
+    """'명시되어 있지 않' 같은 말은 사실에 없는 칸을 늘어놓을 때 막는다 (규칙 4). 다만 '확인 필요'에 '○○이 문서에 없어요'가
+    있으면 그 ○○을 말하는 문장에서는 허용한다 (12-04 실제 송장: 결제 기한이 없고 결제 조건으로도 계산할 수 없음 → 두 번 다 걸려 템플릿)."""
+    if not MISSING_SAY.fullmatch(m.group(0)):
+        return False
+    labels = [re.match(r"(.+?)[이가] 문서에 없어요", x).group(1) for x in f.get("확인 필요") or [] if re.match(r"(.+?)[이가] 문서에 없어요", x)]
+    start = max(text.rfind(c, 0, m.start()) for c in ".\n") + 1
+    ends = [i for i in (text.find(c, m.end()) for c in ".\n") if i >= 0]
+    sent = text[start: min(ends) if ends else len(text)]
+    return any(lb in sent for lb in labels)
+
+
 def explanation_problems(text: str, f: dict) -> list[str]:
     paras, bad = tidy(text), []
     if not 3 <= len(paras) <= 4 and not (len(paras) == 2 and len(f) <= 6):
@@ -222,9 +237,10 @@ def explanation_problems(text: str, f: dict) -> list[str]:
     w = wrong_numbers(text, f)
     if w:
         bad.append("사실에 없는 숫자·날짜: " + ", ".join(w))
-    m = BANNED.search(text)
-    if m:
-        bad.append(f"쓰면 안 되는 말: {m.group(0)}")
+    for m in BANNED.finditer(text):
+        if not _missing_allowed(text, m, f):
+            bad.append(f"쓰면 안 되는 말: {m.group(0)}")
+            break
     if re.search(r"^#|\n#|^\s*[-*] ", text, re.M) or text.count("**") > 4:
         bad.append("마크다운·목록을 씀")
     if f.get("확인 필요") and not re.search(r"확인", paras[-1] if paras else ""):

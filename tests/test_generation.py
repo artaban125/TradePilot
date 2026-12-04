@@ -205,3 +205,15 @@ class WrongActor(unittest.TestCase):
         self.assertFalse(wrong_actor("손상 사진 보내기", "The goods were damaged in transit; please send photos."))
         self.assertTrue(wrong_actor("송장 수령 후 90일 내 결제하기", "Payment terms are 90 days from receipt of invoice.", is_po=True))
         self.assertFalse(wrong_actor("송장 수령 후 90일 내 결제하기", "Payment terms are 90 days from receipt of invoice."))
+
+
+class MissingSay(unittest.TestCase):
+    """'명시되어 있지 않'은 확인 필요의 '○○이 문서에 없어요'를 말할 때만 허용 (12-04 실제 송장)"""
+
+    def test_allowed_only_for_missing_issue(self):
+        f = {"문서": "송장", "확인 필요": ["결제 기한이 문서에 없어요: 결제 조건으로도 기한을 계산할 수 없어요. 거래처에 확인하세요."]}
+        ok = "가가 나나에게 보낸 송장입니다.\n\n총액은 100.00달러입니다.\n\n결제 기한은 문서에 명시되어 있지 않아 거래처에 확인해야 합니다."
+        self.assertFalse([b for b in G.explanation_problems(ok, f) if "쓰면 안 되는 말" in b])
+        bad = "가가 나나에게 보낸 송장입니다.\n\n운송비는 명시되어 있지 않습니다.\n\n결제 기한을 거래처에 확인하세요."
+        self.assertTrue([b for b in G.explanation_problems(bad, f) if "쓰면 안 되는 말" in b])
+        self.assertTrue([b for b in G.explanation_problems(ok, {"문서": "송장"}) if "쓰면 안 되는 말" in b])
