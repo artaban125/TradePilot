@@ -654,6 +654,15 @@ def stage_b(d, flags, labels):
 _TOL = Decimal("0.01")
 
 
+def _gross_explains_subtotal(t, line_sum, sub):
+    """품목 금액이 할인 전이고 할인을 소계 줄 아래에서 빼는 문서: 품목 합 = gross 이고 gross − 할인 = subtotal 이면 소계가 맞다.
+    (12-07 작업지시 할 일 2, 한병준. 합성 발주서 정답 11건의 잘못된 소계 경고. 백엔드 discount_explains_subtotal 과 같은 조건)"""
+    gross, disc = _dec(t.get("gross")), _dec(t.get("discount_total"))
+    if gross is None or not disc:
+        return False
+    return abs(line_sum - gross) <= _TOL and abs(gross - abs(disc) - sub) <= _TOL
+
+
 def stage_d(d, flags, pdf_text=None):
     items = [x for x in d.get("items") or [] if isinstance(x, dict)]
     for i, it in enumerate(items):                                                    # R-09
@@ -667,7 +676,8 @@ def stage_d(d, flags, pdf_text=None):
     t = d.get("totals") if isinstance(d.get("totals"), dict) else {}
     sub, tot = _dec(t.get("subtotal")), _dec(t.get("total"))
     lts = [_dec(it.get("line_total")) for it in items]
-    if sub is not None and lts and None not in lts and abs(sum(lts) - sub) > _TOL:     # R-10
+    if sub is not None and lts and None not in lts and abs(sum(lts) - sub) > _TOL \
+            and not _gross_explains_subtotal(t, sum(lts), sub):                       # R-10
         flags.add("R-10", "totals.subtotal", "error", reason=f"품목 금액 합계 = {sum(lts)}, 소계 = {sub}")
     taxes = [_dec(x.get("amount")) for x in t.get("taxes") or [] if isinstance(x, dict)]
     taxes = [x for x in taxes if x is not None]

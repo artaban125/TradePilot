@@ -229,6 +229,21 @@ def r10_no_subtotal():
 
 
 @case
+def r10_subtotal_after_discount():
+    """품목 금액이 할인 전이고 할인을 소계 아래에서 빼는 문서 (12-07 할 일 2, P02_us_erp_0005 꼴)"""
+    d = base()
+    d["items"][0] |= {"quantity": 2, "unit_price": "50.00", "line_total": "100.00"}
+    d["totals"] |= {"gross": "100.00", "discount_total": "-10.00", "subtotal": "90.00", "total": "90.00"}
+    assert not flag(postprocess(copy.deepcopy(d)), "R-10", path="totals.subtotal")
+    d["totals"]["subtotal"] = d["totals"]["total"] = "85.00"                # gross − 할인 ≠ 소계 → 경고
+    assert flag(postprocess(copy.deepcopy(d)), "R-10", path="totals.subtotal")
+    d["totals"] |= {"gross": None, "subtotal": "90.00", "total": "90.00"}  # gross 없으면 지금처럼 경고
+    assert flag(postprocess(copy.deepcopy(d)), "R-10", path="totals.subtotal")
+    d["totals"] |= {"gross": "100.00", "discount_total": None, "subtotal": "90.00"}   # 할인 없음 → 경고
+    assert flag(postprocess(copy.deepcopy(d)), "R-10", path="totals.subtotal")
+
+
+@case
 def r22_key_synonyms():
     d = base("invoice")
     d["other_fields"] = {"Name of Authorized Signatory": "J. DOE", "letter_of_credit_no": "LC-0001",

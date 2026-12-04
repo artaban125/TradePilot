@@ -125,17 +125,6 @@ def fix_discounted_subtotal(d: dict) -> dict | None:
             "reason": f"할인 전 금액({sub})을 할인 전 합계(gross)로 옮기고, 소계는 할인({disc})을 뺀 값으로 고침"}
 
 
-def discount_explains_subtotal(d: dict) -> bool:
-    """품목 금액의 합 = 할인 전 합계(gross)이고 gross − 할인 = 소계이면 True. 후처리기의 R-10 은 품목 합을 소계와 바로
-    비교해서, 할인을 소계 줄 아래에서 빼는 문서(품목 금액이 할인 전)를 틀렸다고 본다."""
-    t = d.get("totals") if isinstance(d.get("totals"), dict) else {}
-    gross, sub, disc = _dec(t.get("gross")), _dec(t.get("subtotal")), _dec(t.get("discount_total"))
-    lts = [_dec(x.get("line_total")) for x in d.get("items") or [] if isinstance(x, dict)]
-    if None in (gross, sub) or not disc or not lts or None in lts:
-        return False
-    return abs(sum(lts) - gross) <= TOL and abs(gross - abs(disc) - sub) <= TOL
-
-
 def check_gross(d: dict) -> list[dict]:
     """할인 전 합계(gross)가 들어간 검산. 후처리기는 gross 를 보지 않고, 소계가 없고 할인이 있으면 총액 검산도 건너뛴다.
     그래서 할인 전 합계나 총액이 틀리게 찍혀도 경고가 없었다 (12-04 금액 검산 평가 세트에서 찾음).
@@ -197,8 +186,6 @@ def validate(doc: dict, pdf_text: str | None, today: dt.date, repaired: str | No
         # 새 소계는 계산한 값이라 PDF 에 인쇄되어 있지 않다. '문서에서 찾을 수 없는 값'(R-19)으로 보지 않는다
         out["flags"] = [f for f in out["flags"] if (f.get("rule"), f.get("path")) != ("R-19", "totals.subtotal")]
         out["flags"].insert(0, fixed)
-    if discount_explains_subtotal(out["doc"]):
-        out["flags"] = [f for f in out["flags"] if (f.get("rule"), f.get("path")) != ("R-10", "totals.subtotal")]
     have = {(f.get("rule"), f.get("path")) for f in out["flags"]}
     out["flags"] += [f for f in check_gross(out["doc"]) if (f["rule"], f["path"]) not in have]
     d, flags = out["doc"], out["flags"]

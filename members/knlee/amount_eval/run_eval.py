@@ -77,7 +77,7 @@ def main():
             else:
                 t = time.time()
                 try:
-                    pred = extraction.extract(d / ("pdf.png" if mode == "pdf_text" else "scan.jpg"), text if mode == "pdf_text" else None, c)
+                    pred, _ = extraction.extract(d / ("pdf.png" if mode == "pdf_text" else "scan.jpg"), text if mode == "pdf_text" else None, c)
                     err = None
                 except Exception as e:  # noqa: BLE001  JSON 실패 등
                     pred, err = None, f"{type(e).__name__}: {e}"
