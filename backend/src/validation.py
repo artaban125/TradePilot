@@ -32,6 +32,7 @@ TITLES = {
     ("R-14", None): "통화가 문서의 기호와 달라요",
     ("V-03", None): "할인 전 합계가 품목 금액·소계와 맞지 않아요",
     ("V-05", None): "세율과 세금 금액이 맞지 않아요",
+    ("R-24", None): "구매자와 공급사를 바꿔 읽었어요",
 }
 
 
@@ -62,6 +63,8 @@ def _message(rule: str, path: str, vals: dict | None, doc: dict) -> str | None:
                 "할인 전 합계·할인·소계를 거래처에 확인하세요.")
     if vals and rule in ("R-09", "R-10", "R-11"):
         return f"계산하면 {_money(vals['computed'])} {cur}인데 문서에는 {_money(vals['document'])} {cur}로 적혀 있어요. 거래처에 확인하세요."
+    if rule == "R-24":
+        return "스캔 문서라 글자로 확인하지 못해, 배송지를 보고 발주한 회사와 공급사를 서로 바꿨어요. 원본에서 두 회사가 맞는지 확인하세요."
     if rule == "V-05":
         return "문서에 적힌 세율로 계산한 세금이 문서의 세금 금액과 달라요. 세율과 세금을 거래처에 확인하세요."
     if rule == "R-13":

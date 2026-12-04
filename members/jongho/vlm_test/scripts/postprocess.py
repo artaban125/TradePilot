@@ -1,12 +1,14 @@
 """VLM 출력 규칙 후처리기 (스키마 v0.2).
 
 요건: 이규남 「VLM 출력 규칙 후처리기 요건」 v2 (2026-11-30), 규칙 R-01 ~ R-21. R-22 는 작업 지시 (2026-12-02).
-순서: [A] 형식 정리 → [E] 환각 차단 → [B] 내용 보정 → (검사는 tools/validate_json) → [D] 검산·일관성
+순서: [A] 형식 정리 → [E] 환각 차단 → [B] 내용 보정 → [C] 칸 옮기기 → (검사는 tools/validate_json) → [D] 검산·일관성
   [A] R-01·R-02·최상위 빠진 칸: 팀 공용 tools/normalize_extraction.py 를 그대로 호출 (수정하지 않음)
       R-03·R-04(날짜), R-15(하위 빠진 키), R-16(계좌 별칭), R-17(스키마 밖 하위 칸 → other_fields),
       R-22(other_fields 키 동의어 → 정해 둔 키): 이 파일
   [E] R-18(프롬프트 예시 복사), R-19(인쇄 여부, 전자 PDF), R-20(인쇄 안 된 0 금액)
   [B] R-05·R-06(주 약자 → 나라), R-07(나라 표기 통일), R-08(공백), R-21(사업자 번호 → tax_id)
+  [C] R-23(발주서: SPECIAL INSTRUCTIONS 제목 아래 요청 문장이 notes 에 있으면 instructions 로, 전자 PDF),
+      R-24(발주서: 발행처·공급사 바뀜 → 서로 바꿈)
   [D] R-09 ~ R-14: 값은 바꾸지 않고 flags 만
 
 원칙: 정답이 하나일 때만 고친다(애매하면 review) · 값을 지어내지 않는다 · 고친 칸은 flags 에 before/after 와 규칙 ID ·
@@ -723,6 +725,119 @@ def stage_d(d, flags, pdf_text=None):
     return d
 
 
+# ---------------------------------------------------------------- [C] 칸 옮기기
+# 발주서 요청 사항 제목. 제목 줄 전체가 이것이어야 한다 ("Please follow instructions" 같은 문장은 아님)
+INSTR_HEAD = re.compile(r"(?:special|shipping|delivery|packing|additional)?\s*(?:instructions?|requirements?)\s*[:：]?",
+                        re.I)
+# 요청 문장 (스키마: instructions = 공급사에게 요청하는 문장). "Goods subject to inspection" 같은 조건 문장은 비고로 둔다
+INSTR_REQUEST = re.compile(r"\b(?:please|kindly)\b|^\s*(?:send|ship|pack|mark|label|provide|advise|confirm|ensure|deliver|"
+                           r"include|attach|quote|notify|inform|submit|arrange|state|show|use)\b", re.I)
+
+
+def _heading_before(pdf_text, v):
+    """PDF 글자에서 값 v 가 시작하는 곳 바로 앞의 제목 (같은 줄 앞부분, 없으면 위 줄). 못 찾으면 None."""
+    words = re.findall(r"\S+", v)[:12]
+    if len(words) < 3:
+        return None
+    m = re.search(r"\s+".join(map(re.escape, words)), pdf_text)
+    if not m:
+        return None
+    before = pdf_text[: m.start()].split("\n")
+    head = before[-1].strip()
+    if not head:
+        head = next((l.strip() for l in reversed(before[:-1]) if l.strip()), "")
+    return head
+
+
+BUYER_LABELS = re.compile(r"(?:buyer|purchaser|bill\s*to|invoice\s*to|sold\s*to|ordered\s*by|käufer|besteller)\s*[:：]?", re.I)
+VENDOR_LABELS = re.compile(r"(?:vendor|supplier|seller|to|to\s+company|messrs\.?|lieferant(?:\s*/\s*supplier)?)\s*[:：]?", re.I)
+_GENERIC = {"the", "and", "pt", "pte", "ltd", "llc", "inc", "co", "corp", "gmbh", "spa", "srl", "fzco", "fze", "plc"}
+
+
+def _stem(name):
+    """회사 이름의 첫 고유 낱말 (Al·Dai 처럼 짧은 낱말과 회사 형태는 건너뜀). 'Lion City Trading Pte. Ltd.' → 'lion'."""
+    for w in re.findall(r"[^\W\d_]+", str(name or "").casefold()):
+        if len(w) > 3 and w not in _GENERIC:
+            return w
+    return None
+
+
+def _heads(pdf_text, name):
+    """PDF 글자에서 name 이 나오는 모든 곳의 바로 앞 제목 후보. 두 단 배치(SELLER ... BUYER 가 한 줄)도 보도록
+    같은 줄 앞 조각, 위 줄에서 같은 열에 있는 조각, 위 줄 전체를 모은다."""
+    words = re.findall(r"\S+", str(name or ""))[:6]
+    if not words:
+        return []
+    out = []
+    for m in re.finditer(r"\s+".join(map(re.escape, words)), pdf_text):
+        before = pdf_text[: m.start()].split("\n")
+        prefix = before[-1]
+        if prefix.strip() and not re.search(r"\s{2}$", prefix):            # 같은 줄 "Buyer: 이름"
+            out.append(re.split(r"\s{2,}", prefix.strip())[-1])
+            continue
+        # 줄 맨 앞이거나 왼쪽 단 글자 뒤 큰 빈칸 (오른쪽 단): 위 줄의 같은 열을 본다
+        col = len(prefix)
+        up = next((l for l in reversed(before[:-1]) if l.strip()), "")
+        out.append(up.strip())
+        for seg in re.finditer(r"\S+(?: \S+)*", up):                       # 위 줄에서 같은 열 (±3칸)
+            if abs(seg.start() - col) <= 3:
+                out.append(seg.group())
+    return out
+
+
+def _swap_roles(d, flags, why, review):
+    p = d["parties"]
+    a, b = p.get("issuer"), p.get("vendor")
+    p["issuer"], p["vendor"] = b, a
+    flags.add("R-24", "parties.issuer", "fixed", before=(a or {}).get("name"), after=(b or {}).get("name"), reason=why)
+    flags.add("R-24", "parties.vendor", "fixed", before=(b or {}).get("name"), after=(a or {}).get("name"), reason=why)
+    if review:
+        flags.add("R-24", "parties.issuer", "review", reason="발행처(구매자)와 공급사를 바꿨음, 확인 필요")
+
+
+def fix_po_roles(d, flags, pdf_text):
+    """R-24: 발주서에서 발행처(issuer = 구매자)와 공급사(vendor)가 바뀐 경우 (12-07 작업지시 할 일 5, 한병준).
+    처음 보는 양식 P03 처럼 위쪽 머리말 없이 왼쪽 칸이 Vendor, 오른쪽 칸이 Buyer 이면 VLM 이 왼쪽을 발행처로 읽는다.
+      (1) 전자 PDF: 발행처 이름이 Vendor·Supplier 제목 아래에만 있고, 공급사 이름이 Buyer·Purchaser 제목 아래에 있으면 바꿈
+      (2) 글자 없음(스캔): 배송지 회사가 공급사와 같은 회사이고 발행처와는 다르면 바꿈 (발주서의 배송지는 구매자 쪽).
+          글자로 확인하지 못했으므로 review 도 남긴다."""
+    if d.get("doc_type") != "purchase_order" or not isinstance(d.get("parties"), dict):
+        return d
+    p = d["parties"]
+    iss, ven = p.get("issuer"), p.get("vendor")
+    if not (isinstance(iss, dict) and isinstance(ven, dict) and iss.get("name") and ven.get("name")):
+        return d
+    if pdf_text and pdf_text.strip():
+        hi, hv = _heads(pdf_text, iss["name"]), _heads(pdf_text, ven["name"])
+        if hi and hv and any(VENDOR_LABELS.fullmatch(h) for h in hi) and not any(BUYER_LABELS.fullmatch(h) for h in hi) \
+                and any(BUYER_LABELS.fullmatch(h) for h in hv) and not any(VENDOR_LABELS.fullmatch(h) for h in hv):
+            _swap_roles(d, flags, "문서에서 발행처 이름이 공급사 제목 아래, 공급사 이름이 구매자 제목 아래에 있음", review=False)
+        return d
+    dl = p.get("deliver_to")
+    sd, si, sv = _stem((dl or {}).get("name") if isinstance(dl, dict) else None), _stem(iss["name"]), _stem(ven["name"])
+    if sd and sv and si and sd == sv and sd != si:
+        _swap_roles(d, flags, f"배송지 '{dl['name']}' 가 공급사와 같은 회사 (발주서의 배송지는 구매자 쪽)", review=True)
+    return d
+
+
+def stage_c(d, flags, pdf_text):
+    """R-23: 발주서의 요청 사항이 비고(notes)에 들어간 경우 instructions 로 옮긴다 (12-07 작업지시 할 일 4, 한병준).
+    PDF 글자에서 그 글 바로 앞 제목이 SPECIAL INSTRUCTIONS·REQUIREMENTS 같은 말이고, 글이 요청 문장(Please…, Send… 등)일 때만.
+    합성 발주서 정답은 'Special Instructions:' 아래 조건 문장("Goods subject to inspection on arrival.")을 notes 로 두므로
+    요청 문장이 아니면 옮기지 않는다. 스캔·이미지는 PDF 글자가 없어 그대로 둔다."""
+    if d.get("doc_type") != "purchase_order" or not pdf_text or d.get("instructions") not in (None, ""):
+        return d
+    v = d.get("notes")
+    if not isinstance(v, str) or not v.strip() or not INSTR_REQUEST.search(v):
+        return d
+    head = _heading_before(pdf_text, v)
+    if head and INSTR_HEAD.fullmatch(head):
+        d["instructions"], d["notes"] = v, None
+        flags.add("R-23", "instructions", "fixed", before=None, after=v, reason=f"문서 제목 '{head}' 아래 글이라 비고에서 옮김")
+        flags.add("R-23", "notes", "fixed", before=v, after=None, reason="요청 사항(instructions)으로 옮김")
+    return d
+
+
 # ---------------------------------------------------------------- 전체
 def postprocess(pred, pdf_text=None, prompt_text=None):
     flags = Flags()
@@ -732,8 +847,10 @@ def postprocess(pred, pdf_text=None, prompt_text=None):
     d = copy.deepcopy(pred)
     raw_dates = {}
     d, labels = stage_a(d, flags, raw_dates)          # [A]
+    d = fix_po_roles(d, flags, pdf_text)              # [C] 발행처·공급사 바뀜 (R-24). 인쇄 확인·R-21 보다 먼저
     d = stage_e(d, flags, pdf_text, prompt_text, raw_dates)   # [E] (나라 통일 전의 원래 값으로 인쇄 확인)
     d = stage_b(d, flags, labels)                     # [B]
+    d = stage_c(d, flags, pdf_text)                   # [C] 비고 → 요청 사항 (R-23)
     d = stage_d(d, flags, pdf_text)                   # [D] (값은 바꾸지 않음)
     order = TOP_KEYS.get(d.get("doc_type"))
     if order:
