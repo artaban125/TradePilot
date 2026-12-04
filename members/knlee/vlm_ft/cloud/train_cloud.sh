@@ -6,7 +6,7 @@
 # GPU가 2장 이상이면 torchrun 분산 학습(DDP)으로 자동 실행 (TP_NGPU 로 바꿀 수 있음).
 # bench : 10스텝씩 qlora(4090 시험 학습과 같음) → bf16(4비트 없음, gc 끔) 비교. 1스텝 시간·최대 메모리 출력.
 #         bf16 이 메모리 부족이면 bf16gc(4비트 없음, gc 켬)로 다시 잰다.
-# train : 5,000건 1에포크, s06, 25스텝마다 val 150·저장, best/ + 조기 종료(train_es.py), 중간 저장본 3개.
+# train : 학습 목록 1에포크 (v4 5,000건, TP_DATA=tradepilot_ft_v5_dates 면 5,548건), s06, 25스텝마다 val 150·저장, best/ + 조기 종료(train_es.py), 중간 저장본 3개.
 #         끝나면 ~/tp/result_<설정>.tar.gz (best·final·기록) + sha256.
 set -uo pipefail
 ROOT=$(git rev-parse --show-toplevel); cd "$ROOT"
@@ -18,7 +18,9 @@ NG=${TP_NGPU:-$(nvidia-smi -L | grep -c "^GPU")}   # GPU 개수 (MIG 조각은 1
 if [ "$NG" -gt 1 ]; then LAUNCH="$W/venv/bin/torchrun --standalone --nproc_per_node=$NG"; else LAUNCH=$PY; fi
 echo "[train_cloud] GPU ${NG}장 → $LAUNCH"
 K=members/knlee/vlm_ft
-DATA=data/train/tradepilot_ft_v4_full5k
+DATA_NAME=${TP_DATA:-tradepilot_ft_v4_full5k}     # v5: TP_DATA=tradepilot_ft_v5_dates
+DATA=data/train/$DATA_NAME
+TAG=$( [ "$DATA_NAME" = tradepilot_ft_v4_full5k ] && echo v4-full5k || echo v5-dates )
 
 flags() { case $1 in qlora) echo "";; bf16) echo "--no-quant --no-gc";; bf16gc) echo "--no-quant";; *) echo "BAD"; esac; }
 run() {  # run <설정> <출력 이름> <추가 인자...>
@@ -54,7 +56,7 @@ bench)
   echo "BENCH_DONE"
   ;;
 train)
-  cfg=${2:?설정 이름 필요: qlora | bf16 | bf16gc}; name=qwen25vl-ft-v4-full5k-s06-$cfg
+  cfg=${2:?설정 이름 필요: qlora | bf16 | bf16gc}; name=qwen25vl-ft-$TAG-s06-$cfg
   echo "== train $cfg 시작 $(date '+%F %T') (커밋 $(git rev-parse --short HEAD))"
   run $cfg $name --epochs 1 --eval-every 25 --save-every 25 --val-n 150 --keep-ckpt 3
   rc=$?

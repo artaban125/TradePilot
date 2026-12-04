@@ -4,6 +4,8 @@
 # 사용 (인스턴스에서, 저장소 최상위):
 #   git clone https://github.com/artaban125/TradePilot.git && cd TradePilot
 #   TP_TAR_ID=<묶음 Drive 파일 ID> TP_SHA_ID=<sha256 Drive 파일 ID> bash members/knlee/vlm_ft/cloud/setup_cloud.sh
+# v5 (v4 + 날짜 배치 합성 발주서, 12-04): v4 묶음에 더해 추가 묶음도 받는다
+#   TP_DATA=tradepilot_ft_v5_dates TP_ADD_TAR_ID=<추가 묶음 ID> TP_ADD_SHA_ID=<추가 sha256 ID> TP_TAR_ID=... TP_SHA_ID=... bash ...
 #
 # - Drive 파일 ID 는 git 에 넣지 않는다 (실행할 때 환경변수로만).
 # - 작업 폴더 TP_WORK (기본 ~/tp): venv/, hf/(모델 캐시), bundle/, out/, logs/
@@ -16,7 +18,9 @@ W=${TP_WORK:-$HOME/tp}; mkdir -p "$W"/{bundle,out,logs}
 export HF_HOME=$W/hf
 MODEL=Qwen/Qwen2.5-VL-7B-Instruct
 REV=${TP_MODEL_REV:-$(grep -v '^#' $HERE/model_revision.txt 2>/dev/null | head -1 || true)}
-NAME=tradepilot_ft_v4_full5k
+NAME=tradepilot_ft_v4_full5k          # Drive 에 올린 기본 묶음 이름
+DATA_NAME=${TP_DATA:-$NAME}           # 학습에 쓸 목록 (v5 면 추가 묶음 필요)
+ADD=tradepilot_ft_v5_dates_add
 t0=$(date +%s); st() { echo "[setup $(( $(date +%s) - t0 ))s] $*"; }
 
 [ -n "$REV" ] || { echo "STOP: 모델 revision 없음 (model_revision.txt 또는 TP_MODEL_REV)"; exit 1; }
@@ -44,10 +48,20 @@ if [ ! -f "$W/bundle/.ok" ]; then
   rm -f "$W/bundle/$NAME.tar"          # 2.4 GB — 풀고 나면 지움
   touch "$W/bundle/.ok"
 fi
-$PY - <<'P'
-import json, pathlib
-d = pathlib.Path("data/train/tradepilot_ft_v4_full5k")
-for name, n in (("train.jsonl", 5000), ("val.jsonl", 150)):
+if [ "$DATA_NAME" != "$NAME" ] && [ ! -f "$W/bundle/.ok_add" ]; then
+  : "${TP_ADD_TAR_ID:?TP_ADD_TAR_ID 필요 (추가 묶음)}" "${TP_ADD_SHA_ID:?TP_ADD_SHA_ID 필요}"
+  st "2b) 추가 묶음 받기 ($ADD)"
+  dl "$TP_ADD_SHA_ID" "$W/bundle/$ADD.tar.sha256"
+  dl "$TP_ADD_TAR_ID" "$W/bundle/$ADD.tar"
+  (cd "$W/bundle" && sha256sum -c "$ADD.tar.sha256") || { echo "STOP: 추가 묶음 sha256 불일치"; exit 1; }
+  tar xf "$W/bundle/$ADD.tar" -C "$ROOT" && rm -f "$W/bundle/$ADD.tar"
+  touch "$W/bundle/.ok_add"
+fi
+DATA_NAME=$DATA_NAME $PY - <<'P'
+import json, os, pathlib
+d = pathlib.Path("data/train") / os.environ["DATA_NAME"]
+n_train = json.load(open(d / "summary.json"))["train"] if (d / "summary.json").exists() and "v5" in d.name else 5000
+for name, n in (("train.jsonl", n_train), ("val.jsonl", 150)):
     rows = [json.loads(l) for l in open(d / name, encoding="utf-8")]
     miss = [r["doc_dir"] for r in rows if not pathlib.Path(r["doc_dir"]).is_dir()]
     assert len(rows) == n and not miss, (name, len(rows), miss[:3])

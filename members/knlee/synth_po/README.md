@@ -90,3 +90,25 @@ python check.py <출력폴더>
 - 거리 이름과 도시가 서로 맞지 않을 수 있다(가상 값).
 - 평가용 품목은 목록의 약 1/5(현재 7~12종)이다. 평가 다양성을 늘리려면 `pools.ITEMS`를 늘린다.
 - 여러 쪽 문서, 손글씨 수정, 표가 잘린 문서는 아직 없다.
+
+## 7. 날짜 배치 v2 (`--date-mix v2`, 12-04)
+
+v1 은 납기일을 머리말(발주일 옆)에만, 최종 선적일을 무역 조건 칸에만 둔다. 그래서 서비스 모델이 머리말의 `Latest Shipment` 를
+납기일로 읽거나 스캔에서 빠뜨렸다 (한병준 할 일 6). v2 는 날짜 배치를 섞는다 (`profiles.DATE_V2_*`).
+
+| 배치 | 비율 | 내용 |
+| --- | --- | --- |
+| hdr_lsd | 30 | 머리말에 최종 선적일만 (`Latest Shipment`, `Ship By`, `Ship Date` …) |
+| hdr_both | 30 | 머리말에 최종 선적일과 납기일 둘 다 (순서 섞음, 납기일이 7~45일 뒤) |
+| hdr_del | 15 | 머리말에 납기일만 (라벨 늘림: `Deliver By`, `Required Delivery Date` …) |
+| terms_lsd | 15 | v1 처럼 무역 조건 칸에 최종 선적일 |
+| none | 10 | 날짜 없음 |
+
+- 평가 전용 양식(P03·P07)에만 나오는 라벨: `Ship Not Later Than`, `Last Date of Shipment`, `Need By Date`, `Required Arrival Date`
+- `--tag d2_` 로 문서 이름(`P01_kr_classic_d2_0000`)과 seed 를 v1 과 다르게 한다. 옵션을 주지 않으면 v1 과 같은 결과 (12-04 9건 정답 동일 확인)
+
+```bash
+python generate.py --out <출력> --per-template 100 --date-mix v2 --tag d2_ --workers 6
+```
+
+12-04 생성분: 서버 `data/synth_po_v2_dates` (800건: 학습 548, dev 52, 평가 전용 양식 200). 학습 목록 v5 는 `vlm_ft/build_v5_dates.py`.

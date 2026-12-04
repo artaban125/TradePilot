@@ -67,6 +67,22 @@ LABELS = {
     "title": ["PURCHASE ORDER"],
 }
 
+# --date-mix v2 (12-04): 최종 선적일을 머리말(발주일 옆)에도 둔다.
+# v1 은 납기일을 머리말에만, 최종 선적일을 무역 조건 칸에만 두어서, 모델이 머리말의 'Latest Shipment' 를
+# 납기일로 읽거나 스캔에서 빠뜨렸다 (한병준 할 일 6). HOLDOUT 라벨은 평가 전용 양식(eval 값 목록)에만 나온다.
+DATE_V2_LABELS = {
+    "lsd_v2": ["Latest Shipment", "Latest Shipment Date", "Ship By", "Ship Date", "Shipment Date",
+               "Last Shipment Date", "Latest Ship Date", "Shipment by", "Time of Shipment"],
+    "delivery_v2": ["Delivery Date", "Required Delivery Date", "Deliver By", "Required by", "Requested Delivery",
+                    "Date Required", "Delivery time", "Delivery Required"],
+}
+DATE_V2_HOLDOUT = {
+    "lsd_v2": ["Ship Not Later Than", "Last Date of Shipment"],
+    "delivery_v2": ["Need By Date", "Required Arrival Date"],
+}
+# 날짜 배치: (이름, 가중치). hdr_* 는 머리말, terms_lsd 는 v1 처럼 무역 조건 칸
+DATE_V2_PLANS = [("hdr_lsd", 30), ("hdr_both", 30), ("hdr_del", 15), ("terms_lsd", 15), ("none", 10)]
+
 PARTIAL_DISP = {"allowed": ["Allowed", "Permitted"], "not_allowed": ["Not allowed", "Prohibited", "Not permitted"]}
 
 INCOTERMS_W = [("FOB", 25), ("CIF", 20), ("CFR", 10), ("EXW", 8), ("FCA", 12), ("CIP", 5), ("DAP", 10),

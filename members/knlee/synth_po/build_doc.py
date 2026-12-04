@@ -95,8 +95,10 @@ TITLES = ["Purchasing Manager", "Director", "General Manager", "Head of Procurem
 
 
 class Builder:
-    def __init__(self, rng, tid, pool):
+    def __init__(self, rng, tid, pool, date_mix=None):
         self.rng, self.tid, self.pool = rng, tid, pool
+        self.date_mix = date_mix      # None = v1 (기존 데이터와 같은 결과), "v2" = 최종 선적일을 머리말에도
+        self.date_plan = None
         self.prof = PR.TEMPLATES[tid]
         self.L = {}
         self.cur_f = None
@@ -105,7 +107,10 @@ class Builder:
     # ---- 라벨 -------------------------------------------------------------
     def lab(self, key):
         if key not in self.L:
-            opts = self.prof.get("labels", {}).get(key) or PR.LABELS[key]
+            if key in PR.DATE_V2_LABELS:
+                opts = PR.DATE_V2_LABELS[key] + (PR.DATE_V2_HOLDOUT[key] if self.pool == "eval" else [])
+            else:
+                opts = self.prof.get("labels", {}).get(key) or PR.LABELS[key]
             self.L[key] = self.rng.choice(opts)
         text = self.L[key]
         if "{cur}" in text:
@@ -219,7 +224,21 @@ class Builder:
         # 헤더 칸
         hdr = [Row(self.lab("number"), [F("number", fill(r.choice(PO_NUMBER_PATTERNS), r, ctxp))]),
                Row(self.lab("issue_date"), [dd("issue_date", issue)])]
-        if r.random() < prof["p_delivery"]:
+        if self.date_mix == "v2":
+            self.date_plan = plan = wchoice(r, PR.DATE_V2_PLANS)
+            if plan == "terms_lsd" and r.random() >= prof["p_trade"]:
+                plan = self.date_plan = "hdr_lsd"            # 무역 조건 칸이 없는 문서
+            lsd = issue + timedelta(days=r.randint(15, 90))
+            pre = lambda: r.choice(["", "", "Not later than ", "On or before "])  # noqa: E731
+            rows = []
+            if plan in ("hdr_lsd", "hdr_both"):
+                rows.append(Row(self.lab("lsd_v2"), [pre(), dd("trade.latest_shipment_date", lsd)]))
+            if plan in ("hdr_del", "hdr_both"):
+                dl = lsd + timedelta(days=r.randint(7, 45)) if plan == "hdr_both" else issue + timedelta(days=r.randint(20, 120))
+                rows.append(Row(self.lab("delivery_v2"), [dd("delivery_date", dl)]))
+            hdr += rows if r.random() < 0.6 else rows[::-1]
+            self.v2_lsd = lsd if plan == "terms_lsd" else None
+        elif r.random() < prof["p_delivery"]:
             hdr.append(Row(self.lab("delivery_date"), [dd("delivery_date", issue + timedelta(days=r.randint(20, 120)))]))
         if r.random() < 0.4:
             hdr.append(Row(self.lab("quotation"), [F("other_fields." + snake(self.L["quotation"]),
@@ -337,7 +356,11 @@ class Builder:
                 terms.append(Row(self.lab("pol"), [F("trade.port_of_loading", pol)]))
             if r.random() < 0.8:
                 terms.append(Row(self.lab("pod"), [F("trade.port_of_discharge", pod)]))
-            if r.random() < 0.45:
+            if self.date_mix == "v2":
+                if self.v2_lsd:
+                    terms.append(Row(self.lab("lsd"), [r.choice(["", "Not later than ", "On or before "]),
+                                                       dd("trade.latest_shipment_date", self.v2_lsd)]))
+            elif r.random() < 0.45:
                 lsd = issue + timedelta(days=r.randint(15, 90))
                 terms.append(Row(self.lab("lsd"), [r.choice(["", "Not later than ", "On or before "]), dd("trade.latest_shipment_date", lsd)]))
             for key, path, p_ in (("partial", "trade.partial_shipment", 0.35), ("transship", "trade.transshipment", 0.25)):
@@ -415,7 +438,7 @@ class Builder:
         S = dict(font=r.choice(prof["fonts"]), fs=r.choice([10.5, 11, 11.5, 12]), accent=r.choice(PALETTE),
                  pad=r.choice([12, 14, 16]), line=r.choice(["#222", "#555", "#888"]))
         meta = dict(issuer_cc=bcc, vendor_cc=vcc, currency=cur, num_style=num_style, date_fmt=dfmt,
-                    cols=cols, n_items=len(items), labels=dict(self.L))
+                    cols=cols, n_items=len(items), labels=dict(self.L), date_plan=self.date_plan)
         return d, S, meta
 
 

@@ -50,18 +50,18 @@ def pick_render(rng, mix):
 _tls = threading.local()
 
 
-def make_one(job, out, chrome, mix, max_attempts=4):
+def make_one(job, out, chrome, mix, max_attempts=4, date_mix=None, tag=""):
     tid, idx, split, base_seed = job
-    doc_id = f"{tid}_{idx:04d}"
+    doc_id = f"{tid}_{tag}{idx:04d}"      # tag: v1 과 이름이 겹치지 않게 (예: d2_)
     pool = "eval" if split == "eval" else "train"
     if not hasattr(_tls, "profile"):
         _tls.profile = out / "_chrome" / f"w{threading.get_ident()}"
         _tls.profile.mkdir(parents=True, exist_ok=True)
     last = None
     for attempt in range(max_attempts):
-        seed = doc_seed(base_seed, tid, idx, attempt)
+        seed = doc_seed(base_seed, tag + tid, idx, attempt)
         rng = random.Random(seed)
-        d, S, meta = build_doc.Builder(rng, tid, pool).build()
+        d, S, meta = build_doc.Builder(rng, tid, pool, date_mix).build()
         rec = build_doc.Recorder()
         html = ENV.get_template(f"{tid}.html.j2").render(d=d, S=S, P=rec)
         gold = build_doc.assemble(rec.printed, len(d["lines"]))
@@ -88,7 +88,7 @@ def make_one(job, out, chrome, mix, max_attempts=4):
         fn = degrade.scan if kind == "scan" else degrade.photo
         fn(img, rng).save(out / f"{doc_id}_{kind}.jpg", quality=rng.randint(45, 80) if kind == "scan" else rng.randint(60, 88))
     return dict(doc_id=doc_id, template=tid, render=kind, seed=seed, split=split, pool=pool, ok=True,
-                attempt=attempt)
+                attempt=attempt, date_plan=meta.get("date_plan"))
 
 
 def main():
@@ -102,6 +102,9 @@ def main():
     ap.add_argument("--render-mix", default="clean:0.3,scan:0.45,photo:0.25")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--date-mix", default=None, choices=[None, "v2"],
+                    help="v2: 최종 선적일을 머리말에도 둠 (profiles.DATE_V2_*). 없으면 v1 과 같은 결과")
+    ap.add_argument("--tag", default="", help="문서 이름 앞에 붙임 (예: d2_). seed 에도 들어가 v1 과 다른 문서가 나온다")
     a = ap.parse_args()
 
     out = Path(a.out)
@@ -120,13 +123,13 @@ def main():
             if tid in evals:
                 split = "eval"
             else:
-                split = "dev" if random.Random(doc_seed(a.seed, tid, i, "split")).random() < a.dev_ratio else "train"
+                split = "dev" if random.Random(doc_seed(a.seed, a.tag + tid, i, "split")).random() < a.dev_ratio else "train"
             jobs.append((tid, i, split, a.seed))
 
     t0 = time.time()
     results = []
     with ThreadPoolExecutor(max_workers=a.workers) as ex:
-        futs = [ex.submit(make_one, j, out, chrome, mix) for j in jobs]
+        futs = [ex.submit(make_one, j, out, chrome, mix, date_mix=a.date_mix, tag=a.tag) for j in jobs]
         for k, f in enumerate(as_completed(futs), 1):
             try:
                 results.append(f.result())
@@ -139,7 +142,7 @@ def main():
     with open(out / "manifest.jsonl", "w", encoding="utf-8") as fh:
         for r in results:
             if r.get("ok"):
-                fh.write(json.dumps({k: r[k] for k in ("doc_id", "template", "render", "seed", "split", "pool")},
+                fh.write(json.dumps({k: r.get(k) for k in ("doc_id", "template", "render", "seed", "split", "pool", "date_plan")},
                                     ensure_ascii=False) + "\n")
     ok = [r for r in results if r.get("ok")]
     fail = [r for r in results if not r.get("ok")]
@@ -160,6 +163,7 @@ def main():
         by_split=collections.Counter(r["split"] for r in ok),
         by_template=collections.Counter(r["template"] for r in ok),
         by_render=collections.Counter(r["render"] for r in ok),
+        by_date_plan=collections.Counter(str(r.get("date_plan")) for r in ok),
         retried=sum(1 for r in ok if r["attempt"] > 0),
         fill_counts=dict(fill), failures=fail[:20],
     )
