@@ -1021,3 +1021,7 @@ body.is-resizing iframe, body.is-resizing img { pointer-events: none; }
   .ar-prog, .ar-when { display: none; }
   .ar-search { min-width: 0; width: 100%; }
 }
+
+.ar-clear { color: var(--ink-3); font-size: 12px; padding: 2px 6px; }
+.ar-clear svg { width: 13px; height: 13px; }
+.ar-clear:hover { color: var(--danger); }

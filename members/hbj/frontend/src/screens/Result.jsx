@@ -74,7 +74,7 @@ function Todo({ x, on, id, onToggle, onGo }) {
   );
 }
 
-export default function Result({ v, pageSrc, file, checks, onCheck, initialTab }) {
+export default function Result({ v, pageSrc, file, checks, onCheck, initialTab, archived }) {
   const [rtab, setRtab] = useState(initialTab || "explain");
   const [zoom, setZoom] = useState(null);         // null = 폭에 맞춤
   const [leftW, setLeftW] = useState(() => Number(localStorage.getItem("tp.leftW")) || null);  // 원문 칸 폭(px), null = 반반
@@ -293,7 +293,9 @@ export default function Result({ v, pageSrc, file, checks, onCheck, initialTab }
                 : <div className="empty-row">{allTodos.length ? "이 조건에 맞는 항목이 없어요" : "이 문서에는 체크리스트 항목이 없어요"}</div>}
             </div>
           </section>
-          <p className="foot-note"><span>✦ 표시는 AI가 쓴 글이라 틀릴 수 있어요. 표의 값과 원문으로 확인하세요.</span><span>업로드 문서와 결과는 사내 서버에만 저장하고 시연 후 삭제해요.</span></p>
+          <p className="foot-note"><span>✦ 표시는 AI가 쓴 글이라 틀릴 수 있어요. 표의 값과 원문으로 확인하세요.</span><span>{archived
+            ? "시연 문서라 이 브라우저의 문서 보관함에도 저장했어요. 보관함에서 지울 수 있어요."
+            : "올린 문서는 사내 서버에서 처리하고 시연 후 삭제해요. 시연 문서가 아니면 이 브라우저에 저장하지 않아요."}</span></p>
         </div>
       </div>
     </div>

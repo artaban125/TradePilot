@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Ic } from "../ui/icons.jsx";
 import { toast } from "../ui/common.jsx";
 import { fromResult } from "../adapters/fromResult.js";
-import { listDocuments, deleteDocument, setChecked, onArchiveChange } from "../store/archive.js";
+import { listDocuments, deleteDocument, setChecked, onArchiveChange, clearArchive } from "../store/archive.js";
 
 const money = (n) => (n == null ? "—" : n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const when = (iso) => { const d = new Date(iso); const p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
@@ -67,6 +67,11 @@ export default function Archive({ today, onOpen, onUpload }) {
     await setChecked(t.docId, t.seq, on);
     if (on) toast("한 일로 표시했어요");
   };
+  const clearAll = async () => {
+    if (!window.confirm(`이 브라우저의 문서 보관함을 모두 비울까요?\n문서 ${rows.length}건의 결과·원문·체크 기록이 지워지고 되돌릴 수 없어요.`)) return;
+    await clearArchive();
+    toast("문서 보관함을 비웠어요");
+  };
   const del = async (r) => {
     if (!window.confirm(`'${r.fileName}'을(를) 보관함에서 지울까요?\n분석 결과와 체크 기록이 함께 지워져요.`)) return;
     await deleteDocument(r.id);
@@ -77,7 +82,7 @@ export default function Archive({ today, onOpen, onUpload }) {
   if (!rows.length) return (
     <div className="ar ar-empty">
       <div className="card ar-empty-card"><span className="ar-empty-ic"><Ic n="doc" /></span><h2>아직 보관한 문서가 없어요</h2>
-        <p>문서를 분석하면 여기에 자동으로 저장돼요. 체크리스트에서 한 일과 남은 일도 함께 남아요.</p>
+        <p>시연 문서를 분석하면 여기에 저장돼요. 체크리스트에서 한 일과 남은 일도 함께 남아요.<br />실제 회사 문서는 저장하지 않아요.</p>
         <button className="btn btn-primary" onClick={onUpload}><Ic n="upload" />문서 불러오기</button></div>
     </div>
   );
@@ -85,7 +90,8 @@ export default function Archive({ today, onOpen, onUpload }) {
   return (
     <div className="ar">
       <div className="ar-head">
-        <div><h2>문서 보관함</h2><p className="ar-sub">분석한 문서 {rows.length}건 · 남은 할 일 {openTodos.length}개 <span className="ar-local" title="서버 DB가 생기기 전까지 이 브라우저에만 저장돼요">이 브라우저에 임시 저장</span></p></div>
+        <div><h2>문서 보관함</h2><p className="ar-sub">분석한 문서 {rows.length}건 · 남은 할 일 {openTodos.length}개 <span className="ar-local" title="서버 DB가 생기기 전까지 이 브라우저에만 저장돼요. 실제 회사 문서는 저장하지 않아요">시연 문서만 · 이 브라우저에 임시 저장</span>
+          <button className="btn btn-text btn-sm ar-clear" onClick={clearAll}><Ic n="trash" />보관함 비우기</button></p></div>
         <label className="ar-search"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3 3" /></svg>
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={mode === "docs" ? "파일 이름 · 번호 · 거래처 검색" : "할 일 · 파일 이름 검색"} aria-label="검색" /></label>
       </div>

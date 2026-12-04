@@ -12,7 +12,7 @@ import Processing from "./screens/Processing.jsx";
 import Result from "./screens/Result.jsx";
 import ErrorScreen from "./screens/ErrorScreen.jsx";
 import Archive from "./screens/Archive.jsx";
-import { saveDocument, getDocument, setChecked, listDocuments, onArchiveChange, checksToCk } from "./store/archive.js";
+import { saveDocument, getDocument, setChecked, listDocuments, onArchiveChange, checksToCk, isDemoFile } from "./store/archive.js";
 
 const POLL_MS = 500;
 const UPLOAD_MSG = {
@@ -33,7 +33,7 @@ export default function App() {
   const [view, setView] = useState(null);
   const [err, setErr] = useState(null);          // { kind, code, detail, ... }
   const stepStart = useRef({});
-  const [saved, setSaved] = useState(null);      // 결과 화면의 보관함 문서 { id, checks, page(url), tab }
+  const [saved, setSaved] = useState(null);      // 결과 화면의 보관함 문서 { id, checks, page(url), tab }. null = 보관함에 없음
   const [openN, setOpenN] = useState(0);         // 보관함 전체의 남은 할 일 수 (상단 버튼 숫자)
   const today = health.today || new Date().toISOString().slice(0, 10);
 
@@ -108,12 +108,13 @@ export default function App() {
           if (stop) return;
           const v = fromResult(res, { today: health.today });
           setView(v);
-          // 보관함에 자동 저장: 결과 JSON + 1쪽 이미지 + 원본 파일
+          // 보관함 저장: 시연 문서만 (실제 회사 문서는 브라우저에 남기지 않음). 결과 JSON + 1쪽 이미지 + 원본 파일
           (async () => {
+            if (!(await isDemoFile(file))) { if (!stop) toast("시연 문서가 아니라서 문서 보관함에 저장하지 않았어요"); return; }
             let page = null;
             try { const r = await fetch(api.pageUrl(job.id)); if (r.ok) page = await r.blob(); } catch { /* 이미지 없이도 저장 */ }
             const doc = await saveDocument({ result: res, fileName: job.fileName || file?.name, page, original: file });
-            if (!stop) { setSaved({ id: doc.id, checks: {}, page: null }); toast("문서 보관함에 저장했어요"); }
+            if (!stop) { setSaved({ id: doc.id, checks: {}, page: null }); toast("시연 문서라 문서 보관함에 저장했어요"); }
           })().catch(() => toast("문서 보관함에 저장하지 못했어요. 결과는 그대로 볼 수 있어요."));
           setTimeout(() => { if (!stop) setScr("result"); }, 700);
           return;
@@ -178,7 +179,7 @@ export default function App() {
             {scr === "upload" && <Upload health={health.state} file={file} fileErr={fileErr} onPick={pick} onStart={() => start()} starting={starting} />}
             {scr === "proc" && <Processing fileName={job?.fileName} st={st} stepTimes={stepTimes} view={view} pageSrc={pageSrc} onCancel={cancel} />}
             {scr === "result" && view && <Result key={job?.id || saved?.id} v={view} pageSrc={pageSrc} file={file}
-              checks={checksToCk(saved?.checks)} onCheck={onCheck} initialTab={saved?.tab} />}
+              checks={checksToCk(saved?.checks)} onCheck={onCheck} initialTab={saved?.tab} archived={!!saved?.id} />}
             {scr === "archive" && <Archive today={today} onOpen={openSaved} onUpload={newDoc} />}
             {scr === "err" && <ErrorScreen kind={err?.kind} err={err} fileName={job?.fileName || file?.name || ""} jobId={job?.id}
               onRetry={() => { setScr("upload"); start(file); }} onUpload={newDoc} />}

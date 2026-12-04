@@ -8,11 +8,32 @@
  *   deleteDocument ↔ DELETE /documents/{id}
  * 서버가 생기면 이 파일 안만 fetch 로 바꾼다. 화면 쪽은 그대로.
  *
+ * 저장 기준 (12.04, 팀 리뷰 반영): **시연 문서만 저장한다.** 실제 회사 문서는 평가용으로만 쓰기로 했으므로
+ * 브라우저에 남기지 않는다. 시연 문서인지는 파일 내용의 SHA-256 을 backend/mock/docs 4건과 비교해 정한다
+ * (이름만 같은 다른 파일은 저장하지 않음). 시연 문서를 바꾸면 DEMO_SHA256 도 바꾼다.
+ *
  * 저장 모양
  *   docs  : { id, jobId, fileName, analyzedAt, updatedAt, result(JSON), checks: { [seq]: { done, at } } }
  *   files : { id, page: Blob|null, original: Blob|null }   (큰 파일은 목록에서 읽지 않게 따로)
  */
 const DB = "tradepilot-archive", VER = 1;
+
+/* backend/mock/docs 시연 문서 4건의 SHA-256 (12.04) */
+export const DEMO_SHA256 = {
+  "e74b55bdf7fd0ca5bd72f33331968e1e2a367bbb1d717b5a64538ef5cc6d413d": "INV-24-0917_AtlasCycles.pdf",
+  "1d094912673846c852c16a57c3c39d935b5a0197b7749880b540cd3b53e8809a": "INV-24-0917_net15.pdf",
+  "eadd3bc01bf20f0d6c588527d0cfc25761ed9c009dfa36193ccb6886a99a0cdc": "INV-24-0917_rev.pdf",
+  "23deadda94e4132a011bdc1d2d4c5130ee020e45ea93bb040d4d25837203cd31": "PO-GBR-24-0457.pdf"
+};
+/** 올린 파일이 시연 문서인가. 확인할 수 없으면(파일 없음·암호화 기능 없음) 저장하지 않는 쪽으로 false */
+export async function isDemoFile(file) {
+  try {
+    if (!file || !crypto?.subtle) return false;
+    const h = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+    const hex = [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    return hex in DEMO_SHA256;
+  } catch { return false; }
+}
 const listeners = new Set();
 const changed = () => listeners.forEach((fn) => fn());
 export const onArchiveChange = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
@@ -75,6 +96,12 @@ export async function setChecked(id, seq, done) {
     doc.updatedAt = new Date().toISOString();
     docs.put(doc);
   });
+  changed();
+}
+
+/** 보관함 비우기: 이 브라우저에 저장한 문서·파일·체크를 모두 지운다 */
+export async function clearArchive() {
+  await tx(["docs", "files"], "readwrite", (docs, files) => { docs.clear(); files.clear(); });
   changed();
 }
 
