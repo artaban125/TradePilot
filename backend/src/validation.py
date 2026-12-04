@@ -137,6 +137,8 @@ def validate(doc: dict, pdf_text: str | None, today: dt.date) -> dict:
     fixed = fix_discounted_subtotal(out["doc"])
     if fixed:                                  # 고친 값으로 검산을 다시 한다
         out = postprocess(out["doc"], pdf_text=pdf_text, prompt_text=extraction.prompt_text())
+        # 새 소계는 계산한 값이라 PDF 에 인쇄되어 있지 않다. '문서에서 찾을 수 없는 값'(R-19)으로 보지 않는다
+        out["flags"] = [f for f in out["flags"] if (f.get("rule"), f.get("path")) != ("R-19", "totals.subtotal")]
         out["flags"].insert(0, fixed)
     if discount_explains_subtotal(out["doc"]):
         out["flags"] = [f for f in out["flags"] if (f.get("rule"), f.get("path")) != ("R-10", "totals.subtotal")]

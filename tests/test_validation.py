@@ -66,6 +66,15 @@ class DiscountedSubtotal(unittest.TestCase):
         d["totals"]["subtotal"] = "12600.00"                        # 할인과 맞지 않으면 경고
         self.assertIn(("R-10", "totals.subtotal"), [g[:2] for g in issues(d)])
 
+    def test_with_pdf_text(self):
+        """전자 PDF 는 글자를 함께 넘긴다. 계산해 넣은 소계가 '인쇄되지 않은 값'(R-19)으로 잡히면 안 된다 (12-04 서버 시험)."""
+        import pymupdf
+        for name, doc in (("INV-24-0917_AtlasCycles.pdf", "inv"), ("INV-24-0917_rev.pdf", "err")):
+            with pymupdf.open(ROOT / "backend" / "mock" / "docs" / name) as p:
+                text = p[0].get_text()
+            r = validate(like_vlm(demo(doc)), text, TODAY)
+            self.assertNotIn("R-19", [f["rule"] for f in r["flags"] if f.get("path", "").startswith("totals")], name)
+
     def test_negative_discount_printed(self):
         d = like_vlm(demo("inv"))
         d["totals"]["discount_total"] = "-243.01"
