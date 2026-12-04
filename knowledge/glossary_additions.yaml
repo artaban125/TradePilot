@@ -4,6 +4,11 @@
 # - 작성: 이규남 2026-12-03 (한병준 검수 전)
 version: 0.4
 updated: 2026-12-03
+# 핵심 용어집에서 뺄 키: 뜻이 다른 용어에 묶여 있던 키 (12-04 처음 보는 문서 1,090건 오매칭 확인)
+#  - 'Third-party inspection at loading port' 가 검사증명서로, 'Seaworthy export packing' 이 포장 지시로 잡혔다
+core_key_removals:
+  td_inspection: ["third-party inspection", "pre-shipment inspection", "PSI"]
+  tr_packing_instructions: ["export packing"]
 terms:
 # ── 결제 ──
 - {id: add_days_sight, category: trade_payment, keys: ["days after sight"], pattern: '\b(\d{1,3})\s+days(?:\s+after)?\s+sight\b', ko: 일람 후 정기 지급, display: "일람 후 {N}일 지급", explain: "은행이나 구매자가 어음(서류)을 확인한 날부터 정해진 날수 뒤에 돈을 내는 조건입니다."}
@@ -80,6 +85,7 @@ terms:
 - {id: add_latest_shipment, category: transport, keys: ["Latest Shipment Date", "Latest Date of Shipment"], fields: [payment_terms, notes, instructions], same_as: tr_latest_shipment, ko: 선적기한, explain: "이 날짜까지 물건을 배(비행기)에 실어야 합니다."}
 - {id: add_retention_title, category: note_phrase, keys: ["retain title", "title to the goods"], pattern: '\bremains?\s+(?:the\s+)?(?:sole\s+|exclusive\s+)?property\s+of\b', lock: false, same_as: note_retention_of_title, ko: 소유권 유보, explain: "대금을 모두 낼 때까지 물건의 소유권이 판매자에게 있다는 뜻입니다."}
 - {id: add_customs_only, category: note_phrase, keys: ["for customs purposes only", "for customs purpose only", "value for customs purposes"], lock: false, ko: 통관용 금액, explain: "세관 신고를 위해 적은 값이며, 실제로 낼 돈이 아닐 수 있다는 뜻입니다."}
+- {id: add_seaworthy_packing, category: transport, keys: ["seaworthy export packing", "export packing"], fields: [notes, instructions, other_fields, other_text], ko: "수출 포장", explain: "바닷길 운송 중 습기·충격에 견디도록 하는 수출용 포장입니다."}
 - {id: add_export_packing, category: transport, keys: ["export standard packing", "standard export packing", "seaworthy packing"], pattern: '\bexport\s+standard\s+(?:\w+\s+)?packing\b', fields: [notes, instructions, other_fields, other_text], lock: false, ko: 수출 표준 포장, explain: "수출 운송을 견디도록 하는 일반적인 포장입니다."}
 # ── 결제 조건의 틀: 순서가 바뀌면 뜻이 달라지므로 LLM 대신 통째로 고정 (2026-12-03 번역 시험) ──
 - {id: add_within_bl, category: payment_term, keys: ["days after B/L date"], pattern: '\bwithin\s+(\d{1,3})\s+days?\s+(?:after|from|of)\s+(?:the\s+)?(?:B/L|BL|bill\s+of\s+lading)\s+(?:date|issued|issue\s+date|issuance)\b', fields: [payment_terms, trade.payment_method, payment_instructions, notes, instructions, other_fields.payment_schedule], same_as: [term_within_days_of, td_bl], ko: 선하증권(B/L) 발행 후 정한 날 이내, display: "선하증권(B/L) 발행 후 {N}일 이내", explain: "선하증권(물건을 배에 실었다는 증서)이 발행된 날부터 정해진 날수 안에 돈을 내는 조건입니다."}
@@ -137,6 +143,8 @@ terms:
 - {id: add_as_acceptance, category: trade_document, keys: ["as your acceptance", "as acceptance of this order", "as a sign of acceptance"], fields: [notes, instructions, other_fields, other_text], ko: "주문 수락의 표시", explain: "주문을 받아들인다는 뜻으로 하는 일입니다."}
 - {id: add_seller_inspection_final, category: transport, keys: ["Seller's inspection to be final", "Seller's inspection shall be final"], fields: [notes, instructions, other_fields, other_text], ko: "판매자의 검사 결과를 최종으로 함", explain: "판매자가 한 검사 결과를 그대로 인정하고, 구매자의 검사로 뒤집지 않는다는 뜻입니다."}
 - {id: add_full_set_clean_bl, category: trade_document, keys: ["full set of clean on board B/L"], pattern: '\bfull\s+set\s+of\s+(?:original\s+)?clean\s+(?:shipped\s+)?on[\s-]+board\s+(?:(?:ocean|marine)\s+)?(?:B/Ls?|BLs?|bills?\s+of\s+lading)\b', fields: [payment_terms, payment_instructions, notes, instructions, other_fields, other_text], same_as: [td_clean_bl, td_bl, add_full_set_bl], ko: "무고장선하증권(Clean B/L) 원본 전체", explain: "화물에 이상이 있다는 기록이 없는 선하증권의 원본을 한 장도 빠짐없이 모두 갖춘 것입니다. 보통 3장을 발행합니다."}
+- {id: add_third_party_inspection, category: transport, keys: ["third-party inspection", "third party inspection", "independent inspection"], fields: [notes, instructions, other_fields, other_text], ko: "제3자 검사", explain: "판매자·구매자가 아닌 독립 검사기관(예: SGS)이 물품의 품질·수량을 검사하는 것입니다."}
+- {id: add_pre_shipment_inspection, category: transport, keys: ["pre-shipment inspection", "pre shipment inspection", "PSI"], fields: [notes, instructions, other_fields, other_text], ko: "선적 전 검사(PSI)", explain: "물건을 배에 싣기 전에 품질·수량·포장을 검사하는 것입니다."}
 - {id: add_sgs_before_shipment, category: transport, keys: ["SGS inspection before shipment", "SGS inspection prior to shipment"], fields: [notes, instructions, other_fields, other_text], same_as: add_sgs, ko: "선적 전 SGS 검사", explain: "물건을 싣기 전에 국제 검사 기관인 SGS가 확인하는 검사입니다."}
 # ── 품목 용어 (2026-12-03, 50건 번역 평가에서 김종호·한병준·이규남이 메모한 말) ──
 # - 품명·상세 설명 칸에서만 찾는다. 번역할 때 낱말을 고정하는 용도이고, 화면의 무역 용어 해설에는 넣지 않는다 (category: product)

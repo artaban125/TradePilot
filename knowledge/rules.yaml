@@ -653,7 +653,7 @@ rules:
   glossary: [note_liquidated_damages]
 
 - id: TRN-09
-  when: {glossary: [note_subject_to_inspection, td_inspection]}
+  when: {glossary: [note_subject_to_inspection, td_inspection, add_third_party_inspection, add_pre_shipment_inspection]}
   title: 검사 조건
   explain: 선적 전이나 물건을 받은 뒤 검사해야 하는 조건이 있습니다.
   todo:
@@ -661,7 +661,7 @@ rules:
     purchase_order: [검사 기관·기준·일정 확인, 선적 전 검사를 받고 검사증명서 준비]
   level: 참고
   dept: {invoice: [구매, 생산], purchase_order: [생산, 물류]}
-  glossary: [note_subject_to_inspection, td_inspection]
+  glossary: [note_subject_to_inspection, td_inspection, add_third_party_inspection, add_pre_shipment_inspection]
 
 - id: TRN-10
   when: {glossary: [note_damaged]}

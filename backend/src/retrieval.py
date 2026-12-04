@@ -25,6 +25,7 @@ import json
 import os
 import re
 import sys
+import unicodedata
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
@@ -75,7 +76,8 @@ FREE_TEXT_OK = {
 COUNTRY_KO = {"미합중국": "미국"}
 COUNTRY_ALIAS = {"turkey": "튀르키예", "türkiye": "튀르키예", "turkiye": "튀르키예", "uae": "아랍에미리트",
                  "us": "미국", "great britain": "영국", "england": "영국",
-                 "deutschland": "독일", "pr china": "중국", "north korea": "북한", "republic of china": "대만"}
+                 "deutschland": "독일", "pr china": "중국", "north korea": "북한", "republic of china": "대만",
+                 "america": "미국", "rep korea": "대한민국"}     # 12-04 처음 보는 문서 적중률: 'America', 'Rep. Korea' 
 COUNTRY_PREFIX = re.compile(r"^(?:(?:people'?s |federal |islamic |socialist )?(?:republic|rep) of|kingdom of|state of)\s+(?:the )?")
 # 문장의 주제를 알려 주는 항목 (예: 'shipped within' → 출고·배송 조회). 그 자리를 ko로 바꾸면 문장이 깨지므로 고정하지 않음
 LOCK_NOTES = {"note_admin_fee", "note_restocking_fee", "note_business_days", "note_proof_of_receipt",
@@ -268,11 +270,15 @@ class Retriever:
         g = Path(glossary_dir)
         read_yaml = lambda p: yaml.safe_load(Path(p).read_text(encoding="utf-8"))  # noqa: E731
         self.terms: list[Term] = []
+        add = read_yaml(ADDITIONS_FILE) if ADDITIONS_FILE.exists() else {"terms": []}
+        # 핵심 용어집에서 뺄 키 (뜻이 더 좁은 추가 용어로 옮김). 길이가 같으면 핵심 용어집이 이기므로 여기서 뺀다
+        drop = {i: {k.lower() for k in ks} for i, ks in (add.get("core_key_removals") or {}).items()}
         for e in read_yaml(g / "glossary_core.yaml")["terms"]:      # 사람이 고치는 원본을 바로 읽음
+            if e["id"] in drop:
+                e = {**e, "keys": [k for k in e["keys"] if k.lower() not in drop[e["id"]]]}
             self.terms.append(Term(e, *split_keys(e["keys"])))
-        if ADDITIONS_FILE.exists():
-            for e in read_yaml(ADDITIONS_FILE)["terms"]:
-                self.terms.append(Term(e, *split_keys(e["keys"])))
+        for e in add["terms"]:
+            self.terms.append(Term(e, *split_keys(e["keys"])))
         self.countries, self.currencies = {}, {}
         with open(g / "glossary_all.jsonl", encoding="utf-8") as f:
             for line in f:
@@ -328,8 +334,9 @@ class Retriever:
         """국가 영문 표기 → 한국어. 'Rep. of Korea', 'U.A.E.', 'Republic of India' 도 인식."""
         low = re.sub(r"\s+", " ", text.strip().lower().replace("’", "'"))
         plain = low.replace(".", "")
+        bare = "".join(c for c in unicodedata.normalize("NFKD", plain) if not unicodedata.combining(c))   # México → mexico
         return (self.countries.get(low) or self.countries.get(plain)
-                or self.countries.get(COUNTRY_PREFIX.sub("", plain)))
+                or self.countries.get(COUNTRY_PREFIX.sub("", plain)) or self.countries.get(bare))
 
     # ------------------------------------------------------------ 용어 찾기
     def _context_ok(self, text: str, s: int, e: int) -> bool:
