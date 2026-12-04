@@ -8,6 +8,7 @@ from __future__ import annotations
 import datetime as dt
 import re
 import sys
+from decimal import Decimal, InvalidOperation
 
 import extraction
 from config import ROOT
@@ -88,8 +89,57 @@ def key_date(doc: dict, today: dt.date) -> dict:
             "d_day": (d - today).days if d else None}
 
 
+def _dec(v):
+    try:
+        return Decimal(str(v)) if v not in (None, "") else None
+    except InvalidOperation:
+        return None
+
+
+TOL = Decimal("0.01")
+
+
+def fix_discounted_subtotal(d: dict) -> dict | None:
+    """할인 전 금액이 소계(subtotal) 칸에 들어간 것을 바로잡는다. 고쳤으면 기록(flag), 아니면 None.
+
+    스키마는 gross = 할인 전 합계, subtotal = 할인 뒤 물건값이다. 송장에 'Subtotal 12,814.65 / Discount -243.01'처럼
+    할인 전 금액이 Subtotal 로 찍혀 있으면 VLM 이 그 값을 subtotal 에 넣고 gross 는 비운다. 그러면 검산(R-10)이
+    소계와 총액을 둘 다 틀렸다고 본다. 품목 금액의 합이 '소계 − 할인'과 맞을 때만 옮긴다 (총액은 보지 않으므로
+    총액이 정말 틀린 문서의 경고는 그대로 남는다)."""
+    t = d.get("totals")
+    if not isinstance(t, dict) or _dec(t.get("gross")) is not None:
+        return None
+    sub, disc = _dec(t.get("subtotal")), _dec(t.get("discount_total"))
+    lts = [_dec(x.get("line_total")) for x in d.get("items") or [] if isinstance(x, dict)]
+    if sub is None or not disc or not lts or None in lts:
+        return None
+    disc = abs(disc)
+    if abs(sum(lts) - sub) <= TOL or abs(sum(lts) - (sub - disc)) > TOL:
+        return None
+    t["gross"], t["subtotal"] = t["subtotal"], str(sub - disc)
+    return {"rule": "V-02", "path": "totals.subtotal", "action": "fixed", "before": str(sub), "after": t["subtotal"],
+            "reason": f"할인 전 금액({sub})을 할인 전 합계(gross)로 옮기고, 소계는 할인({disc})을 뺀 값으로 고침"}
+
+
+def discount_explains_subtotal(d: dict) -> bool:
+    """품목 금액의 합 = 할인 전 합계(gross)이고 gross − 할인 = 소계이면 True. 후처리기의 R-10 은 품목 합을 소계와 바로
+    비교해서, 할인을 소계 줄 아래에서 빼는 문서(품목 금액이 할인 전)를 틀렸다고 본다."""
+    t = d.get("totals") if isinstance(d.get("totals"), dict) else {}
+    gross, sub, disc = _dec(t.get("gross")), _dec(t.get("subtotal")), _dec(t.get("discount_total"))
+    lts = [_dec(x.get("line_total")) for x in d.get("items") or [] if isinstance(x, dict)]
+    if None in (gross, sub) or not disc or not lts or None in lts:
+        return False
+    return abs(sum(lts) - gross) <= TOL and abs(gross - abs(disc) - sub) <= TOL
+
+
 def validate(doc: dict, pdf_text: str | None, today: dt.date) -> dict:
     out = postprocess(doc, pdf_text=pdf_text, prompt_text=extraction.prompt_text())
+    fixed = fix_discounted_subtotal(out["doc"])
+    if fixed:                                  # 고친 값으로 검산을 다시 한다
+        out = postprocess(out["doc"], pdf_text=pdf_text, prompt_text=extraction.prompt_text())
+        out["flags"].insert(0, fixed)
+    if discount_explains_subtotal(out["doc"]):
+        out["flags"] = [f for f in out["flags"] if (f.get("rule"), f.get("path")) != ("R-10", "totals.subtotal")]
     d, flags = out["doc"], out["flags"]
     issues = []
     for f in flags:

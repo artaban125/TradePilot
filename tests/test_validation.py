@@ -1,0 +1,76 @@
+"""검증 단계 시험: 할인 전 금액이 소계 칸에 들어간 송장 (통합 화면 수정할 내용 1번, 12-03).
+
+시연 송장의 추출 결과를 VLM 이 실제로 낸 모양(gross 비움, 할인 전 금액이 subtotal)으로 바꿔 넣는다.
+실행: python -m unittest discover -s tests (저장소 최상위에서)
+"""
+import copy
+import datetime as dt
+import json
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "backend" / "src"))
+from validation import fix_discounted_subtotal, validate  # noqa: E402
+
+TODAY = dt.date(2024, 10, 14)
+
+
+def demo(name: str) -> dict:
+    return json.loads((ROOT / "backend" / "mock" / f"demo_{name}.json").read_text(encoding="utf-8"))["extraction"]
+
+
+def like_vlm(doc: dict) -> dict:
+    """VLM 출력 모양: 인쇄된 Subtotal(할인 전)을 subtotal 에 넣고 gross 는 비움."""
+    d = copy.deepcopy(doc)
+    d["totals"]["subtotal"], d["totals"]["gross"] = d["totals"]["gross"], None
+    return d
+
+
+def issues(doc: dict) -> list:
+    return [(i["rule"], i["fields"][0], i.get("values")) for i in validate(doc, None, TODAY)["issues"]]
+
+
+class DiscountedSubtotal(unittest.TestCase):
+    def test_normal_invoice_has_no_false_alarm(self):
+        r = validate(like_vlm(demo("inv")), None, TODAY)
+        self.assertEqual(r["issues"], [])
+        self.assertEqual((r["doc"]["totals"]["gross"], r["doc"]["totals"]["subtotal"]), ("12814.65", "12571.64"))
+        self.assertEqual(r["flags"][0]["rule"], "V-02")
+
+    def test_wrong_total_still_found_with_right_numbers(self):
+        got = issues(like_vlm(demo("err")))
+        self.assertEqual(got[0], ("R-10", "totals.total", {"computed": "15691.93", "document": "15961.93"}))
+        self.assertEqual([g[0] for g in got], ["R-10", "V-01"])
+
+    def test_condition_conflict_only(self):
+        self.assertEqual([g[0] for g in issues(like_vlm(demo("cond")))], ["R-13"])
+
+    def test_left_alone(self):
+        for d in (demo("inv"), demo("po")):                       # 이미 맞는 값, 할인 없는 발주서
+            self.assertIsNone(fix_discounted_subtotal(copy.deepcopy(d)))
+        d = like_vlm(demo("inv"))
+        d["items"][0]["line_total"] = "11000.00"                   # 품목 합이 어느 쪽과도 안 맞으면 그대로 두고 경고
+        self.assertIsNone(fix_discounted_subtotal(copy.deepcopy(d)))
+        self.assertIn(("R-10", "totals.subtotal"), [g[:2] for g in issues(d)])
+
+    def test_gross_already_right(self):
+        """정답처럼 gross 가 채워져 있고 품목 금액이 할인 전이면 소계 경고를 내지 않는다 (합성 발주서 11건)."""
+        d = demo("inv")
+        d["items"][0]["line_total"], d["items"][0]["discount_rate"] = "11550.55", None      # 품목은 할인 전 금액
+        d["items"][1]["line_total"], d["items"][1]["discount_rate"] = "599.95", None
+        d["totals"]["gross"] = "12814.65"
+        self.assertEqual(issues(d), [])
+        d["totals"]["subtotal"] = "12600.00"                        # 할인과 맞지 않으면 경고
+        self.assertIn(("R-10", "totals.subtotal"), [g[:2] for g in issues(d)])
+
+    def test_negative_discount_printed(self):
+        d = like_vlm(demo("inv"))
+        d["totals"]["discount_total"] = "-243.01"
+        self.assertIsNotNone(fix_discounted_subtotal(d))
+        self.assertEqual(d["totals"]["subtotal"], "12571.64")
+
+
+if __name__ == "__main__":
+    unittest.main()
