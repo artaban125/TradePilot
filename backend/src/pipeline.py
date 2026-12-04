@@ -112,14 +112,14 @@ def run(job: Job) -> None:
     try:
         info = _stage(job, "ingest", timings, ingest.ingest, job.path, job.dir)
         job.page_image = info["page_image"]
-        doc = _stage(job, "extract", timings, extraction.extract, info["page_image"], info.get("pdf_text"), job.file_name)
+        doc, repaired = _stage(job, "extract", timings, extraction.extract, info["page_image"], info.get("pdf_text"), job.file_name)
         if doc.get("doc_type") not in ("invoice", "purchase_order"):
             raise PipelineError("ERR_UNSUPPORTED_DOC", str(doc.get("doc_type")))
         cur = doc.get("currency")
         tot = (doc.get("totals") or {}).get("total")
         job.chips = [x for x in [doc.get("number"), ((doc.get("parties") or {}).get("issuer") or {}).get("name"),
                                  f"{cur} {float(tot):,.2f}" if cur and tot else None, doc.get("payment_terms")] if x]
-        val = _stage(job, "validate", timings, validation.validate, doc, info.get("pdf_text"), today)
+        val = _stage(job, "validate", timings, validation.validate, doc, info.get("pdf_text"), today, repaired)
         rag = _stage(job, "retrieve", timings, retriever().retrieve, val["doc"], val["flags"], today)
         trans = _stage(job, "translate", timings, translation.translate, rag["fields"], rag["terms"], mock and mock.get("llm1"))
         ko = {f["path"]: f.get("ko") for f in rag["fields"]}

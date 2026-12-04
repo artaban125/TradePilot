@@ -75,6 +75,18 @@ def _jongho():
     return build_inputs, load_image, parse_json, ALL_PROMPTS, TEXT_HINT
 
 
+def _repair():
+    """VLM 출력 JSON 복구 (한병준, 12-07 할 일 1). 경로로 직접 불러 sys.path 를 건드리지 않는다
+    (그 폴더에는 후처리기 복사본도 있어, 원본 대신 불리면 안 됨)."""
+    import importlib.util  # noqa: PLC0415
+    if "repair_json" not in sys.modules:
+        spec = importlib.util.spec_from_file_location("repair_json", ROOT / "members/hbj/vlm_post/scripts/repair_json.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        sys.modules["repair_json"] = mod
+    return sys.modules["repair_json"].repair_json
+
+
 def prompt_text() -> str | None:
     """후처리기가 '프롬프트 예시를 베낀 값'을 찾을 때 쓰는 프롬프트 글. 평가(score_list.py)와 같게 넘긴다."""
     return _jongho()[3][VLM_PROMPT][1] if MODE == "model" else None
@@ -90,12 +102,13 @@ def model_ready() -> bool:
     return MODE != "model" or _Vlm.ready()
 
 
-def extract(page_image: Path, pdf_text: str | None, file_name: str) -> dict:
+def extract(page_image: Path, pdf_text: str | None, file_name: str) -> tuple[dict, str | None]:
+    """(추출 결과, 복구 설명). 복구 설명은 VLM 출력 JSON 을 고쳐 읽었을 때만 있다 (예: "닫는 괄호 1개 추가")."""
     if MODE != "model":
-        return load_mock(file_name)["extraction"]
+        return load_mock(file_name)["extraction"], None
     import torch
 
-    build_inputs, load_image, parse_json, prompts, text_hint = _jongho()
+    build_inputs, load_image, _, prompts, text_hint = _jongho()
     _Vlm.load()
     prompt = prompts[VLM_PROMPT][1] + (text_hint.format(text=pdf_text) if pdf_text else "")
     inputs = build_inputs(_Vlm.processor, load_image(page_image, MAX_PIXELS), prompt).to(_Vlm.model.device)
@@ -104,10 +117,14 @@ def extract(page_image: Path, pdf_text: str | None, file_name: str) -> dict:
     with torch.inference_mode():
         gen = _Vlm.model.generate(**inputs, max_new_tokens=MAX_NEW_TOKENS, do_sample=False)
     raw = _Vlm.processor.batch_decode(gen[:, int(inputs["input_ids"].shape[1]):], skip_special_tokens=True)[0]
+    return _read(raw)
+
+
+def _read(raw: str) -> tuple[dict, str | None]:
     try:
-        doc = parse_json(raw)
-    except Exception as e:  # noqa: BLE001  JSON 파싱 실패 → 화면에는 서버 오류와 같게 (UX 정의서 S4)
+        doc, note = _repair()(raw)       # 그대로 읽히면 note 는 None, 결과는 parse_json 과 같다
+    except Exception as e:  # noqa: BLE001  복구도 못 함 → 화면에는 서버 오류와 같게 (UX 정의서 S4)
         raise PipelineError("ERR_INTERNAL", f"VLM JSON 파싱 실패: {e}") from e
     if not isinstance(doc, dict) or not any(str(v).strip() for v in doc.values() if v not in (None, [], {})):
         raise PipelineError("ERR_UNREADABLE", "추출한 값이 없음")
-    return doc
+    return doc, note

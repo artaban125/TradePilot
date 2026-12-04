@@ -188,7 +188,8 @@ def items_without_amounts(d: dict, t: dict, disc, tot) -> list[dict]:
              "reason": f"품목 금액이 없어 수량×단가로 계산: 품목+운송비+세금−할인 = {calc}, 문서 총액 = {tot}"}]
 
 
-def validate(doc: dict, pdf_text: str | None, today: dt.date) -> dict:
+def validate(doc: dict, pdf_text: str | None, today: dt.date, repaired: str | None = None) -> dict:
+    """repaired: VLM 출력 JSON 을 고쳐 읽었을 때의 설명 (extraction.extract). 있으면 V-04 로 알린다."""
     out = postprocess(doc, pdf_text=pdf_text, prompt_text=extraction.prompt_text())
     fixed = fix_discounted_subtotal(out["doc"])
     if fixed:                                  # 고친 값으로 검산을 다시 한다
@@ -223,5 +224,11 @@ def validate(doc: dict, pdf_text: str | None, today: dt.date) -> dict:
         msg = f"결제 조건({kd['basis']})으로 계산하면 {_date_ko(kd['value'])}이에요. 거래처에 기한을 확인하세요." if kd["estimated"] else "결제 조건으로도 기한을 계산할 수 없어요. 거래처에 확인하세요."
         issues.append({"id": "V-01:due_date", "rule": "V-01", "severity": "warning", "title": "결제 기한이 문서에 없어요",
                        "message": msg, "fields": ["due_date"]})
+    if repaired:
+        # VLM 출력이 끝에서 잘려 고쳐 읽음 → 문서 끝부분(요청 사항, 기타 항목 등) 값이 빠졌을 수 있다
+        flags.append({"rule": "V-04", "path": "*", "action": "review", "reason": f"VLM 출력 JSON 복구: {repaired}"})
+        issues.append({"id": "V-04:*", "rule": "V-04", "severity": "warning", "title": "문서를 끝까지 읽지 못했을 수 있어요",
+                       "message": "읽은 결과의 끝부분이 잘려 있어 고쳐 읽었어요. 문서 아래쪽 내용(요청 사항, 기타 항목 등)이 빠졌을 수 있으니 원본과 비교해 확인하세요.",
+                       "detail": f"VLM 출력 JSON 복구: {repaired}", "fields": []})
     issues.sort(key=lambda x: x["severity"] != "error")
     return {"doc": d, "flags": flags, "issues": issues, "key_date": kd}

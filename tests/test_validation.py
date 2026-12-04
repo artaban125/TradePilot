@@ -141,3 +141,30 @@ class PayTodo(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RepairedJson(unittest.TestCase):
+    """VLM 출력 JSON 복구 (한병준 repair_json) 연결과 V-04 경고"""
+
+    def test_real_case(self):
+        import extraction
+        raw = (ROOT / "members/hbj/vlm_post/scripts/repair_json_data/P06_in_import_0037_raw.txt").read_text(encoding="utf-8")
+        doc, note = extraction._read(raw)
+        self.assertEqual(doc["doc_type"], "purchase_order")
+        self.assertIn("괄호", note)
+        ok, none = extraction._read(json.dumps(demo("inv")))
+        self.assertIsNone(none)
+        self.assertEqual(ok, demo("inv"))
+
+    def test_unrepairable(self):
+        import extraction
+        from errors import PipelineError
+        with self.assertRaises(PipelineError):
+            extraction._read('{"a": 1,, "b": }}} xx {')
+
+    def test_warning(self):
+        got = validate(demo("inv"), None, TODAY, "닫는 괄호 1개 추가")["issues"]
+        v4 = [i for i in got if i["rule"] == "V-04"]
+        self.assertEqual(len(v4), 1)
+        self.assertEqual(v4[0]["fields"], [])
+        self.assertNotIn("V-04", [i["rule"] for i in validate(demo("inv"), None, TODAY)["issues"]])
