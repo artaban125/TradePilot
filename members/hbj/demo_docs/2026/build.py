@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as prof:
                        check=True, timeout=90, capture_output=True)
         with pymupdf.open(out) as d:
             page = lambda dpi: Image.frombytes("RGB", [(p := d[0].get_pixmap(dpi=dpi)).width, p.height], p.samples)  # noqa: E731
-            s = page(200).convert("L").rotate(0.8, resample=Image.BICUBIC, fillcolor=255).filter(ImageFilter.GaussianBlur(0.6))
+            s = page(200).convert("L").rotate(0.8, resample=Image.BICUBIC, fillcolor=255).filter(ImageFilter.GaussianBlur(0.3 if k in ("inv", "cond") else 0.6))  # 0.6이면 모델이 배송지를 못 읽음
             s.convert("RGB").save(IMG / f"{name}_스캔.jpg", quality=85)
             degrade.photo(page(150), random.Random(7)).save(IMG / f"{name}_사진.jpg", quality=80)
 for f in sorted(PDF.glob("*.pdf")) + sorted(IMG.glob("*.jpg")):

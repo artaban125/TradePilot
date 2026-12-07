@@ -28,9 +28,9 @@ DEMO_SHA256 = {
     "0fca86d225bd4b48ea8d248550a8ecc9c619907c120f70011ef542a425d51277": "PO-GBR-26-0457.pdf",
     # ws157 data/eval/demo_images_2026 스캔·사진 8건 (members/hbj/demo_docs/2026/build.py)
     "1ba36589d8a81467e5cbfac8f937f67f334df52e0af9e551eb74a56464bc865d": "INV-26-1204_AtlasCycles_사진.jpg",
-    "6f599e62a67869938ecaf904b9cc2154614553ba8904218b3c5452f4fb52898f": "INV-26-1204_AtlasCycles_스캔.jpg",
+    "bd4159dd598a9877b19b973abcf047269aa97fc9abebc82fb7da1cbb3c749203": "INV-26-1204_AtlasCycles_스캔.jpg",
     "3a8d87a65b46d33f79f940bb935e19cccc15e5f717bb88bf46e85543bb3fd3da": "INV-26-1204_net15_사진.jpg",
-    "55985c886c4bd3b1cec532bcca36aadc90dc64b1e28bcf53ec4dede39689558d": "INV-26-1204_net15_스캔.jpg",
+    "9eb7100b4cf3f969e2b213589b4252b181610a5a26b1e8efe83eeec0e152a436": "INV-26-1204_net15_스캔.jpg",
     "c6b16beedfef122b5ef00416e5bc9fb725e1daaa39639a823beaaaf756ea6690": "INV-26-1204_rev_사진.jpg",
     "0233db00d4caeecbad50013e908dfb6c093d9f8a576068295e80c259b245a716": "INV-26-1204_rev_스캔.jpg",
     "a4bbf2d3f392b2670e332067a461730a91f0f4a355e31d10a5d7f7a703556aaf": "PO-GBR-26-0457_사진.jpg",
