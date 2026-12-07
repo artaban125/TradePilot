@@ -179,11 +179,15 @@ export function fromResult(res, { today } = {}) {
   }
   if (at < text.length) segs.push({ t: text.slice(at) });
   v.explain = [];                                             // 문단 배열, 문단 = 조각 배열
-  let para = [];
+  let para = [], bold = false;                                // LLM 이 쓴 **굵게** 는 별표를 빼고 굵게 그린다
+  const paired = (text.split("**").length - 1) % 2 === 0;      // 짝이 안 맞으면 별표만 뺀다
+  const add = (str, term) => str.split("**").forEach((p, i) => {
+    if (i > 0 && paired) bold = !bold;
+    if (p) para.push({ t: p, ...(term && { term }), ...(bold && { b: true }) });
+  });
   for (const s of segs) {
-    if (s.term) { para.push(s); continue; }
-    const parts = s.t.split(/\n\n+/);
-    parts.forEach((p, i) => { if (i > 0) { v.explain.push(para); para = []; } if (p) para.push({ t: p.replace(/\n/g, " ") }); });
+    if (s.term) { add(s.t, s.term); continue; }
+    s.t.split(/\n\n+/).forEach((p, i) => { if (i > 0) { v.explain.push(para); para = []; } add(p.replace(/\n/g, " ")); });
   }
   if (para.length) v.explain.push(para);
   v.explainSource = res.meta?.explain_source || null;
@@ -193,7 +197,7 @@ export function fromResult(res, { today } = {}) {
     key: "c" + i,
     ai: LLM_SRC.has(c.source) || LLM_SRC.has(c.origin),   // 기본은 대응 규칙 문장. LLM이 뽑은 항목에만 ✦ (12.03 통합화면 9번)
     rule: c.rule_id || null,
-    t: c.text, imp: !!c.important, check: !!c.needs_check,
+    t: (c.text || "").replaceAll("**", ""), imp: !!c.important, check: !!c.needs_check,
     due: c.due ? md(c.due) : c.due_text || null, dday: c.due ? dayDiff(c.due, today) ?? (c.due === kd.value ? kd.d_day : null) : null,
     src: [...new Map((c.source_fields || []).map((p) => label(p)).filter((p) => p[0]).map((p) => [p[0], p])).values()]
   }));
