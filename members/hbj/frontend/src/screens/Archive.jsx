@@ -30,7 +30,8 @@ export function summarize(doc, today) {
   };
 }
 
-export default function Archive({ today, onOpen, onUpload, initFlt }) {
+export default function Archive({ today, onOpen, onUpload, initFlt, look = "2" }) {
+  const root = "ar" + (look === "2" ? " ar-v2" : "");   // 스타일 1(기존) | 2(홈과 통일), 관리자 콘솔에서 바꿈
   const [docs, setDocs] = useState(null);
   const [mode, setMode] = useState("docs");          // docs | tasks
   const [q, setQ] = useState("");
@@ -86,9 +87,9 @@ export default function Archive({ today, onOpen, onUpload, initFlt }) {
     toast("보관함에서 지웠어요");
   };
 
-  if (docs === null) return <div className="ar"><p className="muted">보관함을 여는 중…</p></div>;
+  if (docs === null) return <div className={root}><p className="muted">보관함을 여는 중…</p></div>;
   if (!rows.length) return (
-    <div className="ar ar-empty">
+    <div className={root + " ar-empty"}>
       <div className="card ar-empty-card"><span className="ar-empty-ic"><Ic n="doc" /></span><h2>아직 보관한 문서가 없어요</h2>
         <p>시연 문서를 분석하면 여기에 저장돼요. 체크리스트에서 한 일과 남은 일도 함께 남아요.<br />실제 회사 문서는 저장하지 않아요.</p>
         <button className="btn btn-primary" onClick={onUpload}><Ic n="upload" />문서 불러오기</button></div>
@@ -96,7 +97,7 @@ export default function Archive({ today, onOpen, onUpload, initFlt }) {
   );
 
   return (
-    <div className="ar">
+    <div className={root}>
       <div className="ar-head">
         <div><h2>문서 보관함</h2><p className="ar-sub">분석한 문서 {rows.length}건 · 남은 할 일 {openTodos.length}개 <span className="ar-local" title="시연 문서만 사내 서버 보관함에 저장돼요. 실제 회사 문서는 저장하지 않아요">시연 문서만 · 사내 서버 보관함</span>
           <button className="btn btn-text btn-sm ar-clear" onClick={clearAll}><Ic n="trash" />보관함 비우기</button></p></div>

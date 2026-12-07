@@ -33,6 +33,7 @@ export default function App() {
   const [scr, setScr] = useState("home");        // home | proc | result | err | archive
   const [upOpen, setUpOpen] = useState(false);   // 문서 불러오기 팝업
   const [homeVar, setHomeVar] = useState("b");   // 홈 시안: b(소개+특징) 확정(12-07). a(소개+현황)는 관리자 콘솔에서만
+  const [arLook, setArLook] = useState("2");     // 화면 스타일(홈 제외: 보관함·결과·처리 중·오류) 1(기존) | 2(홈과 통일), 관리자 콘솔에서 바꿈
   const [arFlt, setArFlt] = useState(null);      // 홈 현황 카드로 보관함을 열 때 처음 거르기
   const [health, setHealth] = useState({ state: "check" });
   const [file, setFile] = useState(null);
@@ -185,6 +186,7 @@ export default function App() {
   /* 관리자 콘솔 */
   const admin = {
     scr, scn, errKind: err?.kind, healthForce,
+    arLook, onArLook: setArLook,
     homeVar, onHomeVar: (k) => { setHomeVar(k); leave(goHome); },
     onScreen: (s) => (s === "upload" ? openUpload() : s === "archive" ? goArchive() : leave(goHome)),
     onScenario: (k) => leave(() => { setJob(null); setFile(null); setSaved(null); setScn(k); setView(fromResult(MOCKS[k], { today })); setScr("result"); }),
@@ -198,7 +200,7 @@ export default function App() {
   return (
     <div className="shell">
       <section className="view">
-        <div className={"app" + (scr === "home" ? " no-bar" : "")}>
+        <div className={"app" + (scr === "home" ? " no-bar" : "") + (arLook === "2" ? " look2" : "")}>
           {scr !== "home" && <header className="app-bar">
             <Brand onClick={() => leave(goHome)} />
             <div className="bar-doc">{scr === "result" && view && <>
@@ -219,7 +221,7 @@ export default function App() {
             {scr === "proc" && <Processing fileName={job?.fileName} st={st} stepTimes={stepTimes} view={view} pageSrc={pageSrc} onCancel={cancel} />}
             {scr === "result" && view && <Result key={job?.id || saved?.id || "demo-" + scn} v={view} pageSrc={pageSrc} file={file}
               checks={checksToCk(saved?.checks)} onCheck={onCheck} initialTab={saved?.tab} archived={!!saved?.id} />}
-            {scr === "archive" && <Archive key={arFlt || "all"} today={today} onOpen={openSaved} onUpload={openUpload} initFlt={arFlt} />}
+            {scr === "archive" && <Archive key={arFlt || "all"} today={today} onOpen={openSaved} onUpload={openUpload} initFlt={arFlt} look={arLook} />}
             {scr === "err" && <ErrorScreen kind={err?.kind} err={err} fileName={job?.fileName || file?.name || ""} jobId={job?.id}
               onRetry={() => start(file)} onUpload={openUpload} />}
           </main>
