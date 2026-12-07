@@ -1,4 +1,4 @@
-/* S1 시작·업로드 (프로토타입 renderUpload) */
+/* S1 업로드 (프로토타입 renderUpload). 12-07부터 홈 위에 뜨는 '문서 불러오기' 팝업 안에서 쓴다(App.jsx .up-modal) */
 import { useRef, useState } from "react";
 import { Ic } from "../ui/icons.jsx";
 import { toast } from "../ui/common.jsx";
@@ -64,9 +64,9 @@ export default function Upload({ health, file, fileErr, onPick, onStart, startin
 
   return (
     <div className="s1">
-      <div className="s1-hero"><span className="eyebrow">영문 송장 · 발주서 정리</span>
-        <h2>해외 거래 서류, 올리면<br />한글로 정리해 드려요</h2>
-        <p>거래정보 표, 쉬운 해설, 체크리스트까지 30초 안에 만들어요. 금액은 자동으로 검산해서 틀린 곳을 먼저 알려 드려요.</p></div>
+      <div className="s1-hero"><span className="eyebrow">영문 송장 · 발주서</span>
+        <h2>문서 불러오기</h2>
+        <p>1페이지 문서를 올리면 약 30초 안에 거래정보 표, 쉬운 해설, 체크리스트로 정리해 드려요.</p></div>
       <div className="drop">
         <div className="drop-head"><span className="drop-t">새 문서 분석</span><span className={"health " + h[0]} role="status"><i />{h[1]}</span></div>
         {h[2] && <div className={"health-note " + h[0]}>{off ? <Ic n="offline" /> : <span className="spin" aria-hidden="true" />}<span>{h[2]}</span></div>}

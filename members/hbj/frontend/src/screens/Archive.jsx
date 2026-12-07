@@ -11,7 +11,19 @@ const money = (n) => (n == null ? "—" : n.toLocaleString("en-US", { minimumFra
 const when = (iso) => { const d = new Date(iso); const p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
 const dText = (dd) => (dd == null ? null : dd < 0 ? `${-dd}일 지남` : dd === 0 ? "오늘" : `D-${dd}`);
 const BUCKETS = [["late", "기한 지남"], ["soon", "7일 이내"], ["later", "그 뒤"], ["none", "기한 미표기"]];
-const PER = 15;   // 묶음마다 한 쪽에 보이는 할 일 수
+const PER = 8;    // 한 쪽에 보이는 수(할 일 묶음마다, 문서 목록도 같게)
+
+/* < 1/n > 쪽 넘기기 (할 일 묶음·문서 목록 공용) */
+function Pager({ cur, pages, onGo, label }) {
+  if (pages <= 1) return null;
+  return (
+    <span className="ar-pager" aria-label={label}>
+      <button onClick={() => onGo(-1)} disabled={cur === 0} aria-label="이전 쪽"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg></button>
+      <span className="num"><b>{cur + 1}</b>/{pages}</span>
+      <button onClick={() => onGo(1)} disabled={cur === pages - 1} aria-label="다음 쪽"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m6 3.5 4.5 4.5L6 12.5" /></svg></button>
+    </span>
+  );
+}
 const bucketOf = (t) => (t.dday == null ? "none" : t.dday < 0 ? "late" : t.dday <= 7 ? "soon" : "later");
 
 /** 저장된 문서 → 목록 한 줄과 할 일들 */
@@ -40,6 +52,7 @@ export default function Archive({ today, onOpen, onUpload, initFlt, look = "2" }
   const [tflt, setTflt] = useState("all");           // 할 일: all | check (중요·기한 있음 거르기는 12-07 뺌)
   const [showDone, setShowDone] = useState(false);
   const [pg, setPg] = useState({});                  // 묶음별 쪽 번호 { late: 0, ... }
+  const [dpg, setDpg] = useState(0);                 // 문서 목록 쪽 번호
 
   useEffect(() => {
     document.title = "문서 보관함 · TradePilot";
@@ -49,6 +62,7 @@ export default function Archive({ today, onOpen, onUpload, initFlt, look = "2" }
   }, []);
 
   useEffect(() => setPg({}), [tflt, q, showDone]);   // 거르기가 바뀌면 첫 쪽부터
+  useEffect(() => setDpg(0), [flt, q, sort]);
 
   const rows = useMemo(() => (docs || []).map((d) => { try { return summarize(d, today); } catch { return null; } }).filter(Boolean), [docs, today]);
   const ql = q.trim().toLowerCase();
@@ -66,6 +80,8 @@ export default function Archive({ today, onOpen, onUpload, initFlt, look = "2" }
 
   let list = rows.filter(match).filter((r) => flt === "all" || FLT[flt][1](r));
   if (sort === "due") list = [...list].sort((a, b) => (a.dday ?? 1e9) - (b.dday ?? 1e9));
+  const dPages = Math.ceil(list.length / PER), dCur = Math.max(0, Math.min(dpg, dPages - 1));
+  const shown = list.slice(dCur * PER, dCur * PER + PER);
 
   const tasks = (showDone ? allTodos : openTodos)
     .filter((t) => !ql || [t.t, t.fileName].some((s) => s.toLowerCase().includes(ql)))
@@ -124,9 +140,12 @@ export default function Archive({ today, onOpen, onUpload, initFlt, look = "2" }
           <div className="ar-tools">
             <span className="ar-filter">{flt === "all" ? <>전체 문서 <b>{list.length}</b>건</>
               : <><span className="pill pill-accent">{FLT[flt][0]}</span><b>{list.length}</b>건<button className="btn btn-text btn-sm" onClick={() => setFlt("all")}>전체 보기</button></>}</span>
-            <span className="seg">{[["recent", "최근 분석순"], ["due", "기한 가까운순"]].map(([s, l]) => <button key={s} aria-pressed={sort === s} onClick={() => setSort(s)}>{l}</button>)}</span>
+            <span className="ar-tr">
+              <span className="seg">{[["recent", "최근 분석순"], ["due", "기한 가까운순"]].map(([s, l]) => <button key={s} aria-pressed={sort === s} onClick={() => setSort(s)}>{l}</button>)}</span>
+              <Pager cur={dCur} pages={dPages} label="문서 목록 쪽 넘기기" onGo={(d) => setDpg(Math.max(0, Math.min(dPages - 1, dCur + d)))} />
+            </span>
           </div>
-          {list.length ? list.map((r) => {
+          {list.length ? shown.map((r) => {
             const pct = r.todos.length ? ((r.todos.length - r.open) / r.todos.length) * 100 : 0;
             return (
               <div key={r.id} className="ar-row" role="button" tabIndex={0} onClick={() => onOpen(r.id)} onKeyDown={(e) => { if (e.key === "Enter") onOpen(r.id); }}>
@@ -164,11 +183,7 @@ export default function Archive({ today, onOpen, onUpload, initFlt, look = "2" }
             const go = (d) => setPg((p) => ({ ...p, [b]: Math.max(0, Math.min(pages - 1, cur + d)) }));
             return (
               <div key={b} className={"ar-bucket b-" + b}><div className="ar-bh">{name}<span>{all.length}</span>
-                {pages > 1 && <span className="ar-pager" aria-label={`${name} 쪽 넘기기`}>
-                  <button onClick={() => go(-1)} disabled={cur === 0} aria-label="이전 쪽"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg></button>
-                  <span className="num"><b>{cur + 1}</b>/{pages}</span>
-                  <button onClick={() => go(1)} disabled={cur === pages - 1} aria-label="다음 쪽"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m6 3.5 4.5 4.5L6 12.5" /></svg></button>
-                </span>}</div>
+                <Pager cur={cur} pages={pages} label={`${name} 쪽 넘기기`} onGo={go} /></div>
                 {g.map((t) => (
                   <div key={t.docId + t.key} className={"todo" + (t.done ? " checked" : "")}>
                     <input type="checkbox" className="cb" id={`ar-${t.docId}-${t.key}`} checked={t.done} onChange={(e) => toggle(t, e.target.checked)} aria-label={t.t} />

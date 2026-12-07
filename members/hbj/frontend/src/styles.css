@@ -1196,7 +1196,7 @@ body.modal-on { overflow: hidden; }
 .app.look2 .step.now .dot { box-shadow: 0 0 0 4px rgba(109,115,245,.18); }
 /* 보관함 */
 .look2 .ar { padding-top: 30px; gap: 18px; }
-.look2 .ar-head h2 { font-size: 30px; font-weight: 800; letter-spacing: -0.045em; background: linear-gradient(100deg, #1f2a5c 0%, #3f5bd9 55%, #7c4dff 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.look2 .ar-head h2 { font-size: 30px; font-weight: 800; letter-spacing: -0.045em; color: #000; }
 .look2 .ar-local { background: rgba(255,255,255,.7); border-color: rgba(63,91,217,.18); color: var(--ink-2); }
 .look2 .ar-search { border-radius: 999px; padding: 9px 16px; background: rgba(255,255,255,.75); border-color: rgba(63,91,217,.16); backdrop-filter: blur(8px); box-shadow: 0 2px 10px rgba(63,91,217,.08); }
 .look2 .ar-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(63,91,217,.14); }
@@ -1210,3 +1210,7 @@ body.modal-on { overflow: hidden; }
 .look2 .ar-pager button { border-radius: 50%; }
 /* 오류 화면: 큰 아이콘을 그라데이션 원으로 */
 .look2 .s4 .card { border-radius: 22px; }
+
+/* 문서 목록 오른쪽 위: 정렬 + < 1/n > (12-07) */
+.ar-tr { display: inline-flex; align-items: center; gap: 12px; }
+.ar-tr .ar-pager { margin-left: 0; }
