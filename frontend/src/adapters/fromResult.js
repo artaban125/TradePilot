@@ -157,7 +157,9 @@ export function fromResult(res, { today } = {}) {
     : [`품목 ${v.items.length}종`, x.totals?.discount_total && Number(x.totals.discount_total) ? "할인" : null, x.totals?.freight ? "운송비" : null, x.totals?.tax_total ? "세금 포함" : null].filter(Boolean).join(" · ");
 
   /* 핵심 기한 칸: D-day / 추정 표시 */
-  const dueRow = v.groups.flatMap((g) => g.rows).find((r) => r.f === (kd.kind || (isPO ? "trade.latest_shipment_date" : "due_date")));
+  // key_date.kind → 칸 경로. 발주서는 최종 선적일, 없으면 납기일(delivery_date)
+  const KD_PATH = { due_date: "due_date", latest_shipment_date: "trade.latest_shipment_date", delivery_date: "delivery_date" };
+  const dueRow = v.groups.flatMap((g) => g.rows).find((r) => r.f === (KD_PATH[kd.kind] || kd.kind || (isPO ? "trade.latest_shipment_date" : "due_date")));
   if (dueRow) {
     if (kd.estimated && dueRow.v == null) {
       dueRow.v = fmtDate(kd.value); dueRow.est = true; dueRow.r = `문서에 없음 · ${kd.basis}으로 계산`; dueRow.issue = "warning";

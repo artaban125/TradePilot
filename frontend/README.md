@@ -17,7 +17,8 @@ React(Vite) 사용자 화면입니다. 담당: **한병준**
 | `src/adapters/fromExtraction.js` | 추출 JSON(스키마 v0.2) → 칸 배치. 칸 이름은 스키마 경로 (`totals.total`, `bank.iban` …) |
 | `src/adapters/fromResult.js` | 결과 JSON → 화면 데이터: 칸마다 한국어 값·✦ AI 번역·번역 확인 필요, 확인 필요, 용어 밑줄, 해설, 체크리스트(부서 구분 없이 한 목록, 규칙 기반) |
 | `src/adapters/pdfBoxes.js` | 원문 위 칸 위치: 올린 PDF의 글자 위치를 브라우저에서 pdf.js(`pdfjs-dist`)로 읽어 추출 값과 맞춘다. 이미지·스캔 PDF는 지원 안 함 |
-| `src/ui/` | 아이콘, 용어 설명 카드, 복사, 알림, 도움말 |
+| `src/screens/Archive.jsx` · `src/store/archive.js` | 문서 보관함(12-07): 문서 목록·남은 할 일. **저장은 백엔드**(SQLite, `backend/API.md` '문서 보관함')가 하고 시연 문서만 저장한다. 화면은 API만 부른다 |
+| `src/ui/` | 아이콘, 용어 설명 카드, 복사, 알림, 도움말, `AdminConsole.jsx`(오른쪽 아래 투명 버튼을 누르면 나오는 시연용 관리자 콘솔) |
 | `src/styles.css` | `ui_v2.3.html`의 CSS + 맨 아래 React 판 추가분 |
 | `src/mocks/` | 스키마 예시 2건, 백엔드 목업 결과 4건 (어댑터 검사용) |
 | `scripts/check_adapter.mjs` | 어댑터 검사 `npm run check:adapter` (스키마 칸이 화면에 다 나오는지, 확인 필요·할 일 근거가 칸에 이어지는지) |

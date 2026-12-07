@@ -14,6 +14,7 @@ MODE = os.environ.get("TP_MODE", "mock").lower()
 
 # 업로드 파일·페이지 이미지·결과를 두는 곳. ws157에서는 /data 아래로 (루트 디스크가 작음)
 DATA_DIR = Path(os.environ.get("TP_DATA_DIR") or BACKEND / "_runs")
+ARCHIVE_DIR = Path(os.environ.get("TP_ARCHIVE_DIR") or BACKEND / "_archive")   # 문서 보관함 (SQLite + 파일). git 제외
 
 MAX_MB = float(os.environ.get("TP_MAX_MB", "20"))
 ALLOWED_EXT = {".pdf", ".jpg", ".jpeg", ".png"}

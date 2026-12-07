@@ -1,6 +1,6 @@
 /* 화면 흐름: S1 시작·업로드 → S2 처리 중 → S3 결과 / S4 오류, S5 문서 보관함 (상단 버튼으로 어디서나)
  * 모양·동작은 members/hbj/ux/prototype_v2/ui_v2.3.html + app_v2.3.js 를 옮겼다. 데이터는 백엔드 API (backend/API.md).
- * 보관함: 분석이 끝나면 자동 저장(store/archive.js, 지금은 브라우저 IndexedDB). 설계는 members/hbj/ux/문서보관함_설계.md
+ * 보관함: 분석이 끝나면 서버가 시연 문서만 자동 저장(backend/src/archive.py), 화면은 store/archive.js 로 읽고 체크한다. 설계는 members/hbj/ux/문서보관함_설계.md
  */
 import { useEffect, useRef, useState } from "react";
 import * as api from "./api/client.js";
@@ -12,9 +12,15 @@ import Processing from "./screens/Processing.jsx";
 import Result from "./screens/Result.jsx";
 import ErrorScreen from "./screens/ErrorScreen.jsx";
 import Archive from "./screens/Archive.jsx";
-import { saveDocument, getDocument, setChecked, listDocuments, onArchiveChange, checksToCk, isDemoFile } from "./store/archive.js";
+import AdminConsole from "./ui/AdminConsole.jsx";
+import mockInv from "./mocks/result_inv.json";
+import mockErr from "./mocks/result_err.json";
+import mockCond from "./mocks/result_cond.json";
+import mockPo from "./mocks/result_po.json";
+import { findSaved, getDocument, setChecked, listDocuments, onArchiveChange, checksToCk, clearArchive } from "./store/archive.js";
 
 const POLL_MS = 500;
+const MOCKS = { inv: mockInv, err: mockErr, cond: mockCond, po: mockPo };   // 관리자 콘솔 결과 시나리오
 const UPLOAD_MSG = {
   ERR_UNSUPPORTED_FILE: (d) => ({ title: `${(d || "").replace(".", "").toUpperCase() || "이"} 파일은 지원하지 않아요`, msg: "PDF나 JPG·PNG 이미지로 저장해서 다시 올려 주세요." }),
   ERR_EMPTY: () => ({ title: "빈 파일이에요", msg: "파일 크기가 0바이트예요. 저장이 끝난 파일인지 확인하고 다시 올려 주세요." }),
@@ -33,8 +39,12 @@ export default function App() {
   const [view, setView] = useState(null);
   const [err, setErr] = useState(null);          // { kind, code, detail, ... }
   const stepStart = useRef({});
+  const jobRef = useRef(null);                   // 지금 화면의 작업 id (보관함 확인 결과가 늦게 와도 다른 문서에 붙지 않게)
+  jobRef.current = job?.id || null;
   const [saved, setSaved] = useState(null);      // 결과 화면의 보관함 문서 { id, checks, page(url), tab }. null = 보관함에 없음
   const [openN, setOpenN] = useState(0);         // 보관함 전체의 남은 할 일 수 (상단 버튼 숫자)
+  const [scn, setScn] = useState(null);          // 관리자 콘솔: 보고 있는 예시 결과
+  const [healthForce, setHealthForce] = useState(null);   // 관리자 콘솔: 시작 화면 서버 표시 강제 (null = 실제 값)
   const today = health.today || new Date().toISOString().slice(0, 10);
 
   /* 상단 버튼 숫자: 보관함이 바뀔 때마다 다시 센다 */
@@ -108,14 +118,14 @@ export default function App() {
           if (stop) return;
           const v = fromResult(res, { today: health.today });
           setView(v);
-          // 보관함 저장: 시연 문서만 (실제 회사 문서는 브라우저에 남기지 않음). 결과 JSON + 1쪽 이미지 + 원본 파일
-          (async () => {
-            if (!(await isDemoFile(file))) { if (!stop) toast("시연 문서가 아니라서 문서 보관함에 저장하지 않았어요"); return; }
-            let page = null;
-            try { const r = await fetch(api.pageUrl(job.id)); if (r.ok) page = await r.blob(); } catch { /* 이미지 없이도 저장 */ }
-            const doc = await saveDocument({ result: res, fileName: job.fileName || file?.name, page, original: file });
-            if (!stop) { setSaved({ id: doc.id, checks: {}, page: null }); toast("시연 문서라 문서 보관함에 저장했어요"); }
-          })().catch(() => toast("문서 보관함에 저장하지 못했어요. 결과는 그대로 볼 수 있어요."));
+          // 보관함: 저장은 서버가 한다(시연 문서만). 화면은 저장됐는지만 묻는다
+          // 결과 화면으로 넘어간 뒤에 답이 올 수 있으므로 stop 이 아니라 '아직 같은 작업인가'로 거른다
+          const jid = job.id;
+          findSaved(jid).then((id) => {
+            if (jobRef.current !== jid) return;
+            if (id) { setSaved({ id, checks: {}, page: null }); toast("시연 문서라 문서 보관함에 저장했어요"); }
+            else toast("시연 문서가 아니라서 문서 보관함에 저장하지 않았어요");
+          }).catch(() => { if (jobRef.current === jid) toast("문서 보관함에 저장하지 못했어요. 결과는 그대로 볼 수 있어요."); });
           setTimeout(() => { if (!stop) setScr("result"); }, 700);
           return;
         }
@@ -133,7 +143,7 @@ export default function App() {
     setScr("upload");
     toast("분석을 취소했어요. 올린 파일은 그대로 있어요.");
   }
-  function newDoc() { setFile(null); setFileErr(null); setJob(null); setView(null); setSaved(null); setScr("upload"); }
+  function newDoc() { setScn(null); setFile(null); setFileErr(null); setJob(null); setView(null); setSaved(null); setScr("upload"); }
 
   /* 상단 버튼으로 옮겨 갈 때: 분석 중이면 한 번 묻고 멈춘다 */
   function leave(go) {
@@ -153,6 +163,15 @@ export default function App() {
     setSaved({ id, checks: d.checks, page: d.page ? URL.createObjectURL(d.page) : null, tab });
     setScr("result");
   }
+  /* 관리자 콘솔 */
+  const admin = {
+    scr, scn, errKind: err?.kind, healthForce,
+    onScreen: (s) => leave(() => (s === "upload" ? newDoc() : setScr(s))),
+    onScenario: (k) => leave(() => { setJob(null); setFile(null); setSaved(null); setScn(k); setView(fromResult(MOCKS[k], { today })); setScr("result"); }),
+    onError: (k) => leave(() => { setErr({ kind: k, code: "DEMO", detail: "관리자 콘솔 미리보기", pages: 3 }); setScr("err"); }),
+    onHealth: (h) => { setHealthForce(h); if (scr !== "upload") leave(newDoc); },
+    onClear: async () => { if (!window.confirm("문서 보관함을 모두 비울까요?\n되돌릴 수 없어요.")) return; await clearArchive(); toast("문서 보관함을 비웠어요"); }
+  };
   const onCheck = (key, on) => { if (saved?.id) setChecked(saved.id, key.replace(/^c/, ""), on); };
 
   const pageSrc = saved?.page || (job ? api.pageUrl(job.id) : null);
@@ -176,9 +195,9 @@ export default function App() {
             <span className="secure"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6"><rect x="3" y="7" width="10" height="7" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></svg>사내 서버에서만 처리<span className="long">&nbsp;· 외부 전송 없음</span></span>
           </header>
           <main className={"app-main scr-" + scr} aria-live="polite">
-            {scr === "upload" && <Upload health={health.state} file={file} fileErr={fileErr} onPick={pick} onStart={() => start()} starting={starting} />}
+            {scr === "upload" && <Upload health={healthForce || health.state} file={file} fileErr={fileErr} onPick={pick} onStart={() => start()} starting={starting} />}
             {scr === "proc" && <Processing fileName={job?.fileName} st={st} stepTimes={stepTimes} view={view} pageSrc={pageSrc} onCancel={cancel} />}
-            {scr === "result" && view && <Result key={job?.id || saved?.id} v={view} pageSrc={pageSrc} file={file}
+            {scr === "result" && view && <Result key={job?.id || saved?.id || "demo-" + scn} v={view} pageSrc={pageSrc} file={file}
               checks={checksToCk(saved?.checks)} onCheck={onCheck} initialTab={saved?.tab} archived={!!saved?.id} />}
             {scr === "archive" && <Archive today={today} onOpen={openSaved} onUpload={newDoc} />}
             {scr === "err" && <ErrorScreen kind={err?.kind} err={err} fileName={job?.fileName || file?.name || ""} jobId={job?.id}
@@ -189,6 +208,7 @@ export default function App() {
       <Tip />
       <HelpDialog />
       <Toasts />
+      <AdminConsole {...admin} />
     </div>
   );
 }

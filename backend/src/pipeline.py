@@ -13,6 +13,7 @@ import traceback
 import uuid
 from pathlib import Path
 
+import archive
 import config
 import extraction
 import generation
@@ -136,6 +137,10 @@ def run(job: Job) -> None:
                            trans=trans, explain=ex, explain_src=src, checklist=cl, timings=timings)
         job.result_file.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
         job.stage = "done"
+        try:
+            archive.save_job(job, res)      # 문서 보관함: 시연 문서만 저장 (실패해도 분석 결과는 그대로)
+        except Exception:  # noqa: BLE001
+            traceback.print_exc()
     except _Cancelled:
         pass
     except PipelineError as e:

@@ -17,7 +17,9 @@ from contextlib import asynccontextmanager  # noqa: E402
 from fastapi import FastAPI, File, HTTPException, UploadFile  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.responses import FileResponse, JSONResponse  # noqa: E402
+from pydantic import BaseModel  # noqa: E402
 
+import archive  # noqa: E402
 import config  # noqa: E402
 import extraction  # noqa: E402
 import llm  # noqa: E402
@@ -109,3 +111,76 @@ def cancel(job_id: str):
 @app.delete("/jobs/{job_id}")
 def delete(job_id: str):
     return {"deleted": pipeline.delete(job_id)}
+
+
+# ---------- 문서 보관함 (시연 문서만 저장, backend/src/archive.py) ----------
+
+class CheckBody(BaseModel):
+    done: bool
+
+
+def _doc_or_404(doc_id: str) -> dict:
+    d = archive.get_document(doc_id)
+    if not d:
+        raise HTTPException(404, "문서 없음")
+    return d
+
+
+@app.get("/documents")
+def documents():
+    return archive.list_documents()
+
+
+@app.get("/documents/by-job/{job_id}")   # /documents/{doc_id} 보다 먼저 둔다
+def document_by_job(job_id: str):
+    doc_id = archive.find_by_job(job_id)
+    if not doc_id:
+        raise HTTPException(404, "문서 없음")   # 시연 문서가 아니거나 아직 저장 전
+    return {"id": doc_id}
+
+
+@app.get("/documents/{doc_id}")
+def document(doc_id: str):
+    return _doc_or_404(doc_id)
+
+
+def _doc_file(doc_id: str, kind: str):
+    f = archive.file_path(doc_id, kind)
+    if not f:
+        raise HTTPException(404, "문서 없음")
+    return FileResponse(f[0], media_type=f[1])
+
+
+@app.get("/documents/{doc_id}/page")
+def document_page(doc_id: str):
+    return _doc_file(doc_id, "page_image")
+
+
+@app.get("/documents/{doc_id}/original")
+def document_original(doc_id: str):
+    return _doc_file(doc_id, "original")
+
+
+@app.patch("/documents/{doc_id}/checklist/{seq}")
+def document_check(doc_id: str, seq: int, body: CheckBody):
+    r = archive.set_checked(doc_id, seq, body.done)
+    if not r:
+        raise HTTPException(404, "문서 없음")
+    return r
+
+
+@app.delete("/documents/{doc_id}")
+def document_delete(doc_id: str):
+    if not archive.delete_document(doc_id):
+        raise HTTPException(404, "문서 없음")
+    return {"deleted": True}
+
+
+@app.delete("/documents")
+def documents_clear():
+    return {"deleted": archive.clear_all()}
+
+
+@app.get("/tasks")
+def tasks():
+    return archive.open_tasks()

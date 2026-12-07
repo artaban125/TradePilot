@@ -74,12 +74,12 @@ function Todo({ x, on, id, onToggle, onGo }) {
   );
 }
 
-export default function Result({ v, pageSrc, file }) {
-  const [rtab, setRtab] = useState("explain");
+export default function Result({ v, pageSrc, file, checks, onCheck, initialTab, archived }) {
+  const [rtab, setRtab] = useState(initialTab || "explain");
   const [zoom, setZoom] = useState(null);         // null = 폭에 맞춤
   const [leftW, setLeftW] = useState(() => Number(localStorage.getItem("tp.leftW")) || null);  // 원문 칸 폭(px), null = 반반
   const [filter, setFilter] = useState("all");
-  const [ck, setCk] = useState({});
+  const [ck, setCk] = useState(() => checks || {});   // 체크 상태. 바꿀 때마다 onCheck 로 보관함에 저장
   const [canvasW, setCanvasW] = useState(300);
   const canvas = useRef(null);
   const col = useRef(null);
@@ -289,11 +289,13 @@ export default function Result({ v, pageSrc, file }) {
             <div className="cl-top"><div className="cl-prog"><span className="t"><b>{allTodos.length}개 중 {doneN}개</b> 완료</span><div className="bar"><i style={{ width: `${allTodos.length ? (doneN / allTodos.length) * 100 : 0}%` }} /></div></div>
               <span className="seg">{[["all", "전체"], ["imp", "중요"], ["due", "기한 있음"]].map(([f, l]) => <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>{l}</button>)}</span></div>
             <div className="cl-list">
-              {todoList.length ? todoList.map((x) => <Todo key={x.key} x={x} on={ck[x.key]} id={`cb-${v.jobId}-${x.key}`} onToggle={(on) => setCk((c) => ({ ...c, [x.key]: on }))} onGo={jumpTo} />)
+              {todoList.length ? todoList.map((x) => <Todo key={x.key} x={x} on={ck[x.key]} id={`cb-${v.jobId}-${x.key}`} onToggle={(on) => { setCk((c) => ({ ...c, [x.key]: on })); onCheck?.(x.key, on); }} onGo={jumpTo} />)
                 : <div className="empty-row">{allTodos.length ? "이 조건에 맞는 항목이 없어요" : "이 문서에는 체크리스트 항목이 없어요"}</div>}
             </div>
           </section>
-          <p className="foot-note"><span>✦ 표시는 AI가 쓴 글이라 틀릴 수 있어요. 표의 값과 원문으로 확인하세요.</span><span>업로드 문서와 결과는 사내 서버에만 저장하고 시연 후 삭제해요.</span></p>
+          <p className="foot-note"><span>✦ 표시는 AI가 쓴 글이라 틀릴 수 있어요. 표의 값과 원문으로 확인하세요.</span><span>{archived
+            ? "시연 문서라 사내 서버의 문서 보관함에도 저장했어요. 보관함에서 지울 수 있어요."
+            : "올린 문서는 사내 서버에서 처리하고 시연 후 삭제해요. 시연 문서가 아니면 문서 보관함에 저장하지 않아요."}</span></p>
         </div>
       </div>
     </div>

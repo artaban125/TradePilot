@@ -294,8 +294,8 @@ export default function Result({ v, pageSrc, file, checks, onCheck, initialTab, 
             </div>
           </section>
           <p className="foot-note"><span>✦ 표시는 AI가 쓴 글이라 틀릴 수 있어요. 표의 값과 원문으로 확인하세요.</span><span>{archived
-            ? "시연 문서라 이 브라우저의 문서 보관함에도 저장했어요. 보관함에서 지울 수 있어요."
-            : "올린 문서는 사내 서버에서 처리하고 시연 후 삭제해요. 시연 문서가 아니면 이 브라우저에 저장하지 않아요."}</span></p>
+            ? "시연 문서라 사내 서버의 문서 보관함에도 저장했어요. 보관함에서 지울 수 있어요."
+            : "올린 문서는 사내 서버에서 처리하고 시연 후 삭제해요. 시연 문서가 아니면 문서 보관함에 저장하지 않아요."}</span></p>
         </div>
       </div>
     </div>

@@ -20,6 +20,7 @@ TP_MODE=mock TP_TODAY=2024-10-14 uvicorn app:app --app-dir backend --port 8000
 | `LLM_MODEL` | (없음) | `model` 모드의 LLM 경로 (A.X 4.0 Light). 없으면 번역은 "확인 필요", 해설은 정해진 틀 문장 |
 | `TP_CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | 화면(React 개발 서버) 주소. 쉼표로 여러 개 |
 | `TP_MAX_MB` · `TP_TIMEOUT_SEC` · `TP_MOCK_STAGE_SEC` | 20 · 120 · 0.9 | 용량 한도, 처리 시간 한도, 목업 단계당 대기 |
+| `TP_ARCHIVE_DIR` | `backend/_archive` | 문서 보관함(SQLite `archive.db` + 원본·1쪽 이미지 사본) 위치. **시연 문서(허용 목록 SHA-256)만 저장**하고 실제 회사 문서는 저장하지 않음. 폴더는 git에 올리지 않음 |
 | `TRADEPILOT_GLOSSARY` · `TRADEPILOT_RULES` | `members/hbj/rag_data/glossary` · `knowledge/rules.yaml` | 용어집·대응 규칙 위치 |
 
 `mock` 모드에서 어떤 목업을 쓸지는 **파일 이름**으로 정합니다: `po`로 시작하거나 `order`·`_po`가 들어가면 발주서, `rev`·`err`가 들어가면 확인 필요 송장, `net15`·`cond`가 들어가면 조건 확인 송장, 나머지는 정상 송장. 원문 이미지는 올린 파일에서 실제로 만듭니다. 시연용 PDF: `backend/mock/docs/`.
@@ -73,7 +74,24 @@ PDF·PNG·JPG, 20MB 이하, PDF는 1페이지만.
 처리 중이거나 줄 서 있는 작업을 멈춥니다. 지금 돌고 있는 단계가 끝난 뒤 멈춥니다.
 
 ### `DELETE /jobs/{id}` → `{"deleted": true}`
-올린 파일과 결과를 서버에서 지웁니다 (시연 뒤 삭제).
+올린 파일과 결과를 서버에서 지웁니다 (시연 뒤 삭제). 문서 보관함에 저장된 사본은 따로 남습니다.
+
+### 문서 보관함 (12-07)
+분석이 끝나면(`done`) 서버가 **시연 문서(허용 목록 SHA-256)만** 자동으로 보관함에 저장합니다. 저장이 실패해도 분석 결과는 그대로입니다(훅을 try/except로 감쌈). 저장은 결과가 나온 직후라, 화면은 `by-job`을 0.3초 간격으로 몇 번 묻습니다.
+
+| 메서드·경로 | 응답 |
+| --- | --- |
+| `GET /documents` | 문서 목록(최근 분석순). 각 항목 `{id, jobId, fileName, analyzedAt, updatedAt, docType, result, checks}` — 시연용으로 결과 JSON을 통째로 줌 |
+| `GET /documents/by-job/{job_id}` | 그 작업이 저장된 문서 하나. 저장 안 됐으면 404 `{"detail": "문서 없음"}` |
+| `GET /documents/{id}` | 문서 하나(목록 항목과 같은 모양). `checks`: `{"0": {"done": true, "at": "..."}}`, 키는 `checklist` 순서 |
+| `GET /documents/{id}/page` | 저장된 1쪽 PNG |
+| `GET /documents/{id}/original` | 저장된 원본 파일 |
+| `PATCH /documents/{id}/checklist/{seq}` | 본문 `{"done": true}` → `{seq, done, at}`. 없는 `seq`는 404. 체크·해제 기록이 남음 |
+| `DELETE /documents/{id}` | `{"deleted": true}` (목록에서 숨김) |
+| `DELETE /documents` | 보관함 비우기 → `{"deleted": 지운 수}` |
+| `GET /tasks` | 남은 할 일(체크 안 한 것) 목록 |
+
+할 일 출처(`origin`): 결과 `checklist`의 `source`가 있으면 그 값(`llm`), 없으면 `rule_id`가 있으면 `rule`, 둘 다 없으면 `system`(송금 할 일).
 
 ## 오류 코드
 
@@ -111,7 +129,8 @@ PDF·PNG·JPG, 20MB 이하, PDF는 1페이지만.
             "category": "payment_term", "tier": "core", "paths": ["payment_terms"]}],   // 품목 용어(category product)는 뺌
  "explanation": {"text": "문단\n\n문단...", "term_spans": [{"start": 120, "end": 129, "term_id": "term_net_days"}]},
  "checklist": [{"dept": "finance|purchasing|production|logistics", "text": "...", "due": "2024-10-21",
-                "due_text": null, "important": true, "needs_check": true, "source_fields": ["totals.total"]}],
+                "due_text": null, "important": true, "needs_check": true, "source_fields": ["totals.total"],
+                "rule_id": "CHK-03", "source": "llm", "evidence": "비고·요청 원문 문장 (source가 llm일 때)"}],
  "rules": [{"id": "CHK-03", "title": "...", "level": "확인 필요", "dept": ["경리"]}],
  "flags": [{"rule": "R-19", "path": "totals.subtotal", "action": "review", "reason": "..."}],
  "unmatched": ["처음 보는 표현 (용어집 보강용)"]
@@ -122,4 +141,4 @@ PDF·PNG·JPG, 20MB 이하, PDF는 1페이지만.
 - `issues`는 사람이 확인해야 할 것만 (후처리 flag 중 error·review, 문서 전체 `*` 제외) + 결제 기한 없음(V-01) + VLM 출력 JSON 을 고쳐 읽음(V-04, `fields` 빈 목록: 문서 끝부분 값이 빠졌을 수 있음) + 스캔·사진 발주서에서 최종 선적일·납기일이 둘 다 빔(V-06). 원본 flag는 `flags`
 - `key_date.estimated`: 문서에 날짜가 없어 결제 조건(Net N)으로 계산한 값
 - `term_spans`: 해설 글에서 용어가 나온 위치 (화면 밑줄·설명 팝업용)
-- `checklist`: `mock`은 목업, 그 밖은 대응 규칙(`knowledge/rules.yaml`)의 `todo`를 그대로 씀 (LLM이 할 일을 지어내지 않음)
+- `checklist`: `mock`은 목업, 그 밖은 대응 규칙 할 일 + 송금 할 일(`rule_id` null) + 비고·요청 문장에서 LLM이 뽑은 할 일(`source: "llm"`, `evidence`: 원문 문장)

@@ -1,3 +1,4 @@
 # 실행 중 생기는 파일 (올린 문서, 원문 이미지, 결과 JSON)
 _runs/
+_archive/
 __pycache__/

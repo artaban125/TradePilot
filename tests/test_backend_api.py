@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 os.environ.update({"TP_MODE": "mock", "TP_TODAY": "2024-10-14", "TP_MOCK_STAGE_SEC": "0",
-                   "TP_DATA_DIR": tempfile.mkdtemp(prefix="tp_runs_")})
+                   "TP_DATA_DIR": tempfile.mkdtemp(prefix="tp_runs_"), "TP_ARCHIVE_DIR": tempfile.mkdtemp(prefix="tp_archive_")})
 sys.path[:0] = [str(ROOT / "backend"), str(ROOT / "backend" / "src")]
 
 from fastapi.testclient import TestClient  # noqa: E402
