@@ -67,7 +67,7 @@ function Todo({ x, on, id, onToggle, onGo }) {
     <div className={"todo" + (on ? " checked" : "")}>
       <input type="checkbox" className="cb" id={id} checked={!!on} onChange={(e) => onToggle(e.target.checked)} aria-label={x.t} />
       <label htmlFor={id}><div className="tt">{x.t}{x.ai && <span className="ai ai-item" title="AI가 뽑은 항목"><Ic n="spark" /></span>}</div></label>
-      <div className="right">{x.check && <span className="tag tag-warn">확인 필요</span>}{x.imp && <span className="tag">중요</span>}{chip}</div>
+      <div className="right">{x.check && <span className="tag tag-warn">확인 필요</span>}{chip}</div>
       <span />
       {x.src.length > 0 && <div className="src">근거: {x.src.map(([f, l], i) => <span key={f}>{i > 0 && " · "}<button onClick={() => onGo(f)}>{l}</button></span>)}</div>}
     </div>
@@ -198,7 +198,7 @@ export default function Result({ v, pageSrc, file, checks, onCheck, initialTab, 
   const firstReview = v.items.find((it) => it.src === "needs_review")?.f || allRows.find((r) => r.review)?.f;
 
   const allTodos = v.checklist;
-  const todoList = filter === "imp" ? allTodos.filter((x) => x.imp || x.check) : filter === "due" ? allTodos.filter((x) => x.due) : allTodos;
+  const todoList = filter === "check" ? allTodos.filter((x) => x.check) : allTodos;   // 중요·기한 있음 거르기는 12-07 뺌
   const doneN = allTodos.filter((x) => ck[x.key]).length;
   const fitZ = Math.max(0.3, (canvasW - 40) / 600);
   const z = zoom ?? fitZ;
@@ -287,7 +287,7 @@ export default function Result({ v, pageSrc, file, checks, onCheck, initialTab, 
               {allTodos.some((x) => x.ai) && <span className="ai"><Ic n="spark" />AI 작성 {allTodos.filter((x) => x.ai).length}개</span>}· 금액·날짜는 문서 값
               <button className="btn btn-ghost btn-xs" onClick={() => copyText(todoText(v, ck), "체크리스트")}><Ic n="copy" />글로 복사</button></span></div>
             <div className="cl-top"><div className="cl-prog"><span className="t"><b>{allTodos.length}개 중 {doneN}개</b> 완료</span><div className="bar"><i style={{ width: `${allTodos.length ? (doneN / allTodos.length) * 100 : 0}%` }} /></div></div>
-              <span className="seg">{[["all", "전체"], ["imp", "중요"], ["due", "기한 있음"]].map(([f, l]) => <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>{l}</button>)}</span></div>
+              <span className="seg">{[["all", "전체"], ["check", "확인 필요"]].map(([f, l]) => <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>{l}</button>)}</span></div>
             <div className="cl-list">
               {todoList.length ? todoList.map((x) => <Todo key={x.key} x={x} on={ck[x.key]} id={`cb-${v.jobId}-${x.key}`} onToggle={(on) => { setCk((c) => ({ ...c, [x.key]: on })); onCheck?.(x.key, on); }} onGo={jumpTo} />)
                 : <div className="empty-row">{allTodos.length ? "이 조건에 맞는 항목이 없어요" : "이 문서에는 체크리스트 항목이 없어요"}</div>}
