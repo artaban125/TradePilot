@@ -51,6 +51,7 @@ export default function App() {
   const [openN, setOpenN] = useState(0);         // 보관함 전체의 남은 할 일 수 (상단 버튼 숫자)
   const [scn, setScn] = useState(null);          // 관리자 콘솔: 보고 있는 예시 결과
   const [healthForce, setHealthForce] = useState(null);   // 관리자 콘솔: 시작 화면 서버 표시 강제 (null = 실제 값)
+  const [backTo, setBackTo] = useState("home");  // 결과 화면 뒤로 가기: 들어오기 전 화면 home | archive
   const today = health.today || new Date().toISOString().slice(0, 10);
 
   /* 상단 버튼 숫자: 보관함이 바뀔 때마다 다시 센다 */
@@ -100,7 +101,7 @@ export default function App() {
     try {
       const j = await api.analyze(f);
       setJob(j); setSt(null); setView(null); setErr(null); setStepTimes([]); stepStart.current = {};
-      setUpOpen(false); setScr("proc");
+      setUpOpen(false); setBackTo("home"); setScr("proc");
     } catch (e) {
       if (UPLOAD_MSG[e.code]) { setFileErr(UPLOAD_MSG[e.code](e.detail)); setUpOpen(true); }
       else if (e.code === "NOT_READY") { toast("분석 모델을 아직 불러오는 중이에요. 잠시 후 다시 눌러 주세요."); setUpOpen(true); }
@@ -161,6 +162,7 @@ export default function App() {
   function reset() { setScn(null); setFile(null); setFileErr(null); setJob(null); setView(null); setSaved(null); }
   /* 로고: 홈으로 */
   function goHome() { reset(); setUpOpen(false); setScr("home"); }
+  function goBack() { if (backTo === "archive") { reset(); goArchive(); } else goHome(); }
   /* 문서 불러오기: 지금 화면 위에 팝업. 처리 중이면 멈추고 홈 위에 띄운다 */
   function openUpload() { leave(() => { setFile(null); setFileErr(null); if (scr === "proc") { reset(); setScr("home"); } setUpOpen(true); }); }
   function goArchive(f = null) { leave(() => { setUpOpen(false); setArFlt(f); setScr("archive"); }); }
@@ -179,6 +181,7 @@ export default function App() {
     if (!d) { toast("문서를 찾지 못했어요"); return; }
     const v = fromResult(d.result, { today });
     const f = d.original ? new File([d.original], d.fileName, { type: d.original.type }) : null;
+    if (scr !== "result") setBackTo(scr === "archive" ? "archive" : "home");
     setJob(null); setFile(f); setView(v);
     setSaved({ id, checks: d.checks, page: d.page ? URL.createObjectURL(d.page) : null, tab });
     setScr("result");
@@ -189,7 +192,7 @@ export default function App() {
     arLook, onArLook: setArLook,
     homeVar, onHomeVar: (k) => { setHomeVar(k); leave(goHome); },
     onScreen: (s) => (s === "upload" ? openUpload() : s === "archive" ? goArchive() : leave(goHome)),
-    onScenario: (k) => leave(() => { setJob(null); setFile(null); setSaved(null); setScn(k); setView(fromResult(MOCKS[k], { today })); setScr("result"); }),
+    onScenario: (k) => leave(() => { if (scr !== "result") setBackTo(scr === "archive" ? "archive" : "home"); setJob(null); setFile(null); setSaved(null); setScn(k); setView(fromResult(MOCKS[k], { today })); setScr("result"); }),
     onError: (k) => leave(() => { setErr({ kind: k, code: "DEMO", detail: "관리자 콘솔 미리보기", pages: 3 }); setScr("err"); }),
     onHealth: (h) => { setHealthForce(h); if (!upOpen) openUpload(); },
     onClear: async () => { if (!window.confirm("문서 보관함을 모두 비울까요?\n되돌릴 수 없어요.")) return; await clearArchive(); toast("문서 보관함을 비웠어요"); }
@@ -203,6 +206,9 @@ export default function App() {
         <div className={"app" + (scr === "home" ? " no-bar" : "") + (arLook === "2" ? " look2" : "")}>
           {scr !== "home" && <header className="app-bar">
             <Brand onClick={() => leave(goHome)} />
+            {scr === "result" && <button className="btn btn-ghost btn-sm bar-back" onClick={goBack} aria-label="뒤로 가기" title={backTo === "archive" ? "문서 보관함으로 돌아가요" : "처음 화면으로 돌아가요"}>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M13 8H3.5M7.5 4l-4 4 4 4" /></svg>
+            </button>}
             <div className="bar-doc">{scr === "result" && view && <>
               <span className="sep" /><b className="bd-file" title={view.file}>{view.file}</b><span className="pill pill-accent">{view.docBadge}</span>
             </>}</div>
