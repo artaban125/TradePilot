@@ -21,7 +21,7 @@ ALLOWED_EXT = {".pdf", ".jpg", ".jpeg", ".png"}
 TIMEOUT_SEC = float(os.environ.get("TP_TIMEOUT_SEC", "120"))
 MOCK_STAGE_SEC = float(os.environ.get("TP_MOCK_STAGE_SEC", "0.9"))   # 목업 모드에서 단계마다 기다리는 시간
 
-# D-day 기준일. 시연 데이터가 2024년이라 시연 때는 2024-10-14로 고정 (UX 정의서 8절)
+# D-day 기준일. 비우면 실제 오늘 (시연 문서는 2026~2027년). 시험처럼 날짜를 고정할 때만 TP_TODAY=YYYY-MM-DD
 _today = os.environ.get("TP_TODAY", "")
 TODAY = dt.date.fromisoformat(_today) if _today else None
 

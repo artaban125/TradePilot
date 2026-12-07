@@ -18,7 +18,7 @@ for (const n of ["invoice.example.json", "purchase_order.example.json"]) {
 
 for (const k of ["inv", "err", "cond", "po"]) {
   const res = load(`../src/mocks/result_${k}.json`);
-  const v = fromResult(res, { today: "2024-10-14" });
+  const v = fromResult(res, { today: "2026-12-07" });
   const keys = new Set([...v.groups.flatMap((g) => g.rows.map((r) => r.f)), ...v.totals.map((r) => r.f), ...v.items.map((i) => i.f), "items", ...(v.route ? ["trade.port_of_loading", "trade.port_of_discharge"] : [])]);
   const todos = v.checklist;
   console.log(`result_${k}: ${v.docBadge} · 확인 필요 ${v.issues.length} · 기한 ${v.summary.key.value} D-${v.summary.key.dday}${v.summary.key.estimated ? " (추정)" : ""} · 용어 ${Object.keys(v.terms).length} · 해설 ${v.explain.length}문단 · 할 일 ${todos.length}`);

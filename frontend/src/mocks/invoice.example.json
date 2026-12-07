@@ -3,8 +3,8 @@
   "doc_type": "invoice",
   "invoice_kind": null,
   "number": "INV0057012",
-  "issue_date": "2024-10-06",
-  "due_date": "2024-10-21",
+  "issue_date": "2026-12-19",
+  "due_date": "2027-01-03",
   "currency": "GBP",
   "parties": {
     "issuer": {

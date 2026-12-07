@@ -35,7 +35,7 @@ npm install
 npm run dev          # http://localhost:5173
 ```
 
-- 시연용 문서: `backend/mock/docs/` (정상 송장 · 금액 오류 송장 · 조건 모순 송장 · 발주서). 목업 모드는 파일 이름으로 결과를 고릅니다 ([API.md](../backend/API.md)).
+- 시연용 문서: `backend/mock/docs/2026/` (정상 송장 · 금액 오류 송장 · 조건 모순 송장 · 발주서). 목업 모드는 파일 이름으로 결과를 고릅니다 ([API.md](../backend/API.md)).
 - `npm run build` → `dist/` (정적 파일). 백엔드와 같은 주소에서 내보낼 때는 `VITE_API_PREFIX`로 API 경로를 바꿉니다 (기본 `/api`).
 
 ## ws157에서 돌릴 때 (12.03 목업 모드로 올림)

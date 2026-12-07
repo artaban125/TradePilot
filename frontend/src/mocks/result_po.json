@@ -2,7 +2,7 @@
  "version": "0.1",
  "meta": {
   "job_id": "eb2726b3b905",
-  "file_name": "PO-GBR-24-0457.pdf",
+  "file_name": "PO-GBR-26-0457.pdf",
   "mode": "mock",
   "doc_type": "purchase_order",
   "input_kind": "pdf_text",
@@ -22,8 +22,8 @@
  "extraction": {
   "schema_version": "0.2",
   "doc_type": "purchase_order",
-  "number": "PO-GBR-24-0457",
-  "issue_date": "2024-10-02",
+  "number": "PO-GBR-26-0457",
+  "issue_date": "2026-12-07",
   "delivery_date": null,
   "currency": "EUR",
   "parties": {
@@ -107,7 +107,7 @@
    "payment_method": "T/T",
    "port_of_loading": "Busan, KR",
    "port_of_discharge": "Hamburg, DE",
-   "latest_shipment_date": "2024-11-15",
+   "latest_shipment_date": "2027-01-20",
    "partial_shipment": null,
    "transshipment": null
   },
@@ -119,10 +119,10 @@
  "key_date": {
   "kind": "latest_shipment_date",
   "label": "최종 선적일",
-  "value": "2024-11-15",
+  "value": "2027-01-20",
   "estimated": false,
   "basis": null,
-  "d_day": 32
+  "d_day": 44
  },
  "issues": [],
  "fields": [
@@ -139,8 +139,8 @@
    "path": "number",
    "group": null,
    "label": "문서 번호",
-   "raw": "PO-GBR-24-0457",
-   "ko": "PO-GBR-24-0457",
+   "raw": "PO-GBR-26-0457",
+   "ko": "PO-GBR-26-0457",
    "source": "raw",
    "review_reason": null
   },
@@ -148,8 +148,8 @@
    "path": "issue_date",
    "group": null,
    "label": "발행일",
-   "raw": "2024-10-02",
-   "ko": "2024년 10월 2일",
+   "raw": "2026-12-07",
+   "ko": "2026년 12월 7일",
    "source": "format",
    "review_reason": null
   },
@@ -472,8 +472,8 @@
    "path": "trade.latest_shipment_date",
    "group": "무역 조건",
    "label": "선적 기한",
-   "raw": "2024-11-15",
-   "ko": "2024년 11월 15일",
+   "raw": "2027-01-20",
+   "ko": "2027년 1월 20일",
    "source": "format",
    "review_reason": null
   },
@@ -546,7 +546,7 @@
   }
  ],
  "explanation": {
-  "text": "독일 함부르크의 자전거 판매점 Global Bike Retailers가 우리 회사(Hanbit Bike)에 투어링 자전거 20대, 헬멧 30개, 페달(Clipless Pedal) 20세트를 주문한 발주서입니다.\n\n주문 금액은 모두 20,995.00유로입니다. 대금은 전신환 송금으로 30%인 6,298.50유로를 먼저 받고, 나머지 14,696.50유로는 선하증권 사본을 보낸 뒤 받습니다.\n\n물건은 2024년 11월 15일까지 부산항에서 배에 실어야 하고(본선 인도), 배에 싣기 전까지의 비용과 책임은 우리 회사가 집니다.",
+  "text": "독일 함부르크의 자전거 판매점 Global Bike Retailers가 우리 회사(Hanbit Bike)에 투어링 자전거 20대, 헬멧 30개, 페달(Clipless Pedal) 20세트를 주문한 발주서입니다.\n\n주문 금액은 모두 20,995.00유로입니다. 대금은 전신환 송금으로 30%인 6,298.50유로를 먼저 받고, 나머지 14,696.50유로는 선하증권 사본을 보낸 뒤 받습니다.\n\n물건은 2027년 1월 20일까지 부산항에서 배에 실어야 하고(본선 인도), 배에 싣기 전까지의 비용과 책임은 우리 회사가 집니다.",
   "term_spans": [
    {
     "start": 149,
@@ -603,7 +603,7 @@
   {
    "dept": "production",
    "text": "자전거 20대·헬멧 30개·페달(PD-3) 20세트 생산과 포장 끝내기",
-   "due": "2024-11-15",
+   "due": "2027-01-20",
    "due_text": null,
    "important": true,
    "needs_check": false,
@@ -637,7 +637,7 @@
   {
    "dept": "logistics",
    "text": "Hapag-Lloyd와 부산항 선적 일정 잡기",
-   "due": "2024-11-15",
+   "due": "2027-01-20",
    "due_text": null,
    "important": true,
    "needs_check": false,

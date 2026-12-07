@@ -22,7 +22,7 @@ FastAPI 서버와 AI 파이프라인입니다. 담당: **이규남** (VLM 추출
 
 ```bash
 pip install -r backend/requirements.txt
-TP_MODE=mock TP_TODAY=2024-10-14 uvicorn app:app --app-dir backend --port 8000
+TP_MODE=mock uvicorn app:app --app-dir backend --port 8000
 ```
 
 - `TP_MODE=mock`: 모델 없이 `mock/demo_*.json`으로 결과를 만듭니다 (화면 개발·시연용). 원문 이미지·검산·용어 찾기(RAG)는 실제로 돕니다.

@@ -21,20 +21,20 @@ import config
 
 # 시연 문서 허용 목록 (SHA-256 → 파일 이름). 시연 문서를 바꾸면 여기도 바꾼다.
 DEMO_SHA256 = {
-    # backend/mock/docs 시연 PDF 4건
-    "e74b55bdf7fd0ca5bd72f33331968e1e2a367bbb1d717b5a64538ef5cc6d413d": "INV-24-0917_AtlasCycles.pdf",
-    "1d094912673846c852c16a57c3c39d935b5a0197b7749880b540cd3b53e8809a": "INV-24-0917_net15.pdf",
-    "eadd3bc01bf20f0d6c588527d0cfc25761ed9c009dfa36193ccb6886a99a0cdc": "INV-24-0917_rev.pdf",
-    "23deadda94e4132a011bdc1d2d4c5130ee020e45ea93bb040d4d25837203cd31": "PO-GBR-24-0457.pdf",
-    # ws157 data/eval/demo_images_20261204 스캔·사진 8건 (12-07 다시 잼)
-    "14ef0e4fe6221a5e39bf32f4bb9913746d4a76efc96a07d1990aee123c23f181": "INV-24-0917_AtlasCycles_사진.jpg",
-    "043efa631f14da76d3a7c5f0fa6546f961d7563190413d5bd9423c838b9ce44d": "INV-24-0917_AtlasCycles_스캔.jpg",
-    "efcc0a81129b858a54c5cee98dc84e96cee190a0a9ea4d404aaa17b3e6e91891": "INV-24-0917_net15_사진.jpg",
-    "d78708d8ebc1cb5d5b054475361707a578e70f69a252fb650fb091b0b2abaa68": "INV-24-0917_net15_스캔.jpg",
-    "98655c8422dbcd077f2642c5496ccb0a199012b52136dfcd5cb59b37a6050261": "INV-24-0917_rev_사진.jpg",
-    "b4c60645165943e65f39b188ab0cdb1c7eabd310361747cffc2bc296e55f1cd1": "INV-24-0917_rev_스캔.jpg",
-    "571728ba718487fd5386a31d3b544f6c3e6715546dc5633f67c8f8607ffa91cd": "PO-GBR-24-0457_사진.jpg",
-    "2e02f64aa3e893d44760f8efe673adf2d811b3c0c44366f8436fca0f9c7f17d1": "PO-GBR-24-0457_스캔.jpg",
+    # backend/mock/docs/2026 시연 PDF 4건 (2024년 문서의 해시는 12-07 이전 git 기록에 있다)
+    "dbc41c56b7fd4b17a967c49fdb3412838b6b0ff3cfe7cf7a97f4c1d4bad957a6": "INV-26-1204_AtlasCycles.pdf",
+    "54e6051b1c1f355d0f0df4e8c66f36d1bb963ed07bf66d67940db3fe5a20b9e0": "INV-26-1204_net15.pdf",
+    "0e3fb7520f29084eb112a9aa92ef5ea932a72be5975b4f410f3569cc25ef30b1": "INV-26-1204_rev.pdf",
+    "0fca86d225bd4b48ea8d248550a8ecc9c619907c120f70011ef542a425d51277": "PO-GBR-26-0457.pdf",
+    # ws157 data/eval/demo_images_2026 스캔·사진 8건 (members/hbj/demo_docs/2026/build.py)
+    "1ba36589d8a81467e5cbfac8f937f67f334df52e0af9e551eb74a56464bc865d": "INV-26-1204_AtlasCycles_사진.jpg",
+    "6f599e62a67869938ecaf904b9cc2154614553ba8904218b3c5452f4fb52898f": "INV-26-1204_AtlasCycles_스캔.jpg",
+    "3a8d87a65b46d33f79f940bb935e19cccc15e5f717bb88bf46e85543bb3fd3da": "INV-26-1204_net15_사진.jpg",
+    "55985c886c4bd3b1cec532bcca36aadc90dc64b1e28bcf53ec4dede39689558d": "INV-26-1204_net15_스캔.jpg",
+    "c6b16beedfef122b5ef00416e5bc9fb725e1daaa39639a823beaaaf756ea6690": "INV-26-1204_rev_사진.jpg",
+    "0233db00d4caeecbad50013e908dfb6c093d9f8a576068295e80c259b245a716": "INV-26-1204_rev_스캔.jpg",
+    "a4bbf2d3f392b2670e332067a461730a91f0f4a355e31d10a5d7f7a703556aaf": "PO-GBR-26-0457_사진.jpg",
+    "9b6251b45f2fec5093932a4254706cde5a4c40651184cb70c51887e7f3b8aed6": "PO-GBR-26-0457_스캔.jpg",
 }
 
 MIME = {".pdf": "application/pdf", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png"}
@@ -329,4 +329,8 @@ def clear_all() -> int:
 
 def open_tasks() -> list[dict]:
     with _db() as c:
-        return [dict(r) for r in c.execute("SELECT * FROM open_tasks")]
+        rows = [dict(r) for r in c.execute("SELECT * FROM open_tasks")]
+    today = config.today()                       # 뷰의 d_day 는 DB 의 오늘이라 설정한 기준일(TP_TODAY)로 다시 센다
+    for r in rows:
+        r["d_day"] = (dt.date.fromisoformat(r["due_date"][:10]) - today).days if r.get("due_date") else None
+    return rows

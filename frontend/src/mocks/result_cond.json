@@ -2,7 +2,7 @@
  "version": "0.1",
  "meta": {
   "job_id": "abbe585c1809",
-  "file_name": "INV-24-0917_net15.pdf",
+  "file_name": "INV-26-1204_net15.pdf",
   "mode": "mock",
   "doc_type": "invoice",
   "input_kind": "pdf_text",
@@ -23,9 +23,9 @@
   "schema_version": "0.2",
   "doc_type": "invoice",
   "invoice_kind": "commercial",
-  "number": "INV-24-0917",
-  "issue_date": "2024-09-21",
-  "due_date": "2024-10-21",
+  "number": "INV-26-1204",
+  "issue_date": "2026-12-04",
+  "due_date": "2027-01-03",
   "currency": "GBP",
   "parties": {
    "issuer": {
@@ -154,10 +154,10 @@
  "key_date": {
   "kind": "due_date",
   "label": "결제 기한",
-  "value": "2024-10-21",
+  "value": "2027-01-03",
   "estimated": false,
   "basis": null,
-  "d_day": 7
+  "d_day": 27
  },
  "issues": [
   {
@@ -165,8 +165,8 @@
    "rule": "R-13",
    "severity": "warning",
    "title": "결제 조건과 결제 기한이 서로 맞지 않아요",
-   "message": "결제 조건은 Net 15인데 문서의 결제 기한은 2024년 10월 21일이에요. 어느 쪽이 맞는지 거래처에 확인하세요.",
-   "detail": "Net 15 → 발행일+15일 = 2024-10-06, 지급 기한 = 2024-10-21",
+   "message": "결제 조건은 Net 15인데 문서의 결제 기한은 2027년 1월 3일이에요. 어느 쪽이 맞는지 거래처에 확인하세요.",
+   "detail": "Net 15 → 발행일+15일 = 2026-12-19, 지급 기한 = 2027-01-03",
    "fields": [
     "payment_terms",
     "due_date"
@@ -196,8 +196,8 @@
    "path": "number",
    "group": null,
    "label": "문서 번호",
-   "raw": "INV-24-0917",
-   "ko": "INV-24-0917",
+   "raw": "INV-26-1204",
+   "ko": "INV-26-1204",
    "source": "raw",
    "review_reason": null
   },
@@ -205,8 +205,8 @@
    "path": "issue_date",
    "group": null,
    "label": "발행일",
-   "raw": "2024-09-21",
-   "ko": "2024년 9월 21일",
+   "raw": "2026-12-04",
+   "ko": "2026년 12월 4일",
    "source": "format",
    "review_reason": null
   },
@@ -214,8 +214,8 @@
    "path": "due_date",
    "group": null,
    "label": "지급 기한",
-   "raw": "2024-10-21",
-   "ko": "2024년 10월 21일",
+   "raw": "2027-01-03",
+   "ko": "2027년 1월 3일",
    "source": "format",
    "review_reason": null
   },
@@ -784,7 +784,7 @@
   }
  ],
  "explanation": {
-  "text": "영국 맨체스터의 자전거 회사 Atlas Cycles가 우리 회사(Hanbit Bike)에 여행용 자전거 11대와 페달·반사 조끼·장갑·차량용 거치대를 팔고 보낸 상업 송장입니다.\n\n할인·운송비·세금을 더한 총 15,691.93파운드로, 금액 계산은 맞습니다.\n\n다만 결제 조건이 15일 이내 지급이라 발행일(9월 21일) 기준으로는 10월 6일까지인데, 문서에 적힌 결제 기한은 10월 21일이라 서로 맞지 않습니다.\n\n어느 날짜가 맞는지 송금 전에 거래처에 먼저 확인하세요.",
+  "text": "영국 맨체스터의 자전거 회사 Atlas Cycles가 우리 회사(Hanbit Bike)에 여행용 자전거 11대와 페달·반사 조끼·장갑·차량용 거치대를 팔고 보낸 상업 송장입니다.\n\n할인·운송비·세금을 더한 총 15,691.93파운드로, 금액 계산은 맞습니다.\n\n다만 결제 조건이 15일 이내 지급이라 발행일(12월 4일) 기준으로는 12월 19일까지인데, 문서에 적힌 결제 기한은 1월 3일이라 서로 맞지 않습니다.\n\n어느 날짜가 맞는지 송금 전에 거래처에 먼저 확인하세요.",
   "term_spans": [
    {
     "start": 156,
@@ -948,7 +948,7 @@
    "rule": "R-13",
    "path": "due_date",
    "action": "review",
-   "reason": "Net 15 → 발행일+15일 = 2024-10-06, 지급 기한 = 2024-10-21"
+   "reason": "Net 15 → 발행일+15일 = 2026-12-19, 지급 기한 = 2027-01-03"
   }
  ],
  "unmatched": []

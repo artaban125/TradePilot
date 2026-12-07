@@ -143,7 +143,7 @@ export function fromResult(res, { today } = {}) {
   v.summary.key = {
     label: kd.label || v.summary.key.label,
     value: fmtDate(kd.value) || "문서에 없음",
-    dday: kd.d_day ?? dayDiff(kd.value, today),
+    dday: dayDiff(kd.value, today) ?? kd.d_day,   // 저장된 문서는 볼 때의 날짜로 다시 센다
     estimated: !!kd.estimated, conflict,
     sub: kd.estimated ? `문서에 없음 · ${kd.basis}으로 계산한 날짜`
       : isPO ? [x.trade?.incoterms?.rule && `인도 조건 ${[x.trade.incoterms.rule, x.trade.incoterms.place].filter(Boolean).join(" ")}`, x.trade?.port_of_loading && `${x.trade.port_of_loading} 선적`].filter(Boolean).join(" · ")

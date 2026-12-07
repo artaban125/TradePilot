@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-os.environ.update({"TP_MODE": "mock", "TP_TODAY": "2024-10-14", "TP_MOCK_STAGE_SEC": "0",
+os.environ.update({"TP_MODE": "mock", "TP_TODAY": "2026-12-07", "TP_MOCK_STAGE_SEC": "0",
                    "TP_DATA_DIR": tempfile.mkdtemp(prefix="tp_runs_"), "TP_ARCHIVE_DIR": tempfile.mkdtemp(prefix="tp_archive_")})
 sys.path[:0] = [str(ROOT / "backend"), str(ROOT / "backend" / "src")]
 
@@ -19,7 +19,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from app import app  # noqa: E402
 
-DOCS = ROOT / "backend" / "mock" / "docs"
+DOCS = ROOT / "backend" / "mock" / "docs" / "2026"
 
 
 class BackendApi(unittest.TestCase):
@@ -55,18 +55,18 @@ class BackendApi(unittest.TestCase):
         self.assertEqual(h["mode"], "mock")
 
     def test_normal_invoice(self):          # TC-01 정상 송장
-        s, jid = self.run_doc("INV-24-0917_AtlasCycles.pdf")
+        s, jid = self.run_doc("INV-26-1204_AtlasCycles.pdf")
         self.assertTrue(s["done"], s)
         res = self.c.get(f"/result/{jid}").json()
         self.assertEqual(res["meta"]["doc_type"], "invoice")
         self.assertEqual(res["issues"], [])
-        self.assertEqual((res["key_date"]["value"], res["key_date"]["d_day"]), ("2024-10-21", 7))
+        self.assertEqual((res["key_date"]["value"], res["key_date"]["d_day"]), ("2027-01-03", 27))
         self.assertTrue(res["explanation"]["text"])
         self.assertTrue(res["checklist"])
         self.assertEqual(self.c.get(res["meta"]["page_image"]).headers["content-type"], "image/png")
 
     def test_total_error(self):            # TC-02 총액 오류 + 기한 없음
-        s, jid = self.run_doc("INV-24-0917_rev.pdf")
+        s, jid = self.run_doc("INV-26-1204_rev.pdf")
         res = self.c.get(f"/result/{jid}").json()
         tot = next(i for i in res["issues"] if i["rule"] == "R-10")
         self.assertEqual(tot["severity"], "error")
@@ -75,12 +75,12 @@ class BackendApi(unittest.TestCase):
         self.assertTrue(res["key_date"]["estimated"])
 
     def test_condition_conflict(self):     # Net 15 ↔ 결제 기한
-        s, jid = self.run_doc("INV-24-0917_net15.pdf")
+        s, jid = self.run_doc("INV-26-1204_net15.pdf")
         res = self.c.get(f"/result/{jid}").json()
         self.assertEqual([i["rule"] for i in res["issues"]], ["R-13"])
 
     def test_purchase_order(self):
-        s, jid = self.run_doc("PO-GBR-24-0457.pdf")
+        s, jid = self.run_doc("PO-GBR-26-0457.pdf")
         res = self.c.get(f"/result/{jid}").json()
         self.assertEqual(res["meta"]["doc_type"], "purchase_order")
         self.assertEqual(res["key_date"]["kind"], "latest_shipment_date")
@@ -102,7 +102,7 @@ class BackendApi(unittest.TestCase):
         self.assertEqual((s["error"]["code"], s["error"]["pages"]), ("ERR_MULTI_PAGE", 2))
 
     def test_result_not_ready_and_delete(self):
-        r = self.c.post("/analyze", files={"file": ("x.pdf", (DOCS / "PO-GBR-24-0457.pdf").read_bytes(), "application/pdf")})
+        r = self.c.post("/analyze", files={"file": ("x.pdf", (DOCS / "PO-GBR-26-0457.pdf").read_bytes(), "application/pdf")})
         jid = r.json()["id"]
         self.c.post(f"/cancel/{jid}")
         self.assertTrue(self.c.delete(f"/jobs/{jid}").json()["deleted"])

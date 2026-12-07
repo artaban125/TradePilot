@@ -14,7 +14,7 @@ import llm  # noqa: E402
 from retrieval import Retriever  # noqa: E402
 from validation import validate  # noqa: E402
 
-TODAY = dt.date(2024, 10, 14)
+TODAY = dt.date(2026, 12, 7)
 R = Retriever()
 
 
@@ -48,10 +48,10 @@ def run(name, answers):
 
 GOOD_PO = ("독일 Hamburg의 Global Bike Retailers GmbH가 우리 회사(Hanbit Bike Co., Ltd.)에 자전거 20대와 헬멧, 페달을 주문한 발주서입니다.\n\n"
            "주문 금액은 모두 **20,995.00유로**이고, 대금은 전신환 송금으로 30%를 먼저 받고 잔금은 선하증권 사본을 보낸 뒤 받습니다.\n\n"
-           "2024년 11월 15일까지 부산항에서 배에 실으면 됩니다.")
+           "2027년 1월 20일까지 부산항에서 배에 실으면 됩니다.")
 GOOD_INV = ("영국 Manchester의 Atlas Cycles Ltd.가 우리 회사(Hanbit Bike Co., Ltd.)에 자전거와 용품을 팔고 보낸 송장입니다.\n\n"
             "물건값 12,814.65파운드에서 할인 243.01파운드를 빼고 운송비와 세금을 더해 **총 15,691.93파운드**입니다.\n\n"
-            "이 금액을 2024년 10월 21일까지 NatWest 계좌로 송금하면 됩니다.")
+            "이 금액을 2027년 1월 3일까지 NatWest 계좌로 송금하면 됩니다.")
 
 
 class Facts(unittest.TestCase):
@@ -81,7 +81,7 @@ class Facts(unittest.TestCase):
 
     def test_bold(self):
         self.assertEqual(G.tidy("**송금하기 전에 확인하세요.**\n\n둘째 문단."), ["**송금하기 전에 확인하세요.**", "둘째 문단."])
-        self.assertEqual(G.tidy("*2024년 11월 15일**까지 선적합니다."), ["2024년 11월 15일까지 선적합니다."])   # 짝이 안 맞으면 지움
+        self.assertEqual(G.tidy("*2027년 1월 20일**까지 선적합니다."), ["2027년 1월 20일까지 선적합니다."])   # 짝이 안 맞으면 지움
         self.assertEqual(G.tidy("- 첫째\n\n1. 둘째"), ["첫째", "둘째"])
 
 
@@ -96,7 +96,7 @@ class ExplanationCheck(unittest.TestCase):
     def test_bad(self):
         for text, word in [(GOOD_INV + "\n\n결제 기한은 false로 되어 있습니다.", "false"),
                            (GOOD_INV + "\n\n기한 추정 여부도 확인했습니다.", "추정 여부"),
-                           (GOOD_INV.replace("10월 21일", "1월 21일"), "날짜"),
+                           (GOOD_INV.replace("1월 3일", "1월 21일"), "날짜"),
                            (GOOD_INV + "\n\n인도 조건은 명시되지 않았습니다.", "명시"),
                            ("한 문단만 씁니다.", "문단")]:
             self.assertTrue(any(word in b for b in G.explanation_problems(text, self.f)), text)

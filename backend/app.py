@@ -2,7 +2,7 @@
 
 실행 (저장소 맨 위에서):
     pip install -r backend/requirements.txt
-    TP_MODE=mock TP_TODAY=2024-10-14 uvicorn app:app --app-dir backend --port 8000
+    TP_MODE=mock uvicorn app:app --app-dir backend --port 8000
 API 설명: backend/API.md
 """
 from __future__ import annotations

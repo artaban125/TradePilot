@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT / "backend" / "src"))
 from generation import checklist  # noqa: E402
 from validation import fix_discounted_subtotal, validate  # noqa: E402
 
-TODAY = dt.date(2024, 10, 14)
+TODAY = dt.date(2026, 12, 7)
 
 
 def demo(name: str) -> dict:
@@ -69,8 +69,8 @@ class DiscountedSubtotal(unittest.TestCase):
     def test_with_pdf_text(self):
         """전자 PDF 는 글자를 함께 넘긴다. 계산해 넣은 소계가 '인쇄되지 않은 값'(R-19)으로 잡히면 안 된다 (12-04 서버 시험)."""
         import pymupdf
-        for name, doc in (("INV-24-0917_AtlasCycles.pdf", "inv"), ("INV-24-0917_rev.pdf", "err")):
-            with pymupdf.open(ROOT / "backend" / "mock" / "docs" / name) as p:
+        for name, doc in (("INV-26-1204_AtlasCycles.pdf", "inv"), ("INV-26-1204_rev.pdf", "err")):
+            with pymupdf.open(ROOT / "backend" / "mock" / "docs" / "2026" / name) as p:
                 text = p[0].get_text()
             r = validate(like_vlm(demo(doc)), text, TODAY)
             self.assertNotIn("R-19", [f["rule"] for f in r["flags"] if f.get("path", "").startswith("totals")], name)
@@ -161,7 +161,7 @@ class PoDatesOnScan(unittest.TestCase):
         self.assertEqual(self.v6(self.po, "PURCHASE ORDER ..."), [])
 
     def test_one_date_is_enough(self):
-        self.po["trade"]["latest_shipment_date"] = "2024-11-15"
+        self.po["trade"]["latest_shipment_date"] = "2027-01-20"
         self.assertEqual(self.v6(self.po, None), [])
         self.assertEqual(self.v6(demo("inv"), None), [])
 

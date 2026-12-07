@@ -14,7 +14,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 # config 는 프로세스에서 처음 import 할 때 한 번 읽으므로, 다른 시험 파일과 같은 값을 먼저 넣는다
-os.environ.update({"TP_MODE": "mock", "TP_TODAY": "2024-10-14", "TP_MOCK_STAGE_SEC": "0"})
+os.environ.update({"TP_MODE": "mock", "TP_TODAY": "2026-12-07", "TP_MOCK_STAGE_SEC": "0"})
 os.environ.setdefault("TP_DATA_DIR", tempfile.mkdtemp(prefix="tp_runs_"))
 os.environ.setdefault("TP_ARCHIVE_DIR", tempfile.mkdtemp(prefix="tp_archive_"))
 sys.path[:0] = [str(ROOT / "backend"), str(ROOT / "backend" / "src")]
@@ -24,8 +24,8 @@ from fastapi.testclient import TestClient  # noqa: E402
 import archive  # noqa: E402
 from app import app  # noqa: E402
 
-DOCS = ROOT / "backend" / "mock" / "docs"
-INV = "INV-24-0917_AtlasCycles.pdf"
+DOCS = ROOT / "backend" / "mock" / "docs" / "2026"
+INV = "INV-26-1204_AtlasCycles.pdf"
 
 
 class Archive(unittest.TestCase):
@@ -115,14 +115,14 @@ class Archive(unittest.TestCase):
         self.assertEqual(self.c.delete(f"/documents/{doc_id}").json(), {"deleted": True})
         self.assertNotIn(doc_id, [d["id"] for d in self.c.get("/documents").json()])
         self.assertEqual(self.c.get(f"/documents/{doc_id}").status_code, 404)
-        for name in ("INV-24-0917_net15.pdf", "INV-24-0917_rev.pdf"):
+        for name in ("INV-26-1204_net15.pdf", "INV-26-1204_rev.pdf"):
             _, j = self.run_doc(name)
             self.assertIsNotNone(self.saved(j))
         self.assertEqual(self.c.delete("/documents").json(), {"deleted": 2})
         self.assertEqual(self.c.get("/documents").json(), [])
 
     def test_po_origin(self):                          # 9 할 일 출처
-        _, jid = self.run_doc("PO-GBR-24-0457.pdf")
+        _, jid = self.run_doc("PO-GBR-26-0457.pdf")
         doc_id = self.saved(jid)
         with sqlite3.connect(archive.base() / "archive.db") as c:
             rows = c.execute("SELECT origin, evidence FROM checklist_items WHERE document_id = ?", (doc_id,)).fetchall()

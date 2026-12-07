@@ -23,7 +23,7 @@ TP_MODE=mock TP_TODAY=2024-10-14 uvicorn app:app --app-dir backend --port 8000
 | `TP_ARCHIVE_DIR` | `backend/_archive` | 문서 보관함(SQLite `archive.db` + 원본·1쪽 이미지 사본) 위치. **시연 문서(허용 목록 SHA-256)만 저장**하고 실제 회사 문서는 저장하지 않음. 폴더는 git에 올리지 않음 |
 | `TRADEPILOT_GLOSSARY` · `TRADEPILOT_RULES` | `members/hbj/rag_data/glossary` · `knowledge/rules.yaml` | 용어집·대응 규칙 위치 |
 
-`mock` 모드에서 어떤 목업을 쓸지는 **파일 이름**으로 정합니다: `po`로 시작하거나 `order`·`_po`가 들어가면 발주서, `rev`·`err`가 들어가면 확인 필요 송장, `net15`·`cond`가 들어가면 조건 확인 송장, 나머지는 정상 송장. 원문 이미지는 올린 파일에서 실제로 만듭니다. 시연용 PDF: `backend/mock/docs/`.
+`mock` 모드에서 어떤 목업을 쓸지는 **파일 이름**으로 정합니다: `po`로 시작하거나 `order`·`_po`가 들어가면 발주서, `rev`·`err`가 들어가면 확인 필요 송장, `net15`·`cond`가 들어가면 조건 확인 송장, 나머지는 정상 송장. 원문 이미지는 올린 파일에서 실제로 만듭니다. 시연용 PDF: `backend/mock/docs/2026/`.
 
 ## 처리 단계
 

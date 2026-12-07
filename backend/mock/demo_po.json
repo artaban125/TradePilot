@@ -1,11 +1,11 @@
 {
  "_comment": "시연용 목업: VLM 추출(extraction)과 LLM 1차(llm1: 칸 경로 → 한국어)·2차(llm2) 결과를 대신함. 실제 모델 모드에서는 쓰지 않음",
- "file_name": "PO-GBR-24-0457.pdf",
+ "file_name": "PO-GBR-26-0457.pdf",
  "extraction": {
   "schema_version": "0.2",
   "doc_type": "purchase_order",
-  "number": "PO-GBR-24-0457",
-  "issue_date": "2024-10-02",
+  "number": "PO-GBR-26-0457",
+  "issue_date": "2026-12-07",
   "delivery_date": null,
   "currency": "EUR",
   "parties": {
@@ -89,7 +89,7 @@
    "payment_method": "T/T",
    "port_of_loading": "Busan, KR",
    "port_of_discharge": "Hamburg, DE",
-   "latest_shipment_date": "2024-11-15",
+   "latest_shipment_date": "2027-01-20",
    "partial_shipment": null,
    "transshipment": null
   },
@@ -109,7 +109,7 @@
   "payment_terms": "전신환 송금(T/T)으로 30% 선지급, 잔금은 선하증권(B/L) 사본과 교환"
  },
  "llm2": {
-  "explanation": "독일 함부르크의 자전거 판매점 Global Bike Retailers가 우리 회사(Hanbit Bike)에 투어링 자전거 20대, 헬멧 30개, 페달(Clipless Pedal) 20세트를 주문한 발주서입니다.\n\n주문 금액은 모두 20,995.00유로입니다. 대금은 전신환 송금으로 30%인 6,298.50유로를 먼저 받고, 나머지 14,696.50유로는 선하증권 사본을 보낸 뒤 받습니다.\n\n물건은 2024년 11월 15일까지 부산항에서 배에 실어야 하고(본선 인도), 배에 싣기 전까지의 비용과 책임은 우리 회사가 집니다.",
+  "explanation": "독일 함부르크의 자전거 판매점 Global Bike Retailers가 우리 회사(Hanbit Bike)에 투어링 자전거 20대, 헬멧 30개, 페달(Clipless Pedal) 20세트를 주문한 발주서입니다.\n\n주문 금액은 모두 20,995.00유로입니다. 대금은 전신환 송금으로 30%인 6,298.50유로를 먼저 받고, 나머지 14,696.50유로는 선하증권 사본을 보낸 뒤 받습니다.\n\n물건은 2027년 1월 20일까지 부산항에서 배에 실어야 하고(본선 인도), 배에 싣기 전까지의 비용과 책임은 우리 회사가 집니다.",
   "checklist": [
    {
     "dept": "finance",
@@ -158,7 +158,7 @@
    {
     "dept": "production",
     "text": "자전거 20대·헬멧 30개·페달(PD-3) 20세트 생산과 포장 끝내기",
-    "due": "2024-11-15",
+    "due": "2027-01-20",
     "due_text": null,
     "important": true,
     "needs_check": false,
@@ -192,7 +192,7 @@
    {
     "dept": "logistics",
     "text": "Hapag-Lloyd와 부산항 선적 일정 잡기",
-    "due": "2024-11-15",
+    "due": "2027-01-20",
     "due_text": null,
     "important": true,
     "needs_check": false,
