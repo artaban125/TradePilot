@@ -189,6 +189,10 @@ class PaidAndPO(unittest.TestCase):
             "우리 회사는 이 주문에 대해 모든 송장에 PO 번호를 기재해 줄 것을 요청합니다.", f)))
         self.assertFalse(any("주어" in b for b in generation.explanation_problems(
             "발주처는 모든 송장에 PO 번호를 적어 달라고 요청했습니다.", f)))
+        self.assertTrue(any("지어냄" in b for b in generation.explanation_problems(   # 12-08 d19·d24: 규칙 예시를 베낌
+            "발주처는 모든 송장에 주문 번호를 적어 달라고 요청했습니다.", f)))
+        self.assertFalse(any("지어냄" in b for b in generation.explanation_problems(
+            "발주처는 모든 송장에 주문 번호를 적어 달라고 요청했습니다.", {**f, "요청 사항": "PO 번호 기재"})))
 
 
 if __name__ == "__main__":
