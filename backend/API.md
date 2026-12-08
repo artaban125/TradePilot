@@ -5,6 +5,9 @@
 
 ## 실행
 
+팀 GPU 서버는 12.08부터 Docker로 운영합니다 ([deploy/README.md](deploy/README.md)). 컨테이너 안에서도 아래 환경 변수를 그대로 쓰고, 경로는 `backend/deploy/.env`에서 정합니다. 화면은 nginx가 `/api/…`를 백엔드 `/…`로 넘깁니다.
+내 PC에서 목업으로 띄울 때:
+
 ```bash
 pip install -r backend/requirements.txt
 # 저장소 맨 위에서

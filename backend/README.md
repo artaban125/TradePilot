@@ -18,7 +18,17 @@ FastAPI 서버와 AI 파이프라인입니다. 담당: **이규남** (VLM 추출
 | `src/pipeline.py` · `src/result.py` | 처리 순서·작업 줄(한 번에 한 건), 화면용 결과 JSON | W-09 | 있음 |
 | `mock/` | 목업 모드 결과(`demo_*.json`)와 시연용 PDF(`docs/`) | W-10 | 있음 |
 
-## 실행 (12.03)
+## 실행
+
+**팀 GPU 서버 (12.08부터 Docker로 운영)**: 백엔드(GPU)와 화면(nginx) 컨테이너 2개. 설치·설정·서버 넘기기 전 정리는 [deploy/README.md](deploy/README.md)
+
+```bash
+git pull && cd backend/deploy && docker compose up -d --build   # 새 버전 반영 (화면을 고쳤을 때도 이 명령)
+docker compose ps                                                # 상태 (backend 가 healthy 면 준비 끝)
+docker compose logs -f backend                                   # 로그
+```
+
+**내 PC (목업 모드, 모델 없이)**
 
 ```bash
 pip install -r backend/requirements.txt
