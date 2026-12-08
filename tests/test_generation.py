@@ -69,7 +69,7 @@ class Facts(unittest.TestCase):
     def test_estimated_date_in_words(self):
         v, rag, ko = prepared("err")
         f = G.facts(v["doc"], ko, v["issues"], v["key_date"], None)
-        self.assertIn("문서에 없어 결제 조건 Net 30으로 계산한 날짜", f["결제 기한"])
+        self.assertIn("문서에 없어 결제 조건 30일 이내 지급으로 계산한 날짜", f["결제 기한"])   # 쉬운 말 (12-08)
         self.assertTrue(f["확인 필요"])
         self.assertNotIn("비고", f)                              # 확인할 문제가 있으면 비고는 체크리스트에 맡긴다
 

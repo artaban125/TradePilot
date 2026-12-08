@@ -18,6 +18,7 @@ import config
 import extraction
 import generation
 import ingest
+import quality
 import result
 import translation
 import validation
@@ -113,6 +114,8 @@ def run(job: Job) -> None:
     try:
         info = _stage(job, "ingest", timings, ingest.ingest, job.path, job.dir)
         job.page_image = info["page_image"]
+        if config.MODE == "model":
+            quality.check(info)                 # 사진·스캔이 너무 흐리면 모델에 넣지 않음 (TC-08)
         doc, repaired = _stage(job, "extract", timings, extraction.extract, info["page_image"], info.get("pdf_text"), job.file_name)
         if doc.get("doc_type") not in ("invoice", "purchase_order"):
             raise PipelineError("ERR_UNSUPPORTED_DOC", str(doc.get("doc_type")))
@@ -129,7 +132,7 @@ def run(job: Job) -> None:
         llm2 = mock and mock.get("llm2")
 
         def gen():
-            ex, src, todos = generation.generate(val["doc"], ko, val["issues"], val["key_date"], cur_ko, llm2)
+            ex, src, todos = generation.generate(val["doc"], ko, val["issues"], val["key_date"], cur_ko, llm2, rag["terms"])
             cl = generation.checklist(val["doc"], rag["rules"], val["issues"], val["key_date"], llm2, todos, rag["terms"])
             return ex, src, cl
         ex, src, cl = _stage(job, "generate", timings, gen)

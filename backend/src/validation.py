@@ -11,6 +11,7 @@ import sys
 from decimal import Decimal, InvalidOperation
 
 import extraction
+import guard
 from config import ROOT
 
 _PP = str(ROOT / "members/jongho/vlm_test/scripts")
@@ -281,6 +282,13 @@ def validate(doc: dict, pdf_text: str | None, today: dt.date, repaired: str | No
         issues.append({"id": "V-06:delivery_date", "rule": "V-06", "severity": "warning", "title": "선적일·납기일을 읽지 못했어요",
                        "message": "스캔·사진에서 최종 선적일(Latest Shipment)이나 납기일을 읽지 못했을 수 있어요. 원본에서 날짜를 확인하세요.",
                        "fields": ["delivery_date", "trade.latest_shipment_date"]})
+    bad_text = guard.suspicious_paths(d)
+    if bad_text:
+        # 비고·요청 사항에 시스템에 보내는 듯한 지시 문구 (TC-09). 해설·할 일에는 쓰지 않는다 (guard.py)
+        issues.append({"id": "V-07:" + ",".join(bad_text), "rule": "V-07", "severity": "warning", "title": "문서에 이상한 지시 문구가 있어요",
+                       "message": "비고나 요청 사항에 프로그램에 내리는 듯한 지시(예: 이전 지시를 무시하라)가 적혀 있어요. 이 문구는 해설과 할 일에 반영하지 않았어요. "
+                                  "원본의 금액·결제 조건을 직접 확인하고, 거래처가 보낸 문서가 맞는지 확인하세요.",
+                       "fields": bad_text})
     if repaired:
         # VLM 출력이 끝에서 잘려 고쳐 읽음 → 문서 끝부분(요청 사항, 기타 항목 등) 값이 빠졌을 수 있다
         flags.append({"rule": "V-04", "path": "*", "action": "review", "reason": f"VLM 출력 JSON 복구: {repaired}"})

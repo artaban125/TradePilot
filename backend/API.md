@@ -102,7 +102,7 @@ PDF·PNG·JPG, 20MB 이하, PDF는 1페이지만.
 | `ERR_TOO_LARGE` | 20MB 넘음 | 파일이 너무 큼 |
 | `ERR_FILE_BROKEN` | 열 수 없음, 암호, 페이지 없음 | 파일이 손상됨 |
 | `ERR_MULTI_PAGE` | PDF 2페이지 이상 (`pages` 함께 옴) | 1페이지만 |
-| `ERR_UNREADABLE` | 추출 결과가 비어 있음 | 글자를 읽을 수 없음 |
+| `ERR_UNREADABLE` | 추출 결과가 비어 있음, 또는 사진·스캔의 선명도가 15 미만 (model 모드, `detail`에 점수, `sharpness` 칸) | 글자를 읽을 수 없음 |
 | `ERR_UNSUPPORTED_DOC` | 송장·발주서가 아님 | 지원하지 않는 문서 |
 | `ERR_TIMEOUT` | 120초 넘김 | 시간 초과 |
 | `ERR_INTERNAL` | 그 밖 (모델 오류, JSON 파싱 실패 등) | 서버 오류 |
@@ -138,7 +138,7 @@ PDF·PNG·JPG, 20MB 이하, PDF는 1페이지만.
 ```
 
 - `fields[].source`: `format` 숫자·날짜 형식만 바꿈 / `raw` 원문 그대로 / `code_table` 코드표(통화·나라 등) / `glossary` 용어집 / `llm` LLM 번역 / `needs_review` 번역했지만 확인 필요(`review_reason`) / `pending` 번역 못 함(LLM 없음)
-- `issues`는 사람이 확인해야 할 것만 (후처리 flag 중 error·review, 문서 전체 `*` 제외) + 결제 기한 없음(V-01) + VLM 출력 JSON 을 고쳐 읽음(V-04, `fields` 빈 목록: 문서 끝부분 값이 빠졌을 수 있음) + 스캔·사진 발주서에서 최종 선적일·납기일이 둘 다 빔(V-06). 원본 flag는 `flags`
+- `issues`는 사람이 확인해야 할 것만 (후처리 flag 중 error·review, 문서 전체 `*` 제외) + 결제 기한 없음(V-01) + VLM 출력 JSON 을 고쳐 읽음(V-04, `fields` 빈 목록: 문서 끝부분 값이 빠졌을 수 있음) + 스캔·사진 발주서에서 최종 선적일·납기일이 둘 다 빔(V-06) + 비고·요청 사항에 프로그램에 내리는 듯한 지시 문구(V-07, 이 문구는 해설·할 일에 쓰지 않음). 원본 flag는 `flags`
 - `key_date.estimated`: 문서에 날짜가 없어 결제 조건(Net N)으로 계산한 값
 - `term_spans`: 해설 글에서 용어가 나온 위치 (화면 밑줄·설명 팝업용)
 - `checklist`: `mock`은 목업, 그 밖은 대응 규칙 할 일 + 송금 할 일(`rule_id` null) + 비고·요청 문장에서 LLM이 뽑은 할 일(`source: "llm"`, `evidence`: 원문 문장)
