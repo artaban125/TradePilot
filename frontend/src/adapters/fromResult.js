@@ -197,7 +197,10 @@ export function fromResult(res, { today } = {}) {
     key: "c" + i,
     ai: LLM_SRC.has(c.source) || LLM_SRC.has(c.origin),   // 기본은 대응 규칙 문장. LLM이 뽑은 항목에만 ✦ (12.03 통합화면 9번)
     rule: c.rule_id || null,
-    act: (c.type || itemType(c.text)) === "action",   // 할 일(action) / 확인할 것(check). 12-08 전 결과는 type 이 없어 글로 나눔
+    // 할 일(action) = 송장 송금 + 문서가 요청한 일 / 확인할 것(check) = 규칙에서 나온 것 전부 (12-08 팀 결정).
+    // 12-08 전 결과는 type 이 없어 같은 기준으로 나눔 (규칙이면 확인, AI 항목은 글로)
+    act: (c.type || (c.rule_id ? "check" : itemType(c.text))) === "action",
+    basis: basisOf(c),                                   // 출처 꼬리표 (12-08): 문서 요청 / 거래 조건 / 문서 점검 / 청구 금액
     t: (c.text || "").replaceAll("**", ""), imp: !!c.important, check: !!c.needs_check,
     due: c.due ? md(c.due) : c.due_text || null, dday: c.due ? dayDiff(c.due, today) ?? (c.due === kd.value ? kd.d_day : null) : null,
     src: [...new Map((c.source_fields || []).map((p) => label(p)).filter((p) => p[0]).map((p) => [p[0], p])).values()]
@@ -255,6 +258,16 @@ const IF_THEN = /^\S*(으면|이면|면|에는)\s/;
 export function itemType(text) {
   const t = String(text || "").trim();
   return CHECK_END.test(t) || IF_THEN.test(t) ? "check" : "action";
+}
+
+/** 할 일이 어디서 나왔는지. LLM 이 비고·요청 문장에서 뽑음 → 문서 요청, 결제·인도·운송 규칙(PAY·INC·TRN) → 거래 조건
+ *  (문서에 적힌 조건에서 따라오는 일반적인 일), 검산·빠진 칸·기한 규칙(CHK·MIS·DDY) → 문서 점검, 규칙 없음 → 송장 청구 금액 */
+export function basisOf(c) {
+  if (LLM_SRC.has(c.source) || LLM_SRC.has(c.origin)) return { k: "req", l: "문서 요청", tip: "문서의 비고·요청 문장에 적힌 일이에요" };
+  const p = String(c.rule_id || "").split("-")[0];
+  if (["PAY", "INC", "TRN"].includes(p)) return { k: "terms", l: "거래 조건", tip: "문서에 적힌 결제·인도 조건에서 일반적으로 따라오는 일이에요 (문서가 직접 요청한 일은 아니에요)" };
+  if (["CHK", "MIS", "DDY"].includes(p)) return { k: "doc", l: "문서 점검", tip: "금액 검산·빠진 칸·지난 기한 때문에 생긴 일이에요" };
+  return c.rule_id ? { k: "terms", l: "규칙", tip: "대응 규칙에서 나온 일이에요" } : { k: "bill", l: "청구 금액", tip: "송장의 총액과 결제 기한으로 만든 일이에요" };
 }
 
 /* 복사·내보내기용 글자 */

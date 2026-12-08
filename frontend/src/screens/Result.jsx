@@ -67,7 +67,7 @@ function Todo({ x, on, id, onToggle, onGo }) {
     <div className={"todo" + (on ? " checked" : "")}>
       <input type="checkbox" className="cb" id={id} checked={!!on} onChange={(e) => onToggle(e.target.checked)} aria-label={x.t} />
       <label htmlFor={id}><div className="tt">{x.t}{x.ai && <span className="ai ai-item" title="AI가 뽑은 항목"><Ic n="spark" /></span>}</div></label>
-      <div className="right">{x.check && <span className="tag tag-warn">확인 필요</span>}{chip}</div>
+      <div className="right">{x.basis && <span className={"tag basis b-" + x.basis.k} title={x.basis.tip}>{x.basis.l}</span>}{x.check && <span className="tag tag-warn">확인 필요</span>}{chip}</div>
       <span />
       {x.src.length > 0 && <div className="src">근거: {x.src.map(([f, l], i) => <span key={f}>{i > 0 && " · "}<button onClick={() => onGo(f)}>{l}</button></span>)}</div>}
     </div>

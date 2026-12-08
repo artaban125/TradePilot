@@ -384,7 +384,7 @@ rules:
   explain: 대금을 선금과 잔금(또는 여러 번)으로 나눠 내는 조건입니다.
   todo:
     invoice: ["선금·잔금 금액과 지급 시점(예 선적 전, B/L 사본 받은 뒤)을 각각 일정에 등록"]
-    purchase_order: [선금 입금을 확인한 뒤 생산 시작, 잔금 받을 시점(예 선적 전)을 수금 일정에 등록]
+    purchase_order: [선금 입금을 확인한 뒤 생산 시작, "잔금 받을 시점을 결제 조건대로 수금 일정에 등록 (선적 전, B/L 사본 보낸 뒤 등)"]
   level: 참고
   dept: {invoice: [경리], purchase_order: [경리, 생산]}
   glossary: [term_deposit_balance, term_installment]
