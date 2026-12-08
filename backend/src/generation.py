@@ -517,11 +517,21 @@ def _checklist(doc, rules, issues, kd, todos, terms) -> list:
         ev = [e.get("path") for e in r.get("evidence") or [] if e.get("path") and e.get("path") != "*"]
         ev += [term_path[e["term"]] for e in r.get("evidence") or [] if e.get("term") in term_path]   # 용어로 걸린 규칙 (13번)
         ev = list(dict.fromkeys(ev))
+        checked = False
         for i, txt in enumerate(todo):
             if txt in seen:
                 continue
+            typ = item_type(txt)
+            if typ == "check":                  # 12-08 팀 의견 '확인할 것이 너무 많다': 참고 등급은 빼고, 규칙 하나당 1줄
+                if r.get("level") == "참고" or checked:
+                    continue
+                checked = True
             seen.add(txt)
             out.append({"dept": depts[min(i, len(depts) - 1)] if depts else "finance", "text": txt, "due": None,
                         "important": r.get("level") == "확인 필요", "needs_check": bool(set(ev) & flagged),
-                        "source_fields": ev, "rule_id": r.get("id")})
-    return out
+                        "source_fields": ev, "rule_id": r.get("id"), "type": typ})
+    # 확인할 것은 확인 필요(경고와 연결) → 주의 → AI가 뽑은 것 순. 할 일은 나온 순서 그대로
+    acts = [x for x in with_types(out) if x["type"] == "action"]
+    checks = [x for x in with_types(out) if x["type"] == "check"]
+    checks.sort(key=lambda x: 2 if x.get("source") == "llm" else 0 if x.get("important") else 1)
+    return acts + checks

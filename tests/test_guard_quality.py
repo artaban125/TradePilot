@@ -133,11 +133,24 @@ class ItemType(unittest.TestCase):
             self.assertEqual(generation.item_type(t), "check", t)
         self.assertEqual(generation.item_type("확인 전에는 둘 중 이른 날짜로 송금 일정 잡기"), "action")   # 일정은 실제로 잡는 일
 
-    def test_checklist_keeps_order_and_adds_type(self):
+    def test_checklist_adds_type_actions_first(self):
         doc = {"doc_type": "invoice", "currency": "USD", "totals": {"total": 100}}
-        rules = [{"id": "PAY-01", "todo": ["송금 전 계좌·SWIFT 코드 재확인", "송금 일정 잡기"], "dept": ["경리"]}]
+        rules = [{"id": "PAY-02", "level": "주의", "todo": ["이전 거래 계좌와 같은지 비교", "송금 일정 잡기"], "dept": ["경리"]}]
         cl = generation.checklist(doc, rules, [], {"value": "2027-01-10"}, None)
-        self.assertEqual([x["type"] for x in cl], ["action", "check", "action"])
+        self.assertEqual([x["type"] for x in cl], ["action", "action", "check"])
+
+    def test_fewer_checks(self):
+        """12-08: 참고 등급 규칙의 확인할 것은 빼고, 규칙 하나당 확인할 것 1줄. 할 일은 그대로. 확인 필요 → 주의 → AI 순"""
+        doc = {"doc_type": "invoice", "currency": "USD", "totals": {"total": 100}}
+        rules = [{"id": "CHK-03", "level": "확인 필요", "todo": ["원본에서 총액을 확인", "다르면 거래처에 수정 송장 요청"]},
+                 {"id": "PAY-02", "level": "주의", "todo": ["이전 거래 계좌와 같은지 비교", "새 계좌라면 거래처에 공식 경로로 확인"]},
+                 {"id": "PAY-01", "level": "참고", "todo": ["송금 전 계좌·SWIFT 코드 재확인", "송금 수수료 부담 주체 확인"]},
+                 {"id": "INC-CIF", "level": "참고", "todo": ["수입 통관·관세 준비"]}]
+        llm = [{"text": "반품 수수료 유의하기", "source": "llm"}]
+        cl = generation.checklist(doc, rules, [], {"value": None}, None, llm)
+        checks = [x["text"] for x in cl if x["type"] == "check"]
+        self.assertEqual(checks, ["원본에서 총액을 확인", "이전 거래 계좌와 같은지 비교", "반품 수수료 유의하기"])
+        self.assertIn("수입 통관·관세 준비", [x["text"] for x in cl if x["type"] == "action"])
         mock = generation.checklist(doc, [], [], {"value": None}, {"checklist": [{"text": "수량 대조"}, {"text": "x", "type": "action"}]})
         self.assertEqual([x["type"] for x in mock], ["check", "action"])
 
