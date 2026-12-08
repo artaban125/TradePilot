@@ -1,9 +1,10 @@
 #!/bin/bash
 # Docker + NVIDIA Container Toolkit 설치 (Ubuntu 24.04, sudo 로 한 번 실행)
-#   sudo bash backend/deploy/install_docker.sh /data/docker
-# 루트 디스크(/)가 작아서 이미지 저장 위치(data-root)를 /data 아래로 둔다.
+#   sudo bash backend/deploy/install_docker.sh <프로젝트 폴더>/docker
+# 루트 디스크(/)가 작아서 이미지 저장 위치(data-root)를 큰 디스크에 둔다. 팀 규칙: 프로젝트 폴더 안에만 둔다
+# (프로젝트가 끝나면 서버를 다음 팀에 넘기기 전에 그 폴더를 통째로 지움, README '서버 넘기기 전' 참고).
 set -euo pipefail
-DATA_ROOT=${1:-/data/docker}
+DATA_ROOT=${1:?저장 위치를 주세요 (프로젝트 폴더 안, 예: <프로젝트 폴더>/docker)}
 USER_NAME=${SUDO_USER:-$(logname)}
 [ "$(id -u)" = 0 ] || { echo "sudo 로 실행하세요"; exit 1; }
 
