@@ -130,7 +130,8 @@ PDF·PNG·JPG, 20MB 이하, PDF는 1페이지만.
  "explanation": {"text": "문단\n\n문단...", "term_spans": [{"start": 120, "end": 129, "term_id": "term_net_days"}]},
  "checklist": [{"dept": "finance|purchasing|production|logistics", "text": "...", "due": "2024-10-21",
                 "due_text": null, "important": true, "needs_check": true, "source_fields": ["totals.total"],
-                "rule_id": "CHK-03", "source": "llm", "evidence": "비고·요청 원문 문장 (source가 llm일 때)"}],
+                "rule_id": "CHK-03", "source": "llm", "evidence": "비고·요청 원문 문장 (source가 llm일 때)",
+                "type": "action|check"}],
  "rules": [{"id": "CHK-03", "title": "...", "level": "확인 필요", "dept": ["경리"]}],
  "flags": [{"rule": "R-19", "path": "totals.subtotal", "action": "review", "reason": "..."}],
  "unmatched": ["처음 보는 표현 (용어집 보강용)"]
@@ -141,4 +142,4 @@ PDF·PNG·JPG, 20MB 이하, PDF는 1페이지만.
 - `issues`는 사람이 확인해야 할 것만 (후처리 flag 중 error·review, 문서 전체 `*` 제외) + 결제 기한 없음(V-01) + VLM 출력 JSON 을 고쳐 읽음(V-04, `fields` 빈 목록: 문서 끝부분 값이 빠졌을 수 있음) + 스캔·사진 발주서에서 최종 선적일·납기일이 둘 다 빔(V-06) + 비고·요청 사항에 프로그램에 내리는 듯한 지시 문구(V-07, 이 문구는 해설·할 일에 쓰지 않음). 원본 flag는 `flags`
 - `key_date.estimated`: 문서에 날짜가 없어 결제 조건(Net N)으로 계산한 값
 - `term_spans`: 해설 글에서 용어가 나온 위치 (화면 밑줄·설명 팝업용)
-- `checklist`: `mock`은 목업, 그 밖은 대응 규칙 할 일 + 송금 할 일(`rule_id` null) + 비고·요청 문장에서 LLM이 뽑은 할 일(`source: "llm"`, `evidence`: 원문 문장)
+- `checklist`: `mock`은 목업, 그 밖은 대응 규칙 할 일 + 송금 할 일(`rule_id` null) + 비고·요청 문장에서 LLM이 뽑은 할 일(`source: "llm"`, `evidence`: 원문 문장). `type`(12-08): `action` 할 일(실제로 처리할 행동) / `check` 확인할 것(처리 전에 확인할 것, "다르면 …요청"처럼 확인 결과에 따라 하는 일). 순서는 바꾸지 않으므로 화면이 두 칸으로 나눠 보여 준다 (`generation.item_type`, 화면 `itemType`과 같은 규칙)

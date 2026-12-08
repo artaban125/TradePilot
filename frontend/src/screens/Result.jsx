@@ -233,7 +233,7 @@ export default function Result({ v, pageSrc, file, checks, onCheck, initialTab, 
           {keyline}
           {issuesBox}
           <nav className="rnav" role="tablist" aria-label="결과 영역">
-            {[["explain", "쉬운 해설"], ["info", "거래정보"], ["todo", "체크리스트"]].map(([id, name], i, arr) => (
+            {[["explain", "쉬운 해설"], ["info", "거래정보"], ["todo", "할 일·확인"]].map(([id, name], i, arr) => (
               <button key={id} role="tab" id={"tab-" + id} aria-controls={"sec-" + id} aria-selected={rtab === id} tabIndex={rtab === id ? 0 : -1}
                 onClick={() => showTab(id)}
                 onKeyDown={(e) => { const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (!d) return; e.preventDefault(); const n = arr[(i + d + arr.length) % arr.length][0]; showTab(n); document.getElementById("tab-" + n)?.focus(); }}>
@@ -283,14 +283,23 @@ export default function Result({ v, pageSrc, file, checks, onCheck, initialTab, 
             </div></div>
           </section>
           <section className="card sec" id="sec-todo" role="tabpanel" aria-labelledby="tab-todo" hidden={rtab !== "todo"}>
-            <div className="sec-head"><h3>체크리스트</h3><span className="aside"><span className="tag" title="대응 규칙(knowledge/rules.yaml)에 적어 둔 문장이에요. AI가 지어내지 않아요">규칙 기반</span>
+            <div className="sec-head"><h3>할 일과 확인할 것</h3><span className="aside"><span className="tag" title="대응 규칙(knowledge/rules.yaml)에 적어 둔 문장이에요. AI가 지어내지 않아요">규칙 기반</span>
               {allTodos.some((x) => x.ai) && <span className="ai"><Ic n="spark" />AI 작성 {allTodos.filter((x) => x.ai).length}개</span>}· 금액·날짜는 문서 값
-              <button className="btn btn-ghost btn-xs" onClick={() => copyText(todoText(v, ck), "체크리스트")}><Ic n="copy" />글로 복사</button></span></div>
+              <button className="btn btn-ghost btn-xs" onClick={() => copyText(todoText(v, ck), "할 일과 확인할 것")}><Ic n="copy" />글로 복사</button></span></div>
             <div className="cl-top"><div className="cl-prog"><span className="t"><b>{allTodos.length}개 중 {doneN}개</b> 완료</span><div className="bar"><i style={{ width: `${allTodos.length ? (doneN / allTodos.length) * 100 : 0}%` }} /></div></div>
               <span className="seg">{[["all", "전체"], ["check", "확인 필요"]].map(([f, l]) => <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>{l}</button>)}</span></div>
             <div className="cl-list">
-              {todoList.length ? todoList.map((x) => <Todo key={x.key} x={x} on={ck[x.key]} id={`cb-${v.jobId}-${x.key}`} onToggle={(on) => { setCk((c) => ({ ...c, [x.key]: on })); onCheck?.(x.key, on); }} onGo={jumpTo} />)
-                : <div className="empty-row">{allTodos.length ? "이 조건에 맞는 항목이 없어요" : "이 문서에는 체크리스트 항목이 없어요"}</div>}
+              {todoList.length ? [["할 일", "실제로 처리할 일", true], ["확인할 것", "처리하기 전에 원본·거래처와 확인할 것", false]].map(([name, hint, act]) => {
+                const xs = todoList.filter((x) => x.act === act);
+                if (!xs.length) return null;
+                return (
+                  <div key={name} className="cl-group">
+                    <div className="cl-gh"><b>{name}</b><span className="n">{xs.length}</span><span className="hint">{hint}</span></div>
+                    {xs.map((x) => <Todo key={x.key} x={x} on={ck[x.key]} id={`cb-${v.jobId}-${x.key}`} onToggle={(on) => { setCk((c) => ({ ...c, [x.key]: on })); onCheck?.(x.key, on); }} onGo={jumpTo} />)}
+                  </div>
+                );
+              })
+                : <div className="empty-row">{allTodos.length ? "이 조건에 맞는 항목이 없어요" : "이 문서에는 할 일이 없어요"}</div>}
             </div>
           </section>
           <p className="foot-note"><span>✦ 표시는 AI가 쓴 글이라 틀릴 수 있어요. 표의 값과 원문으로 확인하세요.</span><span>{archived

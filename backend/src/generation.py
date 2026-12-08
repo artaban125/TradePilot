@@ -470,11 +470,31 @@ def pay_text(doc: dict, issues: list) -> str:
     return f"거래처에 정확한 금액을 확인한 뒤 결제 기한까지 송금하기 ({amounts.strip()})"
 
 
+CHECK_END = re.compile(r"(확인|재확인|대조|비교|검토|점검|유의)(하기)?\s*(\(.*\))?\s*$")
+IF_THEN = re.compile(r"^\S*(으면|이면|면|에는)\s")    # '다르면 …요청', '없으면 …요청', '확인 전에는 …' : 확인 결과에 따라 하는 일
+
+
+def item_type(text: str) -> str:
+    """할 일(action: 실제로 처리할 행동) / 확인(check: 행동 전에 확인할 것, 확인 결과에 따라 하는 일)."""
+    t = (text or "").strip()
+    return "check" if CHECK_END.search(t) or IF_THEN.search(t) else "action"
+
+
+def with_types(items: list) -> list:
+    """순서는 그대로 두고 type 칸만 붙인다 (seq 로 체크 기록을 잇기 때문)."""
+    return [x if x.get("type") in ("action", "check") else {**x, "type": item_type(x.get("text"))} for x in items]
+
+
 def checklist(doc: dict, rules: list, issues: list, kd: dict, mock: dict | None,
               todos: list | None = None, terms: list | None = None) -> list:
-    """todos: generate() 가 비고·요청 사항에서 뽑은 할 일. terms: 키워드 RAG 가 찾은 용어 (용어로 걸린 규칙의 근거 칸)."""
+    """todos: generate() 가 비고·요청 사항에서 뽑은 할 일. terms: 키워드 RAG 가 찾은 용어 (용어로 걸린 규칙의 근거 칸).
+    항목마다 type: action(할 일) | check(확인). 화면은 이 값으로 두 칸에 나눠 보여 준다."""
     if mock is not None and mock.get("checklist"):
-        return mock["checklist"]
+        return with_types(mock["checklist"])
+    return with_types(_checklist(doc, rules, issues, kd, todos, terms))
+
+
+def _checklist(doc, rules, issues, kd, todos, terms) -> list:
     out, seen = [], set()
     flagged = {p for i in issues for p in i["fields"]}
     term_path = {}

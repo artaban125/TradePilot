@@ -401,6 +401,12 @@ table.items tbody tr.hl { background: var(--accent-soft); }
 .cl-prog { display: grid; gap: 6px; min-width: 200px; flex: 1; max-width: 320px; }
 .cl-prog .t { font-size: 13px; color: var(--ink-2); }
 .cl-prog .t b { color: var(--ink); }
+.cl-group { padding: 2px 0 8px; }
+.cl-group + .cl-group { border-top: 1px solid var(--line); }
+.cl-gh { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 12px 18px 4px; font-family: var(--font-ko); }
+.cl-gh b { font-size: 14.5px; font-weight: 700; color: var(--accent); }
+.cl-gh .n { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.cl-gh .hint { font-size: 12px; color: var(--ink-3); }
 .dept { padding: 4px 0 8px; }
 .dept + .dept { border-top: 1px solid var(--line); }
 .dept-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px 6px; }

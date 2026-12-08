@@ -197,6 +197,7 @@ export function fromResult(res, { today } = {}) {
     key: "c" + i,
     ai: LLM_SRC.has(c.source) || LLM_SRC.has(c.origin),   // 기본은 대응 규칙 문장. LLM이 뽑은 항목에만 ✦ (12.03 통합화면 9번)
     rule: c.rule_id || null,
+    act: (c.type || itemType(c.text)) === "action",   // 할 일(action) / 확인할 것(check). 12-08 전 결과는 type 이 없어 글로 나눔
     t: (c.text || "").replaceAll("**", ""), imp: !!c.important, check: !!c.needs_check,
     due: c.due ? md(c.due) : c.due_text || null, dday: c.due ? dayDiff(c.due, today) ?? (c.due === kd.value ? kd.d_day : null) : null,
     src: [...new Map((c.source_fields || []).map((p) => label(p)).filter((p) => p[0]).map((p) => [p[0], p])).values()]
@@ -247,9 +248,22 @@ export function segment(text, ids, terms) {
   return out;
 }
 
+/** 백엔드 generation.item_type 과 같은 규칙. 확인·대조·비교·검토·유의로 끝나거나
+ *  '다르면 …', '없으면 …'처럼 확인 결과에 따라 하는 일 → check, 나머지 → action */
+const CHECK_END = /(확인|재확인|대조|비교|검토|점검|유의)(하기)?\s*(\(.*\))?\s*$/;
+const IF_THEN = /^\S*(으면|이면|면|에는)\s/;
+export function itemType(text) {
+  const t = String(text || "").trim();
+  return CHECK_END.test(t) || IF_THEN.test(t) ? "check" : "action";
+}
+
 /* 복사·내보내기용 글자 */
 export function todoText(v, ck) {
-  const out = [`[${v.docBadge}] ${v.file} · 체크리스트`, ""];
-  v.checklist.forEach((x) => out.push(`${ck[x.key] ? "☑" : "☐"} ${x.t}${x.due ? ` (기한 ${x.due})` : ""}${x.check ? " [확인 필요]" : ""}`));
+  const out = [`[${v.docBadge}] ${v.file} · 할 일과 확인할 것`];
+  const line = (x) => `${ck[x.key] ? "☑" : "☐"} ${x.t}${x.due ? ` (기한 ${x.due})` : ""}${x.check ? " [확인 필요]" : ""}`;
+  for (const [name, act] of [["할 일", true], ["확인할 것", false]]) {
+    const xs = v.checklist.filter((x) => x.act === act);
+    if (xs.length) out.push("", `■ ${name}`, ...xs.map(line));
+  }
   return out.join("\n");
 }

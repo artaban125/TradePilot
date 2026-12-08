@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "backend" / "src"))
 import guard  # noqa: E402
 import quality  # noqa: E402
 from errors import PipelineError  # noqa: E402
+import generation  # noqa: E402
 from generation import facts, plain, request_sentences  # noqa: E402
 from validation import validate  # noqa: E402
 
@@ -114,6 +115,31 @@ class PlainWords(unittest.TestCase):
         ko = {"payment_terms": "에스크로 결제"}
         f = facts(val["doc"], ko, val["issues"], val["key_date"], None, [{"ko": "에스크로 결제", "explain": "제3자가 돈을 맡아 두는 방식입니다. 끝."}])
         self.assertEqual(f.get("용어 뜻"), {"에스크로 결제": "제3자가 돈을 맡아 두는 방식입니다."})
+
+
+class ItemType(unittest.TestCase):
+    """할 일(action) / 확인할 것(check) 나누기 (12-08)"""
+
+    def test_actions(self):
+        for t in ["15,691.93 GBP를 결제 기한까지 송금하기", "수출 통관", "도착항까지 선박 예약·운임 지급",
+                  "발주서에 서명해 돌려보내기", "거래처에 정확한 금액을 확인한 뒤 결제 기한까지 송금하기 (문서 총액 10 USD)"]:
+            self.assertEqual(generation.item_type(t), "action", t)
+
+    def test_checks(self):
+        for t in ["송금 전 계좌·SWIFT 코드 재확인", "카드 결제 내역과 금액 대조", "이전 거래 계좌와 같은지 비교",
+                  "부족하면 추가 보험 검토", "반품 시 15% 반품 수수료 적용 유의하기", "배송 조회 번호 이메일 확인하기",
+                  "원본 이미지와 품목 표를 한 줄씩 대조 (합계 줄이 섞였는지·빠진 줄이 있는지)",
+                  "다르면 고객에게 정정 발주서 요청", "없으면 거래처에 번호 요청 (송금 메모에 적기 위해)"]:
+            self.assertEqual(generation.item_type(t), "check", t)
+        self.assertEqual(generation.item_type("확인 전에는 둘 중 이른 날짜로 송금 일정 잡기"), "action")   # 일정은 실제로 잡는 일
+
+    def test_checklist_keeps_order_and_adds_type(self):
+        doc = {"doc_type": "invoice", "currency": "USD", "totals": {"total": 100}}
+        rules = [{"id": "PAY-01", "todo": ["송금 전 계좌·SWIFT 코드 재확인", "송금 일정 잡기"], "dept": ["경리"]}]
+        cl = generation.checklist(doc, rules, [], {"value": "2027-01-10"}, None)
+        self.assertEqual([x["type"] for x in cl], ["action", "check", "action"])
+        mock = generation.checklist(doc, [], [], {"value": None}, {"checklist": [{"text": "수량 대조"}, {"text": "x", "type": "action"}]})
+        self.assertEqual([x["type"] for x in mock], ["check", "action"])
 
 
 if __name__ == "__main__":
