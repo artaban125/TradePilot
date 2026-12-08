@@ -151,5 +151,45 @@ class ItemType(unittest.TestCase):
         self.assertEqual([x["type"] for x in mock], ["check", "action"])
 
 
+class PaidAndPO(unittest.TestCase):
+    """12-08 김종호 적절성 채점: 이미 결제된 송장, 발주서 해설의 주체"""
+
+    def test_paid_detect(self):
+        for t, want in [("Paid by credit card", True), ("Paid via PayPal", True), ("paid in full", True),
+                        ("To be paid by T/T within 30 days", False), ("Freight paid by buyer", False), ("Net 30", False)]:
+            self.assertEqual(guard.paid({"doc_type": "invoice", "payment_terms": t}), want, t)
+        self.assertFalse(guard.paid({"doc_type": "purchase_order", "payment_terms": "Paid by credit card"}))
+
+    def test_paid_invoice(self):
+        inv = demo("inv")
+        inv["payment_terms"], inv["due_date"] = "Paid by credit card", None
+        val = validate(inv, None, TODAY)
+        self.assertEqual([i for i in val["issues"] if i["rule"] == "V-01"], [])
+        f = facts(val["doc"], {}, val["issues"], val["key_date"], None)
+        self.assertIn("결제 상태", f)
+        self.assertNotIn(val["key_date"]["label"], f)
+        rules = [{"id": "PAY-14", "level": "주의", "todo": ["카드 결제 내역과 금액 대조"]},
+                 {"id": "PAY-02", "level": "주의", "todo": ["이전 거래 계좌와 같은지 비교"]}]
+        cl = generation.checklist(val["doc"], rules, val["issues"], val["key_date"], None, [])
+        self.assertEqual(len(cl), 1)
+        self.assertEqual(cl[0]["type"], "check")
+        self.assertIn("송금하지 않기", cl[0]["text"])
+        self.assertTrue(generation.explanation_problems("가.\n\n나.\n\n2027년 1월 3일까지 송금하면 됩니다.", f))
+        self.assertIn("송금할 필요가 없습니다", generation._template(f, val["key_date"]))
+
+    def test_po_wording(self):
+        po = demo("po")
+        po["totals"]["total"] = float(po["totals"]["total"]) + 100
+        val = validate(po, "PURCHASE ORDER", TODAY)
+        r10 = [i for i in val["issues"] if i["rule"] == "R-10" and i["fields"] == ["totals.total"]]
+        self.assertTrue(r10 and "송금" not in r10[0]["message"] and "발주처" in r10[0]["message"])
+        f = {"문서": "발주서"}
+        self.assertTrue(any("송금" in b for b in generation.explanation_problems("송금하기 전에 확인하세요.", f)))
+        self.assertTrue(any("주어" in b for b in generation.explanation_problems(
+            "우리 회사는 이 주문에 대해 모든 송장에 PO 번호를 기재해 줄 것을 요청합니다.", f)))
+        self.assertFalse(any("주어" in b for b in generation.explanation_problems(
+            "발주처는 모든 송장에 PO 번호를 적어 달라고 요청했습니다.", f)))
+
+
 if __name__ == "__main__":
     unittest.main()

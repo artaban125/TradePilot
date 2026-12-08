@@ -57,8 +57,9 @@ def _message(rule: str, path: str, vals: dict | None, doc: dict) -> str | None:
     """화면 문구 (UX 정의서 R3: 무엇이 다른지 + 무엇을 하면 되는지). 원래 계산 문장은 detail 에 남긴다."""
     cur = doc.get("currency") or ""
     if vals and rule == "R-10" and path == "totals.total":
-        return (f"품목·운송비·세금을 더하면 {_money(vals['computed'])} {cur}인데 문서에는 {_money(vals['document'])} {cur}로 적혀 있어요. "
-                "송금하기 전에 거래처에 정확한 금액을 확인하세요.")
+        # 발주서에서 우리 회사는 대금을 받는 쪽이라 '송금' 이 아니다 (12-08 적절성 평가 d22)
+        then = "주문을 확정하기 전에 발주처에 정확한 금액을 확인하세요." if doc.get("doc_type") == "purchase_order"             else "송금하기 전에 거래처에 정확한 금액을 확인하세요."
+        return f"품목·운송비·세금을 더하면 {_money(vals['computed'])} {cur}인데 문서에는 {_money(vals['document'])} {cur}로 적혀 있어요. " + then
     if vals and rule == "V-03":
         return (f"계산하면 {_money(vals['computed'])} {cur}인데 문서에는 {_money(vals['document'])} {cur}로 적혀 있어요. "
                 "할인 전 합계·할인·소계를 거래처에 확인하세요.")
@@ -271,7 +272,7 @@ def validate(doc: dict, pdf_text: str | None, today: dt.date, repaired: str | No
         issues.append(iss)
     # 송장인데 결제 기한이 없으면 (후처리기는 빈 칸을 오류로 보지 않으므로 화면용으로 추가)
     kd = key_date(d, today)
-    if d.get("doc_type") == "invoice" and not d.get("due_date"):
+    if d.get("doc_type") == "invoice" and not d.get("due_date") and not guard.paid(d):   # 이미 결제된 송장은 기한이 필요 없음
         msg = f"결제 조건({kd['basis']})으로 계산하면 {_date_ko(kd['value'])}이에요. 거래처에 기한을 확인하세요." if kd["estimated"] else "결제 조건으로도 기한을 계산할 수 없어요. 거래처에 확인하세요."
         issues.append({"id": "V-01:due_date", "rule": "V-01", "severity": "warning", "title": "결제 기한이 문서에 없어요",
                        "message": msg, "fields": ["due_date"]})

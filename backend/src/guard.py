@@ -31,3 +31,17 @@ def suspicious(text: str | None) -> bool:
 
 def suspicious_paths(doc: dict) -> list[str]:
     return [p for p in FREE_TEXT_PATHS if isinstance(doc.get(p), str) and suspicious(doc[p])]
+
+
+# ---------------------------------------------------------------- 이미 결제된 송장 (12-08 적절성 평가: HF 송장 'Paid by credit card')
+# 결제 조건·결제 방식 칸만 본다. 'to be paid by T/T within 30 days', 'freight paid by buyer' 같은 앞으로 낼 돈·운임 부담은 아니다.
+PAID = re.compile(r"(?<!be )(?<!been )\bpaid\s+(?:by|via|with|using|through)\b(?!\s+(?:the\s+)?(?:buyer|seller|consignee|shipper|customer))"
+                  r"|\b(?:already|fully)\s+paid\b|\bpaid\s+in\s+full\b|\bpayment\s+(?:has\s+been\s+)?received\b|^\s*paid\s*\.?\s*$", re.I)
+
+
+def paid(doc: dict) -> bool:
+    """송장에 이미 결제했다고 적혀 있는가 (결제 조건·결제 방식 칸)."""
+    if doc.get("doc_type") != "invoice":
+        return False
+    texts = [doc.get("payment_terms"), (doc.get("trade") or {}).get("payment_method")]
+    return any(isinstance(t, str) and PAID.search(t) for t in texts)
