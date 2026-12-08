@@ -1,0 +1,18 @@
+# 이미지에 넣을 것만 허용 (데이터·모델·실행 기록·비밀 정보는 넣지 않음)
+*
+!backend
+!knowledge
+!schemas
+!tools
+!members/jongho/vlm_test
+!members/hbj/vlm_post
+!members/hbj/rag_data
+backend/_runs
+backend/_archive*
+backend/deploy/.env
+**/__pycache__
+**/*.pyc
+**/results
+**/logs
+**/.env
+**/.env.*

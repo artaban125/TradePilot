@@ -1,0 +1,12 @@
+# TradePilot 화면: vite 로 빌드한 정적 파일을 nginx 가 내보내고, /api 는 백엔드로 넘긴다. 빌드 위치: 저장소 맨 위
+FROM node:20-alpine AS build
+WORKDIR /src
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
+
+FROM nginx:1.27-alpine
+COPY backend/deploy/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /src/dist /usr/share/nginx/html
+EXPOSE 80

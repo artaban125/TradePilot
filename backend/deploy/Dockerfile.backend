@@ -1,0 +1,25 @@
+# TradePilot 백엔드 (FastAPI + VLM + LLM, GPU). 빌드 위치: 저장소 맨 위
+#   docker compose -f backend/deploy/docker-compose.yml build backend
+# 모델·실행 기록·보관함은 이미지에 넣지 않고 볼륨으로 연결한다 (docker-compose.yml).
+FROM pytorch/pytorch:2.6.0-cuda12.4-cudnn9-runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
+    TRADEPILOT_ROOT=/app HOME=/tmp HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+WORKDIR /app
+
+COPY backend/deploy/requirements-model.txt /tmp/requirements-model.txt
+RUN pip install -r /tmp/requirements-model.txt
+
+# 실행에 필요한 코드만 (Dockerfile.backend.dockerignore 참고)
+COPY backend ./backend
+COPY knowledge ./knowledge
+COPY schemas ./schemas
+COPY tools ./tools
+COPY members/jongho/vlm_test ./members/jongho/vlm_test
+COPY members/hbj/vlm_post ./members/hbj/vlm_post
+COPY members/hbj/rag_data ./members/hbj/rag_data
+
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=10s --start-period=600s --retries=3 \
+  CMD python -c "import json,urllib.request,sys; sys.exit(0 if json.load(urllib.request.urlopen('http://127.0.0.1:8000/health'))['ready'] else 1)"
+CMD ["python", "-m", "uvicorn", "app:app", "--app-dir", "backend", "--host", "0.0.0.0", "--port", "8000"]

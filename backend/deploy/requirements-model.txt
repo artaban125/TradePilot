@@ -1,0 +1,18 @@
+# 백엔드 model 모드 (Docker 이미지용). 서버 conda 환경 tp-serve 와 같은 버전 (12-08 pip freeze).
+# torch 2.6.0+cu124 는 베이스 이미지(pytorch/pytorch:2.6.0-cuda12.4-cudnn9-runtime)에 들어 있다.
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+python-multipart==0.0.34
+pymupdf==2.2
+PyYAML==6.0.4
+pillow==13.0.0
+numpy==2.4.6
+regex==2026.11.25
+jsonschema==4.26.0
+transformers==5.20.2
+tokenizers==0.23.3
+huggingface_hub==2.4.0
+safetensors==0.8.0
+accelerate==1.15.0
+peft==0.22.0
+bitsandbytes==0.50.2

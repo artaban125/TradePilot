@@ -1,0 +1,43 @@
+# TradePilot 실행: 백엔드(GPU) + 화면(nginx). 설정은 같은 폴더의 .env (.env.example 을 복사해 채움, git 제외)
+#   cd backend/deploy && docker compose up -d --build
+name: tradepilot
+
+services:
+  backend:
+    build:
+      context: ../..
+      dockerfile: backend/deploy/Dockerfile.backend
+    image: tradepilot-backend:${TAG:-latest}
+    user: "${UID:-1000}:${GID:-1000}"          # 볼륨 파일 주인을 서버 계정과 같게
+    environment:
+      TP_MODE: ${TP_MODE:-model}
+      VLM_MODEL: /models/${VLM_DIR}
+      LLM_MODEL: /models/${LLM_DIR}
+      TP_DATA_DIR: /var/tp/runs
+      TP_ARCHIVE_DIR: /var/tp/archive
+      TP_TODAY: ${TP_TODAY:-}
+    volumes:
+      - ${MODELS_DIR}:/models:ro
+      - ${RUNS_DIR}:/var/tp/runs
+      - ${ARCHIVE_DIR}:/var/tp/archive
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"   # 평가 스크립트용. 서버 밖으로는 열지 않음
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ../..
+      dockerfile: backend/deploy/Dockerfile.web
+    image: tradepilot-web:${TAG:-latest}
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:${WEB_PORT:-5173}:80"       # 지금처럼 ssh 터널(5173)로 접속
+    restart: unless-stopped
