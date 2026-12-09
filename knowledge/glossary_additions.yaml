@@ -14,6 +14,11 @@ terms:
 - {id: add_days_sight, category: trade_payment, keys: ["days after sight"], pattern: '\b(\d{1,3})\s+days(?:\s+after)?\s+sight\b', ko: 일람 후 정기 지급, display: "일람 후 {N}일 지급", explain: "은행이나 구매자가 어음(서류)을 확인한 날부터 정해진 날수 뒤에 돈을 내는 조건입니다."}
 - {id: add_in_advance, category: payment_term, keys: ["in advance"], ko: 선지급, explain: "물건을 보내기 전에 돈을 먼저 내는 것입니다."}
 - {id: add_invoice_value, category: payment_term, keys: ["invoice value", "invoice amount"], fields: [payment_terms, payment_instructions, notes, instructions, other_fields, other_text], ko: 송장 금액, explain: "송장에 적힌 금액입니다."}
+# ── 위탁 거래 (12-09 김종호, TC-05b: 'consignment ledger'를 '송장 대조'로 오역) ──
+# 'consignment' 한 단어는 넣지 않는다: 대개 '화물(발송품)' 뜻 (AI Hub 처음 보는 양식의 consignment_total 칸 등). 칸 이름(other_fields)에는 걸지 않는다
+- {id: add_consignment_ledger, category: trade_document, keys: ["consignment ledger"], fields: [notes, instructions, payment_terms, payment_instructions, other_text], ko: 위탁 재고 장부, explain: "판매자가 구매자 쪽에 맡겨 둔 물건이 얼마나 팔리고 남았는지 적는 장부입니다."}
+- {id: add_consignment_stock, category: trade_document, keys: ["consignment stock", "consignment inventory"], fields: [notes, instructions, payment_terms, payment_instructions, other_text], ko: 위탁 재고, explain: "판매자가 구매자 쪽에 맡겨 두고, 팔리거나 쓴 만큼만 대금을 받는 재고입니다. 정산 전까지 소유권은 판매자에게 있습니다."}
+- {id: add_on_consignment, category: trade_payment, keys: ["on consignment", "consignment basis", "consignment sale", "consignment sales"], fields: [notes, instructions, payment_terms, payment_instructions, other_text], ko: 위탁 판매, explain: "판매자가 물건을 먼저 보내고, 받는 쪽이 팔린 만큼만 대금을 보내는 거래입니다."}
 # ── 컨테이너 인도 조건 ──
 - {id: add_cy_cy, category: transport, keys: ["CY/CY", "CY-CY"], fields: [other_fields, notes, other_text], ko: "컨테이너 야적장 간 운송(CY/CY)", explain: "출발항 컨테이너 야적장에서 도착항 컨테이너 야적장까지 컨테이너째로 운송하는 조건입니다."}
 - {id: add_cy_cfs, category: transport, keys: ["CY/CFS", "CY-CFS"], fields: [other_fields, notes, other_text], ko: "컨테이너 야적장→화물 집하장 운송(CY/CFS)", explain: "컨테이너째로 실어 보내고, 도착지 화물 집하장(CFS)에서 화물을 꺼내 나누어 주는 조건입니다."}
