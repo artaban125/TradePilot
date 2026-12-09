@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>OCR 원문 위치 시험 (hbj 12-09)</title>
+<style>
+  :root { --frame:#c7d4ee; --bg:#f6f8fc; --line:#e4e9f2; --ink:#0f172a; --ink2:#475569; --ink3:#7b8799; --accent:#3f5bd9; --ok:#157a4c; --warn:#b05a06; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.5 "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", sans-serif; color:var(--ink); background:var(--frame); }
+  header { padding:12px 20px; display:flex; gap:16px; align-items:baseline; }
+  header b { font-size:16px; }
+  header span { color:#3b4a6b; font-size:13px; }
+  .wrap { display:grid; grid-template-columns: 280px minmax(0,1fr) 340px; gap:12px; padding:0 12px 12px; height: calc(100vh - 48px); }
+  .card { background:#fff; border-radius:14px; overflow:auto; box-shadow: 0 1px 2px rgba(15,23,42,.05); }
+  .docs button { display:block; width:100%; text-align:left; border:0; background:none; padding:10px 14px; border-bottom:1px solid var(--line); cursor:pointer; font:inherit; }
+  .docs button[aria-pressed="true"] { background:#eef2fb; }
+  .docs .n { font-weight:600; font-size:13px; word-break:break-all; }
+  .docs .m { color:var(--ink3); font-size:12px; }
+  .tag { display:inline-block; font-size:11px; padding:0 6px; border-radius:99px; border:1px solid var(--line); margin-right:4px; }
+  .tag.img { color:var(--accent); border-color:#c9d4f4; } .tag.pdf { color:var(--ink2); }
+  .view { position:relative; padding:12px; background:var(--bg); }
+  .tools { position:sticky; top:0; z-index:3; display:flex; gap:12px; align-items:center; padding:6px 10px; margin-bottom:8px; background:rgba(255,255,255,.9); border-radius:10px; font-size:13px; }
+  .page { position:relative; margin:0 auto; width: fit-content; box-shadow: 0 12px 32px rgba(15,23,42,.10); }
+  .page img { display:block; max-width:100%; width: var(--w, 900px); }
+  .bx { position:absolute; border:2px solid var(--accent); background:rgba(63,91,217,.12); border-radius:3px; pointer-events:none; transition: all .1s; }
+  .bx.on { border-color:#e5484d; background:rgba(229,72,77,.18); box-shadow:0 0 0 3px rgba(229,72,77,.25); z-index:2; }
+  .ocr { position:absolute; border:1px dashed rgba(100,116,139,.6); pointer-events:none; }
+  .fields .row { padding:8px 14px; border-bottom:1px solid var(--line); cursor:pointer; }
+  .fields .row:hover, .fields .row.on { background:#eef2fb; }
+  .fields .f { font-family: Consolas, monospace; font-size:12px; color:var(--ink2); }
+  .fields .v { font-size:13px; word-break:break-all; }
+  .fields .miss .f::before { content:"못 찾음 · "; color:var(--warn); font-family:inherit; font-weight:600; }
+  .fields .hit .f::before { content:"✓ "; color:var(--ok); }
+  .sum { padding:12px 14px; border-bottom:1px solid var(--line); background:#f8fafd; position:sticky; top:0; }
+  .sum b { font-size:20px; color:var(--accent); }
+</style>
+</head>
+<body>
+<header><b>사진·스캔 문서 원문 위치 시험</b><span>OCR(RapidOCR, CPU) 글자 위치 + 화면 pdfBoxes.js 와 같은 값 찾기 · 전자 PDF 는 PDF 글자 층으로 비교 · 오른쪽 칸에 마우스를 올리면 원문 위치가 빨갛게</span></header>
+<div class="wrap">
+  <nav class="card docs" id="docs"></nav>
+  <main class="card view">
+    <div class="tools">
+      <label><input type="checkbox" id="showOcr"> OCR이 읽은 글자 상자 모두 보기</label>
+      <label>폭 <input type="range" id="zoom" min="500" max="1600" value="900"></label>
+    </div>
+    <div class="page" id="page"><img id="img" alt="원문"></div>
+  </main>
+  <aside class="card fields" id="fields"></aside>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+let R = [], cur = null;
+const pick = (x, f) => { let v = x; for (const p of f.replace(/\[(\d+)\]/g, ".$1").split(".")) { if (v == null) return null; v = v[p]; }
+  if (v && typeof v === "object" && !Array.isArray(v)) return [v.name, v.description, v.sku].filter(Boolean).join(" · "); return v; };
+fetch("out/results.json").then((r) => r.json()).then((data) => { R = data; renderDocs(); show(0); });
+function renderDocs() {
+  $("docs").innerHTML = R.map((r, i) => `<button data-i="${i}"><div class="n">${r.fileName}</div>
+    <div class="m"><span class="tag ${r.kind === "pdf" ? "pdf" : "img"}">${r.kind === "pdf" ? "전자 PDF" : "사진·스캔"}</span>
+    찾음 ${Object.keys(r.found).length}/${r.fields.length} (${r.rate}%) ${r.ocr_ms ? "· OCR " + (r.ocr_ms / 1000).toFixed(1) + "초" : ""}</div></button>`).join("");
+  $("docs").onclick = (e) => { const b = e.target.closest("button"); if (b) show(+b.dataset.i); };
+}
+async function show(i) {
+  cur = R[i];
+  document.querySelectorAll(".docs button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.i == i));
+  $("img").src = `data/${cur.id}.png`;
+  const ex = await fetch(`data/${cur.id}.json`).then((r) => r.json()).then((j) => j.extraction);
+  const hits = cur.fields.filter((f) => cur.found[f]), miss = cur.fields.filter((f) => !cur.found[f]);
+  $("fields").innerHTML = `<div class="sum"><b>${hits.length}/${cur.fields.length}</b> 칸 찾음 (${cur.rate}%)
+      ${cur.ocr_ms ? `<br><span style="color:#7b8799;font-size:12px">OCR ${(cur.ocr_ms / 1000).toFixed(1)}초 · 이미지 ${cur.size[0]}×${cur.size[1]}</span>` : `<br><span style="color:#7b8799;font-size:12px">PDF 글자 층(지금 서비스 방식)</span>`}</div>`
+    + [...miss, ...hits].map((f) => `<div class="row ${cur.found[f] ? "hit" : "miss"}" data-f="${f}"><div class="f">${f}</div><div class="v">${pick(ex, f) ?? ""}</div></div>`).join("");
+  draw();
+}
+function draw() {
+  const page = $("page");
+  page.querySelectorAll(".bx,.ocr").forEach((n) => n.remove());
+  const pct = (v) => (v * 100).toFixed(3) + "%";
+  if ($("showOcr").checked) for (const it of cur.items) page.insertAdjacentHTML("beforeend", `<div class="ocr" style="left:${pct(it.x)};top:${pct(it.y)};width:${pct(it.w)};height:${pct(it.h)}"></div>`);
+  for (const [f, boxes] of Object.entries(cur.found)) for (const b of boxes)
+    page.insertAdjacentHTML("beforeend", `<div class="bx" data-f="${f}" style="left:${pct(b.x)};top:${pct(b.y)};width:${pct(b.w)};height:${pct(b.h)}"></div>`);
+}
+$("fields").addEventListener("mouseover", (e) => { const row = e.target.closest(".row"); if (!row) return;
+  document.querySelectorAll(".row.on,.bx.on").forEach((n) => n.classList.remove("on")); row.classList.add("on");
+  document.querySelectorAll(`.bx[data-f="${CSS.escape(row.dataset.f)}"]`).forEach((n) => n.classList.add("on")); });
+$("fields").addEventListener("click", (e) => { const row = e.target.closest(".row"); if (!row) return;
+  document.querySelector(`.bx[data-f="${CSS.escape(row.dataset.f)}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" }); });
+$("showOcr").onchange = draw;
+$("zoom").oninput = (e) => document.documentElement.style.setProperty("--w", e.target.value + "px");
+</script>
+</body>
+</html>
