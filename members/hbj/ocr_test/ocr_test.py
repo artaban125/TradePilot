@@ -61,6 +61,8 @@ def pick(x, f):
             return None
         v = v[int(p)] if isinstance(v, list) and p.isdigit() and int(p) < len(v) else (v.get(p) if isinstance(v, dict) else None)
     if isinstance(v, dict):
+        if v.get("rule"):   # 인코텀즈 {rule: FOB, place: Busan} → 'FOB Busan', 'FOB' (12-09)
+            return [f"{v['rule']} {v['place']}", v["rule"]] if v.get("place") else [v["rule"]]
         return [t for t in (v.get("name"), v.get("description"), v.get("sku")) if t] or None
     return None if isinstance(v, list) or v is None else [v]
 
@@ -198,7 +200,10 @@ def main():
     results = []
     for d in docs:
         ex = json.load(open(DATA / f"{d['id']}.json", encoding="utf8"))["extraction"]
-        fields = [f for f in paths(ex) if pick(ex, f) and any(variants(v) for v in pick(ex, f))]
+        sp = DATA / "screen_paths.json"   # 화면이 실제로 찾는 칸 (fromResult 로 뽑음). 없으면 추출 JSON 에서 만든 목록
+        base = [x["f"] for x in json.load(open(sp, encoding="utf8"))[d["id"]]] if sp.exists() else paths(ex)
+        fields = [f for f in dict.fromkeys(base) if pick(ex, f) and any(variants(v) for v in pick(ex, f))]
+        skipped = [f for f in dict.fromkeys(base) if f not in fields]
         img = Image.open(DATA / f"{d['id']}.png").convert("RGB")
         if d["kind"] == "pdf":
             lines, items = lines_from_pdf(DATA / f"{d['id']}.pdf")
@@ -206,7 +211,7 @@ def main():
         else:
             lines, items, ms = lines_from_ocr(img, engine)
         found, miss = locate(lines, ex, fields)
-        r = {**d, "size": img.size, "ocr_ms": ms, "fields": fields, "found": found, "missing": miss,
+        r = {**d, "size": img.size, "ocr_ms": ms, "fields": fields, "found": found, "missing": miss, "skipped": skipped,
              "rate": round(len(found) / max(1, len(fields)) * 100, 1), "items": items}
         results.append(r)
         print(f"{d['fileName']:<38} {d['kind']:<5} 찾음 {len(found):>2}/{len(fields):<2} ({r['rate']:>5}%)  "

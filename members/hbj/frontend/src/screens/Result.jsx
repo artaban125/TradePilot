@@ -188,9 +188,9 @@ export default function Result({ v, pageSrc, file, checks, onCheck, initialTab, 
     let off = false;
     const paths = [...allRows.map((r) => r.f), ...v.items.map((it) => it.f)];
     setBoxes(undefined);
-    locateFields(file, v.extraction, paths).then((b) => { if (!off) setBoxes(b); }).catch(() => { if (!off) setBoxes(null); });
+    locateFields(file, v.extraction, paths, pageSrc).then((b) => { if (!off) setBoxes(b); }).catch(() => { if (!off) setBoxes(null); });
     return () => { off = true; };
-  }, [file, v]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [file, v, pageSrc]); // eslint-disable-line react-hooks/exhaustive-deps
   const labelOf = (f) => allRows.find((r) => r.f === f)?.l || v.items.find((it) => it.f === f)?.raw || f;
   const missRows = allRows.filter((r) => r.v == null);
   const aiN = v.items.filter((it) => it.src === "llm").length + v.groups.flatMap((g) => g.rows).filter((r) => r.ai).length;
@@ -224,7 +224,7 @@ export default function Result({ v, pageSrc, file, checks, onCheck, initialTab, 
                 }))}
               </div> : <p className="muted">원문 이미지가 없어요</p>}
             </div>
-            <p className="v-foot">{boxes === undefined ? "원문에서 칸 위치를 찾는 중…" : boxes === null ? "이 파일은 원문 위치 표시를 지원하지 않아요 (이미지·스캔 PDF)" : `거래정보 칸에 마우스를 올리면 원문 위치가 표시돼요 · ${Object.keys(boxes).length}칸 찾음`}</p>
+            <p className="v-foot">{boxes === undefined ? "원문에서 칸 위치를 찾는 중…" : boxes === null ? "이 파일은 원문 위치를 찾지 못했어요 (글자 인식 서버 없음)" : `거래정보 칸에 마우스를 올리면 원문 위치가 표시돼요 · ${Object.keys(boxes).length}칸 찾음${boxes.via === "ocr" ? ` · 사진·스캔 글자 인식(OCR)${boxes.ocrMs != null ? ` ${(boxes.ocrMs / 1000).toFixed(1)}초` : ""}${boxes.early ? ", 처리 중에 미리 읽음" : ""}` : ""}`}</p>
           </aside>
         </div>
         <div className="splitter" role="separator" aria-orientation="vertical" aria-label="원문과 결과 사이 폭 조절" tabIndex={0}

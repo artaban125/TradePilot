@@ -3,7 +3,9 @@
  * 백엔드 결과에는 칸 좌표(bbox)가 없다. 그래서 사용자가 올린 PDF를 브라우저에서 pdf.js로 열어
  * 글자 위치를 읽고, 추출 JSON의 영문 값(번호·날짜·금액·이름 …)을 그 글자에서 찾아 상자를 만든다.
  * - 상자 좌표는 페이지 크기에 대한 비율(0~1). 백엔드 /page 이미지는 1쪽 전체를 그린 것이라 그대로 겹친다.
- * - 글자 층이 없는 PDF·이미지 파일은 찾지 못한다 → null.
+ * - 글자 층이 없는 PDF·사진·스캔(hbj 12-09 시험): 원문 그림(/page)을 OCR 서버(POST /ocr)에 보내 글자 위치를 받는다.
+ *   OCR 서버는 지금 이 PC 시험용(members/hbj/ocr_test/ocr_server.py). 서비스에 넣으면 백엔드가 맡는다. OCR 이 없으면 → null.
+ * - OCR 은 띄어쓰기를 자주 빼먹어서('07Dec2026') 띄어쓰기를 빼고 비교한다. 전자 PDF 도 같은 규칙.
  * - 값이 문서에 다른 모양으로 적혀 있으면(날짜 형식 등) 몇 가지 흔한 모양만 시도한다. 못 찾은 칸은 표시하지 않는다.
  */
 const MON = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
@@ -33,6 +35,7 @@ function variants(val) {
     return [...out];
   }
   if (s.length > 28) out.add(s.slice(0, 28));          // 긴 글(결제 조건 등)은 앞부분만으로도 찾아본다
+  if (s.length > 20) out.add(s.slice(0, 16));          // 두 줄로 나뉜 긴 글(운송사·요청 사항)은 앞 16자로도 (12-09)
   return [...out].filter((x) => x.length >= 2);
 }
 
@@ -41,7 +44,10 @@ function pick(x, f) {
   const parts = f.replace(/\[(\d+)\]/g, ".$1").split(".");
   let v = x;
   for (const p of parts) { if (v == null) return null; v = v[p]; }
-  if (v && typeof v === "object" && !Array.isArray(v)) return [v.name, v.description, v.sku].filter(Boolean);
+  if (v && typeof v === "object" && !Array.isArray(v)) {
+    if (v.rule) return v.place ? [`${v.rule} ${v.place}`, v.rule] : [v.rule];   // 인코텀즈 {rule, place} (12-09: 전에는 못 찾았음)
+    return [v.name, v.description, v.sku].filter(Boolean);
+  }
   return Array.isArray(v) ? null : [v];
 }
 
@@ -87,6 +93,43 @@ async function readLines(file) {
   }
 }
 
+/* 사진·스캔: 원문 그림 → OCR 서버 → 줄 단위 (readLines 와 같은 모양). 조각 좌표는 이미 비율 */
+async function ocrLines(pageSrc) {
+  if (!pageSrc) return null;
+  const img = await fetch(pageSrc).then((r) => (r.ok ? r.blob() : null));
+  if (!img) return null;
+  const res = await fetch("/ocr", { method: "POST", body: img });
+  if (!res.ok) return null;
+  const { items } = await res.json();
+  if (!items?.length) return null;
+  items.sort((a, b) => a.y + a.h / 2 - (b.y + b.h / 2) || a.x - b.x);
+  const lines = [];
+  for (const it of items) {
+    const cy = it.y + it.h / 2;
+    const ln = lines.find((l) => Math.abs(l.cy - cy) < Math.max(0.004, it.h * 0.45));
+    ln ? ln.items.push(it) : lines.push({ cy, items: [it] });
+  }
+  return lines.map((l) => {
+    l.items.sort((a, b) => a.x - b.x);
+    let text = "";
+    const spans = [];
+    for (const it of l.items) {
+      if (text && !text.endsWith(" ")) text += " ";
+      const a = text.length;
+      text += it.str.toLowerCase();
+      spans.push({ a, b: text.length, x: it.x, y: it.y, w: it.w, h: it.h });
+    }
+    return { text, spans };
+  });
+}
+
+/* 띄어쓰기를 뺀 글자 + 원래 위치 표 */
+function compact(text) {
+  const keep = [];
+  for (let i = 0; i < text.length; i++) if (text[i] !== " ") keep.push(i);
+  return { t: keep.map((i) => text[i]).join(""), keep };
+}
+
 /* 줄 글자의 [a, b) 구간 → 상자 */
 function boxOf(line, a, b) {
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
@@ -102,33 +145,64 @@ function boxOf(line, a, b) {
   return { x: x0 - pad, y: y0 - pad / 2, w: x1 - x0 + pad * 2, h: y1 - y0 + pad };
 }
 
-/** file(PDF) + 추출 JSON + 칸 경로 목록 → { 칸경로: [상자...] }. 못 읽으면 null */
-export async function locateFields(file, extraction, paths) {
-  if (!file || !/pdf$/i.test(file.type || file.name || "")) return null;
-  const lines = await readLines(file);
+/* 원문 글자 줄 캐시: 처리 중 화면에서 미리 읽어 두고(prefetchLines) 결과 화면이 그대로 쓴다 (12-09)
+ * 키는 원문 그림 주소(같은 작업이면 처리 중·결과 화면이 같은 주소). 값은 Promise<{ lines, via, ms, early }> */
+const lineCache = new Map();
+function getLines(file, pageSrc, early = false) {
+  const key = pageSrc || null;
+  if (key && lineCache.has(key)) return lineCache.get(key);
+  const p = (async () => {
+    let lines = null;
+    if (file && /pdf$/i.test(file.type || file.name || "")) lines = await readLines(file).catch(() => null);
+    if (lines) return { lines, via: "pdf", ms: null, early };
+    const t0 = performance.now();
+    lines = await ocrLines(pageSrc).catch(() => null);
+    return { lines, via: "ocr", ms: Math.round(performance.now() - t0), early };
+  })();
+  if (key) {
+    lineCache.set(key, p);
+    if (lineCache.size > 12) lineCache.delete(lineCache.keys().next().value);
+    p.then((r) => { if (!r.lines) lineCache.delete(key); });   // 실패(OCR 서버 없음 등)는 다음에 다시 시도
+  }
+  return p;
+}
+
+/** 처리 중 화면에서 원문 그림이 뜨면 부른다: PDF 글자 층 또는 OCR 을 미리 읽어 둔다. 기다리지 않는다 */
+export function prefetchLines(file, pageSrc) {
+  if (pageSrc) getLines(file, pageSrc, true);
+}
+
+/** file(PDF) + 추출 JSON + 칸 경로 목록 (+ 원문 그림 주소) → { 칸경로: [상자...] }. 못 읽으면 null
+ *  결과의 via: "pdf"(PDF 글자 층) | "ocr"(사진·스캔 글자 인식), ocrMs: OCR 시간, early: 처리 중에 미리 읽었는지 */
+export async function locateFields(file, extraction, paths, pageSrc) {
+  const { lines, via, ms: ocrMs, early } = await getLines(file, pageSrc);
   if (!lines) return null;
+  const packed = lines.map((ln) => compact(ln.text));
   const out = {};
   for (const f of paths) {
     const vals = pick(extraction || {}, f);
     if (!vals) continue;
-    const cands = [...new Set(vals.flatMap(variants).map(norm))].sort((p, q) => q.length - p.length);
+    const cands = [...new Set(vals.flatMap(variants).map((x) => norm(x).replace(/ /g, "")))].filter(Boolean).sort((p, q) => q.length - p.length);
     for (const c of cands) {
       const boxes = [];
-      for (const ln of lines) {
-        let i = ln.text.indexOf(c);
+      lines.forEach((ln, k) => {
+        const { t, keep } = packed[k];
+        let i = t.indexOf(c);
         while (i >= 0) {
-          // 숫자는 더 긴 숫자의 일부(예: 1,050.05 안의 50.05)면 건너뛴다
-          const before = ln.text[i - 1], after = ln.text[i + c.length];
+          const a = keep[i], b = keep[i + c.length - 1] + 1;    // 원래 글자 위치
+          // 숫자는 더 긴 숫자의 일부(예: 1,050.05 안의 50.05)면 건너뛴다 (원래 글자로 앞뒤를 본다)
+          const before = ln.text[a - 1], after = ln.text[b];
           const isNum = /^[\d.,-]+$/.test(c);
           if (!isNum || (!/[\d.,]/.test(before || "") && !/\d/.test(after || ""))) {
-            const bx = boxOf(ln, i, i + c.length);
+            const bx = boxOf(ln, a, b);
             if (bx) boxes.push(bx);
           }
-          i = ln.text.indexOf(c, i + c.length);
+          i = t.indexOf(c, i + c.length);
         }
-      }
+      });
       if (boxes.length) { out[f] = boxes.slice(0, 4); break; }
     }
   }
+  Object.defineProperties(out, { via: { value: via }, ocrMs: { value: ocrMs }, early: { value: early } });
   return out;
 }
