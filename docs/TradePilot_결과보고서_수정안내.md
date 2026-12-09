@@ -52,7 +52,7 @@ pptx 파일은 git이 두 사람의 수정을 합쳐 주지 못합니다. 두 �
 | 16 | VLM 학습 방식 비교와 선정 | A100 학습결과 1장 |
 | 17 | 검증·RAG·LLM | `members/knlee/모듈결과_이규남_2026-12-04.md`, `members/knlee/glossary_eval/report_hit_unseen_20261204.md` |
 | 18~19 | 화면 캡처 | 시연 문서만 사용 (12-08 실제 서비스 화면) |
-| 20 | 성능 평가 | F1: `members/jongho/f1_eval/report_f1_20261207.md`, 금액: `members/knlee/amount_eval/report_amount_v1.md`, TC: `members/jongho/tc_judge/TC판정_20261207.md`, 적절성 95.1%(엄격 88.1%): `members/jongho/llm2_eval/report_llm2_20261208.md` (97.0%는 재채점 전 추정, 같은 문서 3장) |
+| 20 | 성능 평가 | F1: `members/jongho/f1_eval/report_f1_20261207.md`, 금액: `members/knlee/amount_eval/report_amount_v1.md`, TC: `members/jongho/tc_judge/TC판정_20261207.md`, 적절성 95.1%(엄격 88.1%): `members/jongho/llm2_eval/report_llm2_20261208.md` (수정 후 잠정 96.6%: 같은 문서 3장) |
 | 21 | 피드백과 개선 | TC판정, 12-08 팀 결정 |
 | 22 | 배포 | `backend/deploy/README.md` |
 | 23 | 시연 동영상 | |
@@ -72,3 +72,4 @@ pptx 파일은 git이 두 사람의 수정을 합쳐 주지 못합니다. 두 �
 | 날짜 | 이름 | 고친 장 | 내용 |
 |---|---|---|---|
 | 12-08 | 이규남 | 전체 | 초안 26장 |
+| 12-09 | 김종호 | 20, 21, 25 | 수정 후 잠정 적절성 97.0% → 96.6% (채점 문서로 재계산) |
