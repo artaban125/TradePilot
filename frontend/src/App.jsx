@@ -176,14 +176,14 @@ export default function App() {
     go();
   }
   /* 보관함에서 문서 열기: 다시 분석하지 않고 저장된 결과·원문·체크로 결과 화면을 그린다 */
-  async function openSaved(id, tab) {
+  async function openSaved(id, tab, focus) {
     const d = await getDocument(id);
     if (!d) { toast("문서를 찾지 못했어요"); return; }
     const v = fromResult(d.result, { today });
     const f = d.original ? new File([d.original], d.fileName, { type: d.original.type }) : null;
     if (scr !== "result") setBackTo(scr === "archive" ? "archive" : "home");
     setJob(null); setFile(f); setView(v);
-    setSaved({ id, checks: d.checks, page: d.page ? URL.createObjectURL(d.page) : null, tab });
+    setSaved({ id, checks: d.checks, page: d.page ? URL.createObjectURL(d.page) : null, tab, focus });
     setScr("result");
   }
   /* 관리자 콘솔 */
@@ -226,7 +226,7 @@ export default function App() {
             {scr === "home" && <Home variant={homeVar} today={today} onUpload={openUpload} onArchive={goArchive} onOpen={openSaved} onHome={goHome} />}
             {scr === "proc" && <Processing fileName={job?.fileName} st={st} stepTimes={stepTimes} view={view} pageSrc={pageSrc} onCancel={cancel} />}
             {scr === "result" && view && <Result key={job?.id || saved?.id || "demo-" + scn} v={view} pageSrc={pageSrc} file={file}
-              checks={checksToCk(saved?.checks)} onCheck={onCheck} initialTab={saved?.tab} archived={!!saved?.id} />}
+              checks={checksToCk(saved?.checks)} onCheck={onCheck} initialTab={saved?.tab} focusTodo={saved?.focus} archived={!!saved?.id} />}
             {scr === "archive" && <Archive key={arFlt || "all"} today={today} onOpen={openSaved} onUpload={openUpload} initFlt={arFlt} look={arLook} />}
             {scr === "err" && <ErrorScreen kind={err?.kind} err={err} fileName={job?.fileName || file?.name || ""} jobId={job?.id}
               onRetry={() => start(file)} onUpload={openUpload} />}

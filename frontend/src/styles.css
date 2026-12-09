@@ -1222,3 +1222,8 @@ body.modal-on { overflow: hidden; }
 /* 문서 목록 오른쪽 위: 정렬 + < 1/n > (12-07) */
 .ar-tr { display: inline-flex; align-items: center; gap: 12px; }
 .ar-tr .ar-pager { margin-left: 0; }
+
+/* 보관함 남은 할 일: 줄을 누르면 결과로 (체크는 체크박스만, 12-09) */
+.todo.ar-go { cursor: pointer; }
+.todo.ar-go:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.todo.ar-go .cb { cursor: pointer; }

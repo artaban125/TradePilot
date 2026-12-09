@@ -185,13 +185,16 @@ export default function Archive({ today, onOpen, onUpload, initFlt, look = "2" }
               <div key={b} className={"ar-bucket b-" + b}><div className="ar-bh">{name}<span>{all.length}</span>
                 <Pager cur={cur} pages={pages} label={`${name} 쪽 넘기기`} onGo={go} /></div>
                 {g.map((t) => (
-                  <div key={t.docId + t.key} className={"todo" + (t.done ? " checked" : "")}>
-                    <input type="checkbox" className="cb" id={`ar-${t.docId}-${t.key}`} checked={t.done} onChange={(e) => toggle(t, e.target.checked)} aria-label={t.t} />
-                    <label htmlFor={`ar-${t.docId}-${t.key}`}><div className="tt">{!t.act && <span className="tag" title="처리하기 전에 확인할 것">확인</span>} {t.t}</div></label>
+                  /* 12-09: 체크는 체크박스로만. 나머지를 누르면 그 할 일이 있는 결과 화면(할 일 탭, 그 줄 강조)을 연다 */
+                  <div key={t.docId + t.key} className={"todo ar-go" + (t.done ? " checked" : "")} role="button" tabIndex={0}
+                    title="이 할 일이 있는 결과 보기" onClick={() => onOpen(t.docId, "todo", t.key)}
+                    onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onOpen(t.docId, "todo", t.key); } }}>
+                    <input type="checkbox" className="cb" id={`ar-${t.docId}-${t.key}`} checked={t.done} onClick={(e) => e.stopPropagation()} onChange={(e) => toggle(t, e.target.checked)} aria-label={t.t} />
+                    <div><div className="tt">{!t.act && <span className="tag" title="처리하기 전에 확인할 것">확인</span>} {t.t}</div></div>
                     <div className="right">{t.check && <span className="tag tag-warn">확인 필요</span>}
                       {t.due && <span className={"date-chip" + (t.dday != null && t.dday <= 7 ? " soon" : "")}>{t.dday != null ? `${dText(t.dday)} · ` : ""}{t.due}</span>}</div>
                     <span />
-                    <div className="src">문서: <button onClick={() => onOpen(t.docId, "todo")}>{t.fileName}</button></div>
+                    <div className="src">문서: <button onClick={(e) => { e.stopPropagation(); onOpen(t.docId, "todo", t.key); }}>{t.fileName}</button></div>
                   </div>
                 ))}
               </div>

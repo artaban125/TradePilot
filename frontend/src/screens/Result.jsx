@@ -74,7 +74,7 @@ function Todo({ x, on, id, onToggle, onGo }) {
   );
 }
 
-export default function Result({ v, pageSrc, file, checks, onCheck, initialTab, archived }) {
+export default function Result({ v, pageSrc, file, checks, onCheck, initialTab, focusTodo, archived }) {
   const [rtab, setRtab] = useState(initialTab || "explain");
   const [zoom, setZoom] = useState(null);         // null = 폭에 맞춤
   const [leftW, setLeftW] = useState(() => Number(localStorage.getItem("tp.leftW")) || null);  // 원문 칸 폭(px), null = 반반
@@ -87,6 +87,17 @@ export default function Result({ v, pageSrc, file, checks, onCheck, initialTab, 
   const [boxes, setBoxes] = useState(undefined);   // 원문 위 칸 상자 { 칸경로: [상자] }. undefined 찾는 중, null 지원 안 함
   setTerms(v.terms);
 
+  /* 보관함에서 할 일을 눌러 열었으면 그 할 일 줄로 내려가 잠깐 강조 (12-09) */
+  useEffect(() => {
+    if (!focusTodo) return;
+    const t = setTimeout(() => {
+      const row = document.getElementById(`cb-${v.jobId}-${focusTodo}`)?.closest(".todo");
+      if (!row) return;
+      row.scrollIntoView({ block: "center", behavior: "smooth" });
+      row.classList.remove("flash"); void row.offsetWidth; row.classList.add("flash");
+    }, 120);
+    return () => clearTimeout(t);
+  }, [focusTodo, v.jobId]);
   useEffect(() => {
     document.title = document.hidden ? `✓ 정리 완료 · ${v.file}` : `${v.file} · TradePilot`;
     const vis = () => { if (!document.hidden && document.title.startsWith("✓")) document.title = `${v.file} · TradePilot`; };
