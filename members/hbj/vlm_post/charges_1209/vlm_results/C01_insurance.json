@@ -1,0 +1,720 @@
+{
+ "version": "0.1",
+ "meta": {
+  "job_id": "2c029370b4d3",
+  "file_name": "C01_insurance.pdf",
+  "mode": "model",
+  "doc_type": "invoice",
+  "input_kind": "pdf_text",
+  "pages": 1,
+  "processing_ms": 10221,
+  "stage_ms": {
+   "ingest": 31,
+   "extract": 8286,
+   "validate": 2,
+   "retrieve": 2,
+   "translate": 242,
+   "generate": 1656
+  },
+  "page_image": "/page/2c029370b4d3",
+  "explain_source": "llm"
+ },
+ "extraction": {
+  "schema_version": "0.2",
+  "doc_type": "invoice",
+  "invoice_kind": null,
+  "number": "KWW-2612-017",
+  "issue_date": "2026-12-10",
+  "due_date": null,
+  "currency": "USD",
+  "parties": {
+   "issuer": {
+    "name": "KAOHSIUNG WHEELWORKS LTD.",
+    "city": "Kaohsiung",
+    "country": "Taiwan",
+    "tax_id": null
+   },
+   "bill_to": {
+    "name": "Hanbit Bike Co., Ltd.",
+    "city": "Busan",
+    "country": "Republic of Korea",
+    "tax_id": null
+   },
+   "ship_to": {
+    "name": "Hanbit Bike Logistics Center",
+    "city": "Busan",
+    "country": "Republic of Korea",
+    "tax_id": null
+   }
+  },
+  "items": [
+   {
+    "sku": "SP-200",
+    "description": "Steel Spoke Set 2.0mm",
+    "details": null,
+    "quantity": 500,
+    "unit": "SETS",
+    "unit_price": "3.20",
+    "discount_rate": null,
+    "tax_rate": null,
+    "line_total": "1600.00",
+    "hs_code": "7318.15",
+    "country_of_origin": null
+   },
+   {
+    "sku": "RM-700",
+    "description": "Alloy Rim 700C Double Wall",
+    "details": null,
+    "quantity": 120,
+    "unit": "PCS",
+    "unit_price": "18.75",
+    "discount_rate": null,
+    "tax_rate": null,
+    "line_total": "2250.00",
+    "hs_code": "8714.92",
+    "country_of_origin": null
+   },
+   {
+    "sku": "HB-31",
+    "description": "Front Hub 32H Sealed Bearing",
+    "details": null,
+    "quantity": 120,
+    "unit": "PCS",
+    "unit_price": "14.10",
+    "discount_rate": null,
+    "tax_rate": null,
+    "line_total": "1692.00",
+    "hs_code": "8714.93",
+    "country_of_origin": null
+   }
+  ],
+  "totals": {
+   "gross": null,
+   "discount_total": null,
+   "subtotal": "5542.00",
+   "freight": "980.00",
+   "taxes": [],
+   "tax_total": null,
+   "total": "6563.25"
+  },
+  "payment_terms": "T/T 30 days after B/L date",
+  "payment_instructions": null,
+  "bank": {
+   "bank_name": "First Commercial Bank",
+   "account_name": null,
+   "account_number": null,
+   "routing_number": null,
+   "iban": null,
+   "swift": "FCBKTWTP"
+  },
+  "notes": null,
+  "trade": {
+   "incoterms": {
+    "rule": "CIF",
+    "place": "Busan"
+   },
+   "payment_method": "T/T",
+   "port_of_loading": null,
+   "port_of_discharge": null,
+   "latest_shipment_date": null,
+   "partial_shipment": null,
+   "transshipment": null
+  },
+  "other_fields": {
+   "your_ref": "HB-PO-26-1190"
+  },
+  "other_text": []
+ },
+ "key_date": {
+  "kind": "due_date",
+  "label": "결제 기한",
+  "value": null,
+  "estimated": false,
+  "basis": null,
+  "d_day": null
+ },
+ "issues": [
+  {
+   "id": "R-10:totals.total",
+   "rule": "R-10",
+   "severity": "error",
+   "title": "총액이 맞지 않아요",
+   "message": "품목·운송비·세금을 더하면 6,522.00 USD인데 문서에는 6,563.25 USD로 적혀 있어요. 송금하기 전에 거래처에 정확한 금액을 확인하세요.",
+   "detail": "소계+운송비+세금 = 6522.00, 문서 총액 = 6563.25",
+   "fields": [
+    "totals.total"
+   ],
+   "values": {
+    "computed": "6522.00",
+    "document": "6563.25"
+   }
+  },
+  {
+   "id": "V-01:due_date",
+   "rule": "V-01",
+   "severity": "warning",
+   "title": "결제 기한이 문서에 없어요",
+   "message": "결제 조건으로도 기한을 계산할 수 없어요. 거래처에 확인하세요.",
+   "fields": [
+    "due_date"
+   ]
+  }
+ ],
+ "fields": [
+  {
+   "path": "doc_type",
+   "group": null,
+   "label": "문서 종류",
+   "raw": "invoice",
+   "ko": "송장(인보이스)",
+   "source": "code_table",
+   "review_reason": null
+  },
+  {
+   "path": "number",
+   "group": null,
+   "label": "문서 번호",
+   "raw": "KWW-2612-017",
+   "ko": "KWW-2612-017",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "issue_date",
+   "group": null,
+   "label": "발행일",
+   "raw": "2026-12-10",
+   "ko": "2026년 12월 10일",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "currency",
+   "group": null,
+   "label": "통화",
+   "raw": "USD",
+   "ko": "미국 달러(USD)",
+   "source": "code_table",
+   "review_reason": null
+  },
+  {
+   "path": "parties.issuer.name",
+   "group": "판매자(발행처)",
+   "label": "회사명",
+   "raw": "KAOHSIUNG WHEELWORKS LTD.",
+   "ko": "KAOHSIUNG WHEELWORKS LTD.",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "parties.issuer.city",
+   "group": "판매자(발행처)",
+   "label": "도시",
+   "raw": "Kaohsiung",
+   "ko": "Kaohsiung",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "parties.issuer.country",
+   "group": "판매자(발행처)",
+   "label": "국가",
+   "raw": "Taiwan",
+   "ko": "대만",
+   "source": "code_table",
+   "review_reason": null
+  },
+  {
+   "path": "parties.bill_to.name",
+   "group": "청구처",
+   "label": "회사명",
+   "raw": "Hanbit Bike Co., Ltd.",
+   "ko": "Hanbit Bike Co., Ltd.",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "parties.bill_to.city",
+   "group": "청구처",
+   "label": "도시",
+   "raw": "Busan",
+   "ko": "Busan",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "parties.bill_to.country",
+   "group": "청구처",
+   "label": "국가",
+   "raw": "Republic of Korea",
+   "ko": "대한민국",
+   "source": "code_table",
+   "review_reason": null
+  },
+  {
+   "path": "parties.ship_to.name",
+   "group": "배송지",
+   "label": "회사명",
+   "raw": "Hanbit Bike Logistics Center",
+   "ko": "Hanbit Bike Logistics Center",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "parties.ship_to.city",
+   "group": "배송지",
+   "label": "도시",
+   "raw": "Busan",
+   "ko": "Busan",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "parties.ship_to.country",
+   "group": "배송지",
+   "label": "국가",
+   "raw": "Republic of Korea",
+   "ko": "대한민국",
+   "source": "code_table",
+   "review_reason": null
+  },
+  {
+   "path": "items[0].sku",
+   "group": "품목 1",
+   "label": "품목 코드",
+   "raw": "SP-200",
+   "ko": "SP-200",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "items[0].description",
+   "group": "품목 1",
+   "label": "품명",
+   "raw": "Steel Spoke Set 2.0mm",
+   "ko": "강철 스포크 세트 2.0mm",
+   "source": "llm",
+   "review_reason": null
+  },
+  {
+   "path": "items[0].quantity",
+   "group": "품목 1",
+   "label": "수량",
+   "raw": 500,
+   "ko": "500",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "items[0].unit",
+   "group": "품목 1",
+   "label": "단위",
+   "raw": "SETS",
+   "ko": "세트",
+   "source": "glossary",
+   "review_reason": null
+  },
+  {
+   "path": "items[0].unit_price",
+   "group": "품목 1",
+   "label": "단가",
+   "raw": "3.20",
+   "ko": "3.20",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "items[0].line_total",
+   "group": "품목 1",
+   "label": "금액",
+   "raw": "1600.00",
+   "ko": "1,600.00",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "items[0].hs_code",
+   "group": "품목 1",
+   "label": "HS 코드",
+   "raw": "7318.15",
+   "ko": "7318.15 (볼트 및 너트)",
+   "source": "code_table",
+   "review_reason": null
+  },
+  {
+   "path": "items[1].sku",
+   "group": "품목 2",
+   "label": "품목 코드",
+   "raw": "RM-700",
+   "ko": "RM-700",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "items[1].description",
+   "group": "품목 2",
+   "label": "품명",
+   "raw": "Alloy Rim 700C Double Wall",
+   "ko": "알루미늄 림 700C 더블 월",
+   "source": "llm",
+   "review_reason": null
+  },
+  {
+   "path": "items[1].quantity",
+   "group": "품목 2",
+   "label": "수량",
+   "raw": 120,
+   "ko": "120",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "items[1].unit",
+   "group": "품목 2",
+   "label": "단위",
+   "raw": "PCS",
+   "ko": "개",
+   "source": "glossary",
+   "review_reason": null
+  },
+  {
+   "path": "items[1].unit_price",
+   "group": "품목 2",
+   "label": "단가",
+   "raw": "18.75",
+   "ko": "18.75",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "items[1].line_total",
+   "group": "품목 2",
+   "label": "금액",
+   "raw": "2250.00",
+   "ko": "2,250.00",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "items[1].hs_code",
+   "group": "품목 2",
+   "label": "HS 코드",
+   "raw": "8714.92",
+   "ko": "8714.92 (자전거 부품)",
+   "source": "code_table",
+   "review_reason": null
+  },
+  {
+   "path": "items[2].sku",
+   "group": "품목 3",
+   "label": "품목 코드",
+   "raw": "HB-31",
+   "ko": "HB-31",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "items[2].description",
+   "group": "품목 3",
+   "label": "품명",
+   "raw": "Front Hub 32H Sealed Bearing",
+   "ko": "프런트 허브 32H 실드 베어링",
+   "source": "llm",
+   "review_reason": null
+  },
+  {
+   "path": "items[2].quantity",
+   "group": "품목 3",
+   "label": "수량",
+   "raw": 120,
+   "ko": "120",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "items[2].unit",
+   "group": "품목 3",
+   "label": "단위",
+   "raw": "PCS",
+   "ko": "개",
+   "source": "glossary",
+   "review_reason": null
+  },
+  {
+   "path": "items[2].unit_price",
+   "group": "품목 3",
+   "label": "단가",
+   "raw": "14.10",
+   "ko": "14.10",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "items[2].line_total",
+   "group": "품목 3",
+   "label": "금액",
+   "raw": "1692.00",
+   "ko": "1,692.00",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "items[2].hs_code",
+   "group": "품목 3",
+   "label": "HS 코드",
+   "raw": "8714.93",
+   "ko": "8714.93 (자전거 부품)",
+   "source": "code_table",
+   "review_reason": null
+  },
+  {
+   "path": "totals.subtotal",
+   "group": "금액 합계",
+   "label": "소계",
+   "raw": "5542.00",
+   "ko": "5,542.00",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "totals.freight",
+   "group": "금액 합계",
+   "label": "운송비",
+   "raw": "980.00",
+   "ko": "980.00",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "totals.total",
+   "group": "금액 합계",
+   "label": "합계",
+   "raw": "6563.25",
+   "ko": "6,563.25",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "payment_terms",
+   "group": null,
+   "label": "결제 조건",
+   "raw": "T/T 30 days after B/L date",
+   "ko": "전신환 송금(T/T), 선하증권(B/L) 발행 30일 후 지급",
+   "source": "glossary",
+   "review_reason": null
+  },
+  {
+   "path": "bank.bank_name",
+   "group": "입금 계좌",
+   "label": "은행명",
+   "raw": "First Commercial Bank",
+   "ko": "First Commercial Bank",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "bank.swift",
+   "group": "입금 계좌",
+   "label": "SWIFT 코드",
+   "raw": "FCBKTWTP",
+   "ko": "FCBKTWTP",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "trade.incoterms.rule",
+   "group": "인도 조건(인코텀즈)",
+   "label": "인코텀즈 규칙",
+   "raw": "CIF",
+   "ko": "운임·보험료포함인도(CIF)",
+   "source": "code_table",
+   "review_reason": null
+  },
+  {
+   "path": "trade.incoterms.place",
+   "group": "인도 조건(인코텀즈)",
+   "label": "지정 장소",
+   "raw": "Busan",
+   "ko": "Busan",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "trade.payment_method",
+   "group": "무역 조건",
+   "label": "결제 방식",
+   "raw": "T/T",
+   "ko": "전신환 송금(T/T)",
+   "source": "glossary",
+   "review_reason": null
+  },
+  {
+   "path": "other_fields.your_ref",
+   "group": "기타 항목",
+   "label": "참조 번호",
+   "raw": "HB-PO-26-1190",
+   "ko": "HB-PO-26-1190",
+   "source": "raw",
+   "review_reason": null
+  }
+ ],
+ "terms": [
+  {
+   "id": "unit_set",
+   "ko": "세트",
+   "matched": "SETS",
+   "explain": "여러 개를 한 묶음으로 세는 단위입니다.",
+   "category": "unit",
+   "tier": "core",
+   "paths": [
+    "items[0].unit"
+   ]
+  },
+  {
+   "id": "unit_pcs",
+   "ko": "개",
+   "matched": "PCS",
+   "explain": "물건을 한 개씩 세는 단위입니다.",
+   "category": "unit",
+   "tier": "core",
+   "paths": [
+    "items[1].unit",
+    "items[2].unit"
+   ]
+  },
+  {
+   "id": "pay_tt",
+   "ko": "전신환 송금(T/T)",
+   "matched": "T/T",
+   "explain": "은행을 통해 해외로 돈을 바로 보내는 방법입니다. 무역에서 가장 흔한 송금 방식입니다.",
+   "category": "payment_method",
+   "tier": "core",
+   "paths": [
+    "payment_terms",
+    "trade.payment_method"
+   ]
+  },
+  {
+   "id": "add_days_bl",
+   "ko": "선하증권(B/L) 발행 30일 후 지급",
+   "matched": "30 days after B/L date",
+   "explain": "선하증권(물건을 배에 실었다는 증서)이 발행된 날부터 정해진 날수가 지난 뒤 돈을 내는 조건입니다.",
+   "category": "payment_term",
+   "tier": "core",
+   "paths": [
+    "payment_terms"
+   ]
+  },
+  {
+   "id": "inco_cif",
+   "ko": "운임·보험료포함인도(CIF)",
+   "matched": "CIF",
+   "explain": "판매자가 도착항까지 운임과 해상보험료를 냅니다. 위험은 배에 실은 순간 구매자에게 넘어갑니다. 판매자 보험은 최소 보장(ICC(C) 수준)이라 부족하면 구매자가 더 가입합니다. 바닷길(해상) 운송에만 쓰는 조건입니다. 항공·특송에 쓰였다면 확인이 필요합니다.",
+   "category": "incoterms",
+   "tier": "core",
+   "paths": [
+    "trade.incoterms.rule"
+   ]
+  }
+ ],
+ "explanation": {
+  "text": "대만 Kaohsiung의 KAOHSIUNG WHEELWORKS LTD.가 우리 회사(Hanbit Bike Co., Ltd.)에 강철 스포크 세트, 알루미늄 림, 프런트 허브를 판매하고 보낸 송장입니다.\n\n품목의 소계 5,542.00달러에 운송비 980.00달러를 더하면 6,522.00달러인데, 문서에는 총액이 6,563.25달러로 적혀 있습니다.\n\n결제 방식은 은행을 통한 해외 송금으로, 선하증권(B/L) 발행 30일 후에 지급해야 합니다. 인도 조건은 판매자가 도착항까지 운임과 보험료를 부담하는 조건입니다.\n\n**송금하기 전에 거래처에 정확한 총액과 결제 기한을 확인하세요.**",
+  "term_spans": [
+   {
+    "start": 78,
+    "end": 80,
+    "term_id": "unit_set"
+   }
+  ]
+ },
+ "checklist": [
+  {
+   "dept": "finance",
+   "text": "거래처에 정확한 금액을 확인한 뒤 결제 기한까지 송금하기 (문서 총액 6,563.25 USD, 계산한 총액 6,522.00 USD)",
+   "due": null,
+   "important": true,
+   "needs_check": true,
+   "source_fields": [
+    "totals.total",
+    "due_date"
+   ],
+   "rule_id": null,
+   "type": "action"
+  },
+  {
+   "dept": "finance",
+   "text": "품목 표에 합계 줄이 섞였는지 원본과 대조",
+   "due": null,
+   "important": true,
+   "needs_check": true,
+   "source_fields": [
+    "totals.total"
+   ],
+   "rule_id": "CHK-03",
+   "type": "check"
+  },
+  {
+   "dept": "finance",
+   "text": "이전 거래 계좌와 같은지 비교",
+   "due": null,
+   "important": false,
+   "needs_check": false,
+   "source_fields": [
+    "bank"
+   ],
+   "rule_id": "PAY-02",
+   "type": "check"
+  }
+ ],
+ "rules": [
+  {
+   "id": "CHK-03",
+   "title": "소계(또는 품목 합)+운송비+세금이 총액과 다름",
+   "level": "확인 필요",
+   "dept": [
+    "경리"
+   ]
+  },
+  {
+   "id": "PAY-02",
+   "title": "송금 계좌 확인",
+   "level": "주의",
+   "dept": [
+    "경리"
+   ]
+  },
+  {
+   "id": "PAY-01",
+   "title": "전신환 송금(T/T)",
+   "level": "참고",
+   "dept": [
+    "경리"
+   ]
+  },
+  {
+   "id": "INC-CIF",
+   "title": "운임·보험료포함인도(CIF)",
+   "level": "참고",
+   "dept": [
+    "물류"
+   ]
+  },
+  {
+   "id": "TRN-07",
+   "title": "HS 코드",
+   "level": "참고",
+   "dept": [
+    "물류"
+   ]
+  }
+ ],
+ "flags": [
+  {
+   "rule": "R-10",
+   "path": "totals.total",
+   "action": "error",
+   "reason": "소계+운송비+세금 = 6522.00, 문서 총액 = 6563.25"
+  }
+ ],
+ "unmatched": []
+}

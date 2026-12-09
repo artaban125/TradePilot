@@ -665,6 +665,119 @@ def _gross_explains_subtotal(t, line_sum, sub):
     return abs(line_sum - gross) <= _TOL and abs(gross - abs(disc) - sub) <= _TOL
 
 
+# 스키마 합계(totals)에 칸이 없는 부가 비용: VLM 은 other_fields 에 넣는다 (12-09, 한병준)
+# 예) CIF 송장의 'Insurance 96.40' → other_fields.insurance = "96.40". 검산이 이를 모르면 총액 오류를 잘못 낸다.
+_CHARGE_KEY = re.compile(r"insur|handling|packing|packaging|crating|surcharge|charge|fee|commission|freight|shipping|"
+                         r"postage|courier|carriage|delivery_cost|transport|duty|duties|levy|bank_?cost|documentation|"
+                         r"inspection|certificate|adjust|rounding", re.I)
+_MONEY_ONLY = re.compile(r"^\s*[-−]?\s*(?:[A-Z]{3}|[$€£¥₩])?\s*[-−]?\s*\d[\d,]*(?:\.\d{1,2})?\s*(?:[A-Z]{3})?\s*$")
+
+
+def _extra_charges(d):
+    """other_fields 에서 '비용 이름 + 금액만 있는 값'을 찾는다 → [(키, Decimal)]. 문장('110% of invoice value')은 뺀다."""
+    of = d.get("other_fields") if isinstance(d.get("other_fields"), dict) else {}
+    out = []
+    for k, v in of.items():
+        if not _CHARGE_KEY.search(str(k)) or isinstance(v, (dict, list, bool)) or v is None:
+            continue
+        sv = str(v)
+        if not _MONEY_ONLY.match(sv):
+            continue
+        neg = "-" in sv or "−" in sv
+        num = re.sub(r"[^\d.]", "", sv)
+        try:
+            x = Decimal(num)
+        except Exception:
+            continue
+        if x:
+            out.append((k, -x if neg else x))
+    return out
+
+
+def _charges_explain(diff, charges):
+    """차이(문서 총액 − 계산값)를 부가 비용 몇 개의 합이 정확히 설명하는가 → 설명하는 키 목록 | None (최대 4개 조합)"""
+    from itertools import combinations
+    for n in range(1, min(4, len(charges)) + 1):
+        for combo in combinations(charges, n):
+            if abs(sum(x for _, x in combo) - diff) <= _TOL:
+                return [k for k, _ in combo]
+    return None
+
+
+_NUM = re.compile(r"(?<![\d.,])(-|−|\()?\s*(?:[A-Z]{3}\s*|[$€£¥₩]\s*)?(\d{1,3}(?:,\d{3})+\.\d{2}|\d{1,3}(?:\.\d{3})+,\d{2}|\d+[.,]\d{2})(?![\d])")
+_MINUS_WORD = re.compile(r"\bless\b|deduct|deposit|advance|credit|rebate|discount|paid|prepaid|refund|공제|선금|차감", re.I)
+_SUB_LINE = re.compile(r"sub[-\s]?total|소\s*계|zwischensumme", re.I)
+
+
+def _money(s):
+    s = s.replace(" ", "")
+    if re.fullmatch(r"\d{1,3}(?:\.\d{3})+,\d{2}|\d+,\d{2}", s):      # 1.234,56 (유럽식)
+        s = s.replace(".", "").replace(",", ".")
+    return Decimal(s.replace(",", ""))
+
+
+def _text_charges(pdf_text, t, sub, tot):
+    """PDF 글자에서 소계 줄과 총액 사이에 인쇄된 금액 → [(라벨, Decimal)]. 이미 칸에 들어간 운송비·세금은 뺀다.
+    VLM 이 스키마에 없는 줄(보험료·수수료·공제 등)을 아예 버린 경우를 메운다 (12-09 시험: 10건 중 9건이 버림)"""
+    if not pdf_text:
+        return []
+    lines = [ln for ln in pdf_text.splitlines() if ln.strip()]
+    subs = [i for i, ln in enumerate(lines) if _SUB_LINE.search(ln)]
+    if not subs:
+        return []
+    out, label, seen_sub = [], "", False
+    for ln in lines[subs[-1]:]:
+        nums = list(_NUM.finditer(ln))
+        words = _NUM.sub(" ", ln).strip()
+        if words:
+            label = words
+        for m in nums:
+            try:
+                v = _money(m.group(2))
+            except InvalidOperation:
+                continue
+            if not seen_sub and abs(v - sub) <= _TOL:
+                seen_sub = True
+                continue
+            if abs(v - tot) <= _TOL:
+                return _drop_used(out, t)
+            neg = bool(m.group(1)) or bool(_MINUS_WORD.search(label))
+            out.append((label[:40], -v if neg else v))
+    return []                                                                  # 총액 줄을 못 찾으면 쓰지 않음
+
+
+def _drop_used(cands, t):
+    used = [_dec(t.get("freight"))] + [_dec(x.get("amount")) for x in t.get("taxes") or [] if isinstance(x, dict)]
+    used += [_dec(t.get("tax_total"))] if not t.get("taxes") else []
+    rest = list(cands)
+    for u in (u for u in used if u):
+        for i, (_, v) in enumerate(rest):
+            if abs(abs(v) - u) <= _TOL:
+                rest.pop(i)
+                break
+    return rest
+
+
+def _check_total(d, flags, calc, tot, reason, pdf_text=None, sub=None):
+    """총액 검산: 맞지 않아도 ① other_fields 의 부가 비용 ② PDF 글자에서 소계~총액 사이에 인쇄된 금액이
+    차이를 정확히 메우면 오류 대신 기록(note)만 남긴다 (12-09, 한병준)"""
+    if abs(calc - tot) <= _TOL:
+        return
+    diff = tot - calc
+    charges = _extra_charges(d)
+    keys = _charges_explain(diff, charges) if charges else None
+    if keys:
+        flags.add("R-10", "totals.total", "note",
+                  reason=f"{reason} → 차이 {diff} 는 부가 비용 {', '.join(f'other_fields.{k}' for k in keys)} 로 맞음")
+        return
+    tc = _text_charges(pdf_text, d.get("totals") or {}, sub if sub is not None else calc, tot)
+    keys = _charges_explain(diff, tc) if tc else None
+    if keys:
+        flags.add("R-10", "totals.total", "note", reason=f"{reason} → 차이 {diff} 는 문서에 인쇄된 줄 {keys} 로 맞음")
+        return
+    flags.add("R-10", "totals.total", "error", reason=reason)
+
+
 def stage_d(d, flags, pdf_text=None):
     items = [x for x in d.get("items") or [] if isinstance(x, dict)]
     for i, it in enumerate(items):                                                    # R-09
@@ -687,15 +800,12 @@ def stage_d(d, flags, pdf_text=None):
     tax_sum = tax if tax is not None else (sum(taxes) if taxes else Decimal(0))
     if sub is not None and tot is not None:
         calc = sub + (_dec(t.get("freight")) or 0) + tax_sum
-        if abs(calc - tot) > _TOL:
-            flags.add("R-10", "totals.total", "error", reason=f"소계+운송비+세금 = {calc}, 문서 총액 = {tot}")
+        _check_total(d, flags, calc, tot, f"소계+운송비+세금 = {calc}, 문서 총액 = {tot}", pdf_text, sub)
     elif sub is None and tot is not None and lts and None not in lts and not _dec(t.get("discount_total")):
         # 소계가 없으면 품목 금액 합으로 총액 검산 (합계 줄이 품목에 섞이고 소계가 빠진 경우를 잡음).
         # 문서 할인(discount_total)이 있으면 품목 합과 총액 관계를 정할 수 없어 건너뜀.
         calc = sum(lts) + (_dec(t.get("freight")) or 0) + tax_sum
-        if abs(calc - tot) > _TOL:
-            flags.add("R-10", "totals.total", "error",
-                      reason=f"소계 없음: 품목 금액 합계+운송비+세금 = {calc}, 문서 총액 = {tot}")
+        _check_total(d, flags, calc, tot, f"소계 없음: 품목 금액 합계+운송비+세금 = {calc}, 문서 총액 = {tot}", pdf_text, sum(lts))
     if taxes and tax is not None and abs(sum(taxes) - tax) > _TOL:                        # R-11
         flags.add("R-11", "totals.tax_total", "error", reason=f"세금 줄 합계 = {sum(taxes)}, 세금 합계 = {tax}")
     iss = d.get("issue_date")

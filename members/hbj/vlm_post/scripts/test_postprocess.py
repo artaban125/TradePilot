@@ -324,6 +324,39 @@ def r24_po_roles_swapped():
     inv = base("invoice"); inv["parties"]["ship_to"] = {"name": "Beta Co Depot", "city": None, "country": None}
     assert not flag(postprocess(inv), "R-24")
 
+@case
+def r10_extra_charges():
+    """스키마에 칸이 없는 부가 비용(보험료·수수료·공제 등) 때문에 총액 오류가 잘못 나지 않게 (12-09, 한병준)"""
+    def inv():
+        d = base("invoice")
+        d["items"][0] |= {"quantity": 2, "unit_price": "500.00", "line_total": "1000.00"}
+        d["totals"] |= {"subtotal": "1000.00", "freight": "50.00", "total": "1062.50"}
+        return d
+    d = inv()
+    assert flag(postprocess(copy.deepcopy(d)), "R-10", "error", "totals.total"), "설명할 것이 없으면 지금처럼 오류"
+    d["other_fields"] = {"insurance": "USD 12.50"}                               # ① other_fields
+    r = postprocess(copy.deepcopy(d))
+    assert not flag(r, "R-10", "error") and flag(r, "R-10", "note", "totals.total")
+    d["other_fields"] = {"insurance": "110% of invoice value"}                  # 문장은 금액이 아님
+    assert flag(postprocess(copy.deepcopy(d)), "R-10", "error", "totals.total")
+    d["other_fields"] = {"insurance": "12.40"}                                  # 정확히 맞지 않으면 오류
+    assert flag(postprocess(copy.deepcopy(d)), "R-10", "error", "totals.total")
+
+    text = "Widget 2 500.00 1,000.00\nSubtotal 1,000.00\nOcean Freight 50.00\nMarine Insurance 12.50\nTOTAL USD 1,062.50"
+    d = inv()                                                                   # ② PDF 글자 (VLM 이 줄을 버림)
+    r = postprocess(copy.deepcopy(d), pdf_text=text)
+    assert not flag(r, "R-10", "error") and flag(r, "R-10", "note", "totals.total")
+    d["totals"]["total"] = "1072.50"                                           # 총액을 바꾸면 여전히 오류
+    assert flag(postprocess(copy.deepcopy(d), pdf_text=text.replace("1,062.50", "1,072.50")), "R-10", "error")
+    assert flag(postprocess(copy.deepcopy(d), pdf_text=text), "R-10", "error"), "인쇄된 총액 줄을 못 찾으면 쓰지 않음"
+
+    d = inv(); d["totals"]["total"] = "750.00"                                  # 공제 줄은 빼기
+    text = "Subtotal 1,000.00\nFreight 50.00\nLess: 30% Deposit Received 300.00\nBALANCE DUE 750.00"
+    r = postprocess(copy.deepcopy(d), pdf_text=text)
+    assert not flag(r, "R-10", "error") and flag(r, "R-10", "note")
+    assert flag(postprocess(copy.deepcopy(d), pdf_text=text.replace("Less: 30% Deposit Received", "Handling")),
+                "R-10", "error"), "더하는 줄로 읽히면 맞지 않음"
+
 
 @case
 def deterministic_and_fast():

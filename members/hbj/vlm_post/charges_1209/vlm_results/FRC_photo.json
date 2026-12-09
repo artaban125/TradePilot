@@ -1,0 +1,1097 @@
+{
+ "version": "0.1",
+ "meta": {
+  "job_id": "06ade770ba54",
+  "file_name": "FRC-2612-0088_¼ÛÀå_»çÁø.jpg",
+  "mode": "model",
+  "doc_type": "invoice",
+  "input_kind": "image",
+  "pages": 1,
+  "processing_ms": 17059,
+  "stage_ms": {
+   "ingest": 79,
+   "extract": 11865,
+   "validate": 3,
+   "retrieve": 6,
+   "translate": 949,
+   "generate": 4154
+  },
+  "page_image": "/page/06ade770ba54",
+  "explain_source": "template"
+ },
+ "extraction": {
+  "schema_version": "0.2",
+  "doc_type": "invoice",
+  "invoice_kind": "commercial",
+  "number": "FRC-2612-0088",
+  "issue_date": "2026-12-11",
+  "due_date": null,
+  "currency": "USD",
+  "parties": {
+   "issuer": {
+    "name": "FORMOSA RIDE COMPONENTS CO., LTD.",
+    "city": "Taichung",
+    "country": "Taiwan",
+    "tax_id": "VAT No. 53927716"
+   },
+   "bill_to": {
+    "name": "Hanbit Bike Co., Ltd.",
+    "city": "Busan",
+    "country": "Republic of Korea",
+    "tax_id": null
+   },
+   "ship_to": {
+    "name": "Hanbit Bike Logistics Center",
+    "city": "Busan",
+    "country": "Republic of Korea"
+   }
+  },
+  "items": [
+   {
+    "sku": "FR-AL29",
+    "description": "Aluminium MTB Frame 29in, Matte Black",
+    "details": null,
+    "quantity": 40,
+    "unit": "PCS",
+    "unit_price": "86.50",
+    "discount_rate": null,
+    "tax_rate": null,
+    "line_total": "3460.00",
+    "hs_code": "8714.91",
+    "country_of_origin": null
+   },
+   {
+    "sku": "FK-SUS120",
+    "description": "Suspension Fork 120mm Travel",
+    "details": null,
+    "quantity": 40,
+    "unit": "PCS",
+    "unit_price": "112.00",
+    "discount_rate": null,
+    "tax_rate": null,
+    "line_total": "4480.00",
+    "hs_code": "8714.91",
+    "country_of_origin": null
+   },
+   {
+    "sku": "WS-29DB",
+    "description": "Wheelset 29in Disc Brake",
+    "details": null,
+    "quantity": 40,
+    "unit": "SETS",
+    "unit_price": "74.80",
+    "discount_rate": null,
+    "tax_rate": null,
+    "line_total": "2992.00",
+    "hs_code": "8714.92",
+    "country_of_origin": null
+   },
+   {
+    "sku": "BR-HD2",
+    "description": "Hydraulic Disc Brake Set (Front+Rear)",
+    "details": null,
+    "quantity": 80,
+    "unit": "SETS",
+    "unit_price": "23.40",
+    "discount_rate": null,
+    "tax_rate": null,
+    "line_total": "1872.00",
+    "hs_code": "8714.94",
+    "country_of_origin": null
+   },
+   {
+    "sku": "CH-11S",
+    "description": "11-Speed Chain, 116 Links",
+    "details": null,
+    "quantity": 200,
+    "unit": "PCS",
+    "unit_price": "6.15",
+    "discount_rate": null,
+    "tax_rate": null,
+    "line_total": "1230.00",
+    "hs_code": "8714.96",
+    "country_of_origin": null
+   }
+  ],
+  "totals": {
+   "gross": null,
+   "discount_total": null,
+   "subtotal": "14034.00",
+   "freight": "1250.00",
+   "taxes": [],
+   "tax_total": null,
+   "total": "15380.40"
+  },
+  "payment_terms": "L/C at 60 days sight",
+  "payment_instructions": null,
+  "bank": {
+   "bank_name": "Taichung Commercial Bank",
+   "account_name": "Formosa Ride Components Co., Ltd.",
+   "account_number": "018-22-0047731",
+   "routing_number": null,
+   "iban": null,
+   "swift": "TCBBTWTH"
+  },
+  "notes": "Partial shipment not allowed. Transshipment allowed. Please quote invoice number on all remittances.",
+  "trade": {
+   "incoterms": {
+    "rule": "CIF",
+    "place": "Busan"
+   },
+   "payment_method": "L/C",
+   "port_of_loading": "Taichung, Taiwan",
+   "port_of_discharge": "Busan, Korea",
+   "latest_shipment_date": "2026-12-18",
+   "partial_shipment": "not_allowed",
+   "transshipment": "allowed"
+  },
+  "other_fields": {
+   "customer_po": "HB-PO-26-1142",
+   "attn": "Purchasing Team",
+   "insurance": "96.40",
+   "country_of_origin": "Taiwan",
+   "shipping_marks": "52 cartons, G.W. 1,684.0 kg, N.W. 1,512.5 kg, 9.8 CBM"
+  },
+  "other_text": []
+ },
+ "key_date": {
+  "kind": "due_date",
+  "label": "결제 기한",
+  "value": null,
+  "estimated": false,
+  "basis": null,
+  "d_day": null
+ },
+ "issues": [
+  {
+   "id": "R-10:totals.total",
+   "rule": "R-10",
+   "severity": "error",
+   "title": "총액이 맞지 않아요",
+   "message": "품목·운송비·세금을 더하면 15,284.00 USD인데 문서에는 15,380.40 USD로 적혀 있어요. 송금하기 전에 거래처에 정확한 금액을 확인하세요.",
+   "detail": "소계+운송비+세금 = 15284.00, 문서 총액 = 15380.40",
+   "fields": [
+    "totals.total"
+   ],
+   "values": {
+    "computed": "15284.00",
+    "document": "15380.40"
+   }
+  },
+  {
+   "id": "V-01:due_date",
+   "rule": "V-01",
+   "severity": "warning",
+   "title": "결제 기한이 문서에 없어요",
+   "message": "결제 조건으로도 기한을 계산할 수 없어요. 거래처에 확인하세요.",
+   "fields": [
+    "due_date"
+   ]
+  }
+ ],
+ "fields": [
+  {
+   "path": "doc_type",
+   "group": null,
+   "label": "문서 종류",
+   "raw": "invoice",
+   "ko": "송장(인보이스)",
+   "source": "code_table",
+   "review_reason": null
+  },
+  {
+   "path": "invoice_kind",
+   "group": null,
+   "label": "송장 종류",
+   "raw": "commercial",
+   "ko": "상업송장",
+   "source": "code_table",
+   "review_reason": null
+  },
+  {
+   "path": "number",
+   "group": null,
+   "label": "문서 번호",
+   "raw": "FRC-2612-0088",
+   "ko": "FRC-2612-0088",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "issue_date",
+   "group": null,
+   "label": "발행일",
+   "raw": "2026-12-11",
+   "ko": "2026년 12월 11일",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "currency",
+   "group": null,
+   "label": "통화",
+   "raw": "USD",
+   "ko": "미국 달러(USD)",
+   "source": "code_table",
+   "review_reason": null
+  },
+  {
+   "path": "parties.issuer.name",
+   "group": "판매자(발행처)",
+   "label": "회사명",
+   "raw": "FORMOSA RIDE COMPONENTS CO., LTD.",
+   "ko": "FORMOSA RIDE COMPONENTS CO., LTD.",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "parties.issuer.city",
+   "group": "판매자(발행처)",
+   "label": "도시",
+   "raw": "Taichung",
+   "ko": "Taichung",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "parties.issuer.country",
+   "group": "판매자(발행처)",
+   "label": "국가",
+   "raw": "Taiwan",
+   "ko": "대만",
+   "source": "code_table",
+   "review_reason": null
+  },
+  {
+   "path": "parties.issuer.tax_id",
+   "group": "판매자(발행처)",
+   "label": "세금 번호",
+   "raw": "VAT No. 53927716",
+   "ko": "VAT No. 53927716",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "parties.bill_to.name",
+   "group": "청구처",
+   "label": "회사명",
+   "raw": "Hanbit Bike Co., Ltd.",
+   "ko": "Hanbit Bike Co., Ltd.",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "parties.bill_to.city",
+   "group": "청구처",
+   "label": "도시",
+   "raw": "Busan",
+   "ko": "Busan",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "parties.bill_to.country",
+   "group": "청구처",
+   "label": "국가",
+   "raw": "Republic of Korea",
+   "ko": "대한민국",
+   "source": "code_table",
+   "review_reason": null
+  },
+  {
+   "path": "parties.ship_to.name",
+   "group": "배송지",
+   "label": "회사명",
+   "raw": "Hanbit Bike Logistics Center",
+   "ko": "Hanbit Bike Logistics Center",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "parties.ship_to.city",
+   "group": "배송지",
+   "label": "도시",
+   "raw": "Busan",
+   "ko": "Busan",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "parties.ship_to.country",
+   "group": "배송지",
+   "label": "국가",
+   "raw": "Republic of Korea",
+   "ko": "대한민국",
+   "source": "code_table",
+   "review_reason": null
+  },
+  {
+   "path": "items[0].sku",
+   "group": "품목 1",
+   "label": "품목 코드",
+   "raw": "FR-AL29",
+   "ko": "FR-AL29",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "items[0].description",
+   "group": "품목 1",
+   "label": "품명",
+   "raw": "Aluminium MTB Frame 29in, Matte Black",
+   "ko": "알루미늄 MTB 프레임 29인치, 매트 블랙",
+   "source": "llm",
+   "review_reason": null
+  },
+  {
+   "path": "items[0].quantity",
+   "group": "품목 1",
+   "label": "수량",
+   "raw": 40,
+   "ko": "40",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "items[0].unit",
+   "group": "품목 1",
+   "label": "단위",
+   "raw": "PCS",
+   "ko": "개",
+   "source": "glossary",
+   "review_reason": null
+  },
+  {
+   "path": "items[0].unit_price",
+   "group": "품목 1",
+   "label": "단가",
+   "raw": "86.50",
+   "ko": "86.50",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "items[0].line_total",
+   "group": "품목 1",
+   "label": "금액",
+   "raw": "3460.00",
+   "ko": "3,460.00",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "items[0].hs_code",
+   "group": "품목 1",
+   "label": "HS 코드",
+   "raw": "8714.91",
+   "ko": "8714.91 (자전거 부품)",
+   "source": "code_table",
+   "review_reason": null
+  },
+  {
+   "path": "items[1].sku",
+   "group": "품목 2",
+   "label": "품목 코드",
+   "raw": "FK-SUS120",
+   "ko": "FK-SUS120",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "items[1].description",
+   "group": "품목 2",
+   "label": "품명",
+   "raw": "Suspension Fork 120mm Travel",
+   "ko": "서스펜션 포크, 120mm 트래블",
+   "source": "llm",
+   "review_reason": null
+  },
+  {
+   "path": "items[1].quantity",
+   "group": "품목 2",
+   "label": "수량",
+   "raw": 40,
+   "ko": "40",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "items[1].unit",
+   "group": "품목 2",
+   "label": "단위",
+   "raw": "PCS",
+   "ko": "개",
+   "source": "glossary",
+   "review_reason": null
+  },
+  {
+   "path": "items[1].unit_price",
+   "group": "품목 2",
+   "label": "단가",
+   "raw": "112.00",
+   "ko": "112.00",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "items[1].line_total",
+   "group": "품목 2",
+   "label": "금액",
+   "raw": "4480.00",
+   "ko": "4,480.00",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "items[1].hs_code",
+   "group": "품목 2",
+   "label": "HS 코드",
+   "raw": "8714.91",
+   "ko": "8714.91 (자전거 부품)",
+   "source": "code_table",
+   "review_reason": null
+  },
+  {
+   "path": "items[2].sku",
+   "group": "품목 3",
+   "label": "품목 코드",
+   "raw": "WS-29DB",
+   "ko": "WS-29DB",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "items[2].description",
+   "group": "품목 3",
+   "label": "품명",
+   "raw": "Wheelset 29in Disc Brake",
+   "ko": "29인치 디스크 브레이크 휠셋",
+   "source": "llm",
+   "review_reason": null
+  },
+  {
+   "path": "items[2].quantity",
+   "group": "품목 3",
+   "label": "수량",
+   "raw": 40,
+   "ko": "40",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "items[2].unit",
+   "group": "품목 3",
+   "label": "단위",
+   "raw": "SETS",
+   "ko": "세트",
+   "source": "glossary",
+   "review_reason": null
+  },
+  {
+   "path": "items[2].unit_price",
+   "group": "품목 3",
+   "label": "단가",
+   "raw": "74.80",
+   "ko": "74.80",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "items[2].line_total",
+   "group": "품목 3",
+   "label": "금액",
+   "raw": "2992.00",
+   "ko": "2,992.00",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "items[2].hs_code",
+   "group": "품목 3",
+   "label": "HS 코드",
+   "raw": "8714.92",
+   "ko": "8714.92 (자전거 부품)",
+   "source": "code_table",
+   "review_reason": null
+  },
+  {
+   "path": "items[3].sku",
+   "group": "품목 4",
+   "label": "품목 코드",
+   "raw": "BR-HD2",
+   "ko": "BR-HD2",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "items[3].description",
+   "group": "품목 4",
+   "label": "품명",
+   "raw": "Hydraulic Disc Brake Set (Front+Rear)",
+   "ko": "유압 디스크 브레이크 세트 (앞+뒤)",
+   "source": "llm",
+   "review_reason": null
+  },
+  {
+   "path": "items[3].quantity",
+   "group": "품목 4",
+   "label": "수량",
+   "raw": 80,
+   "ko": "80",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "items[3].unit",
+   "group": "품목 4",
+   "label": "단위",
+   "raw": "SETS",
+   "ko": "세트",
+   "source": "glossary",
+   "review_reason": null
+  },
+  {
+   "path": "items[3].unit_price",
+   "group": "품목 4",
+   "label": "단가",
+   "raw": "23.40",
+   "ko": "23.40",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "items[3].line_total",
+   "group": "품목 4",
+   "label": "금액",
+   "raw": "1872.00",
+   "ko": "1,872.00",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "items[3].hs_code",
+   "group": "품목 4",
+   "label": "HS 코드",
+   "raw": "8714.94",
+   "ko": "8714.94 (자전거 부품)",
+   "source": "code_table",
+   "review_reason": null
+  },
+  {
+   "path": "items[4].sku",
+   "group": "품목 5",
+   "label": "품목 코드",
+   "raw": "CH-11S",
+   "ko": "CH-11S",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "items[4].description",
+   "group": "품목 5",
+   "label": "품명",
+   "raw": "11-Speed Chain, 116 Links",
+   "ko": "11단 체인, 116 링크",
+   "source": "llm",
+   "review_reason": null
+  },
+  {
+   "path": "items[4].quantity",
+   "group": "품목 5",
+   "label": "수량",
+   "raw": 200,
+   "ko": "200",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "items[4].unit",
+   "group": "품목 5",
+   "label": "단위",
+   "raw": "PCS",
+   "ko": "개",
+   "source": "glossary",
+   "review_reason": null
+  },
+  {
+   "path": "items[4].unit_price",
+   "group": "품목 5",
+   "label": "단가",
+   "raw": "6.15",
+   "ko": "6.15",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "items[4].line_total",
+   "group": "품목 5",
+   "label": "금액",
+   "raw": "1230.00",
+   "ko": "1,230.00",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "items[4].hs_code",
+   "group": "품목 5",
+   "label": "HS 코드",
+   "raw": "8714.96",
+   "ko": "8714.96 (자전거 부품)",
+   "source": "code_table",
+   "review_reason": null
+  },
+  {
+   "path": "totals.subtotal",
+   "group": "금액 합계",
+   "label": "소계",
+   "raw": "14034.00",
+   "ko": "14,034.00",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "totals.freight",
+   "group": "금액 합계",
+   "label": "운송비",
+   "raw": "1250.00",
+   "ko": "1,250.00",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "totals.total",
+   "group": "금액 합계",
+   "label": "합계",
+   "raw": "15380.40",
+   "ko": "15,380.40",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "payment_terms",
+   "group": null,
+   "label": "결제 조건",
+   "raw": "L/C at 60 days sight",
+   "ko": "신용장(L/C), 일람 후 60일 지급",
+   "source": "glossary",
+   "review_reason": null
+  },
+  {
+   "path": "bank.bank_name",
+   "group": "입금 계좌",
+   "label": "은행명",
+   "raw": "Taichung Commercial Bank",
+   "ko": "Taichung Commercial Bank",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "bank.account_name",
+   "group": "입금 계좌",
+   "label": "예금주",
+   "raw": "Formosa Ride Components Co., Ltd.",
+   "ko": "Formosa Ride Components Co., Ltd.",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "bank.account_number",
+   "group": "입금 계좌",
+   "label": "계좌번호",
+   "raw": "018-22-0047731",
+   "ko": "018-22-0047731",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "bank.swift",
+   "group": "입금 계좌",
+   "label": "SWIFT 코드",
+   "raw": "TCBBTWTH",
+   "ko": "TCBBTWTH",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "notes",
+   "group": null,
+   "label": "비고",
+   "raw": "Partial shipment not allowed. Transshipment allowed. Please quote invoice number on all remittances.",
+   "ko": "분할선적 허용되지 않습니다. 환적 허용됩니다. 모든 송금에 송장 번호를 기재해 주시기 바랍니다.",
+   "source": "llm",
+   "review_reason": null
+  },
+  {
+   "path": "trade.incoterms.rule",
+   "group": "인도 조건(인코텀즈)",
+   "label": "인코텀즈 규칙",
+   "raw": "CIF",
+   "ko": "운임·보험료포함인도(CIF)",
+   "source": "code_table",
+   "review_reason": null
+  },
+  {
+   "path": "trade.incoterms.place",
+   "group": "인도 조건(인코텀즈)",
+   "label": "지정 장소",
+   "raw": "Busan",
+   "ko": "Busan",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "trade.payment_method",
+   "group": "무역 조건",
+   "label": "결제 방식",
+   "raw": "L/C",
+   "ko": "신용장(L/C)",
+   "source": "glossary",
+   "review_reason": null
+  },
+  {
+   "path": "trade.port_of_loading",
+   "group": "무역 조건",
+   "label": "선적항",
+   "raw": "Taichung, Taiwan",
+   "ko": "Taichung, Taiwan",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "trade.port_of_discharge",
+   "group": "무역 조건",
+   "label": "양하항(도착항)",
+   "raw": "Busan, Korea",
+   "ko": "Busan, Korea",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "trade.latest_shipment_date",
+   "group": "무역 조건",
+   "label": "선적 기한",
+   "raw": "2026-12-18",
+   "ko": "2026년 12월 18일",
+   "source": "format",
+   "review_reason": null
+  },
+  {
+   "path": "trade.partial_shipment",
+   "group": "무역 조건",
+   "label": "분할선적",
+   "raw": "not_allowed",
+   "ko": "불허",
+   "source": "code_table",
+   "review_reason": null
+  },
+  {
+   "path": "trade.transshipment",
+   "group": "무역 조건",
+   "label": "환적",
+   "raw": "allowed",
+   "ko": "허용",
+   "source": "code_table",
+   "review_reason": null
+  },
+  {
+   "path": "other_fields.customer_po",
+   "group": "기타 항목",
+   "label": "발주 번호",
+   "raw": "HB-PO-26-1142",
+   "ko": "HB-PO-26-1142",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "other_fields.attn",
+   "group": "기타 항목",
+   "label": "담당자",
+   "raw": "Purchasing Team",
+   "ko": "Purchasing Team",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "other_fields.insurance",
+   "group": "기타 항목",
+   "label": "insurance",
+   "raw": "96.40",
+   "ko": "96.40",
+   "source": "raw",
+   "review_reason": null
+  },
+  {
+   "path": "other_fields.country_of_origin",
+   "group": "기타 항목",
+   "label": "원산지(문서 전체)",
+   "raw": "Taiwan",
+   "ko": "대만",
+   "source": "code_table",
+   "review_reason": null
+  },
+  {
+   "path": "other_fields.shipping_marks",
+   "group": "기타 항목",
+   "label": "화인(포장 표시)",
+   "raw": "52 cartons, G.W. 1,684.0 kg, N.W. 1,512.5 kg, 9.8 CBM",
+   "ko": "52 카톤, 총 중량입니다. 1,684.0 kg, 순중량입니다. 1,512.5 kg, 9.8 CBM",
+   "source": "llm",
+   "review_reason": null
+  }
+ ],
+ "terms": [
+  {
+   "id": "tax_vat_no",
+   "ko": "부가가치세 등록번호",
+   "matched": "VAT No.",
+   "explain": "회사의 부가가치세 등록번호입니다. 금액과 관계없습니다.",
+   "category": "tax_id",
+   "tier": "core",
+   "paths": [
+    "parties.issuer.tax_id"
+   ]
+  },
+  {
+   "id": "unit_pcs",
+   "ko": "개",
+   "matched": "PCS",
+   "explain": "물건을 한 개씩 세는 단위입니다.",
+   "category": "unit",
+   "tier": "core",
+   "paths": [
+    "items[0].unit",
+    "items[1].unit",
+    "items[4].unit"
+   ]
+  },
+  {
+   "id": "unit_set",
+   "ko": "세트",
+   "matched": "SETS",
+   "explain": "여러 개를 한 묶음으로 세는 단위입니다.",
+   "category": "unit",
+   "tier": "core",
+   "paths": [
+    "items[2].unit",
+    "items[3].unit"
+   ]
+  },
+  {
+   "id": "tp_lc",
+   "ko": "신용장(L/C)",
+   "matched": "L/C",
+   "explain": "구매자의 은행이 '서류만 맞으면 대신 돈을 주겠다'고 약속하는 결제 방식입니다.",
+   "category": "trade_payment",
+   "tier": "core",
+   "paths": [
+    "payment_terms",
+    "trade.payment_method"
+   ]
+  },
+  {
+   "id": "add_days_sight",
+   "ko": "일람 후 60일 지급",
+   "matched": "60 days sight",
+   "explain": "은행이나 구매자가 어음(서류)을 확인한 날부터 정해진 날수 뒤에 돈을 내는 조건입니다.",
+   "category": "trade_payment",
+   "tier": "core",
+   "paths": [
+    "payment_terms"
+   ]
+  },
+  {
+   "id": "tr_partial_shipment",
+   "ko": "분할선적",
+   "matched": "Partial shipment",
+   "explain": "주문 물량을 여러 번에 나눠 보내는 것입니다. 허용 여부를 확인하세요.",
+   "category": "transport",
+   "tier": "core",
+   "paths": [
+    "notes"
+   ]
+  },
+  {
+   "id": "tr_transshipment",
+   "ko": "환적",
+   "matched": "Transshipment",
+   "explain": "중간 항구에서 다른 배로 옮겨 싣는 것입니다.",
+   "category": "transport",
+   "tier": "core",
+   "paths": [
+    "notes"
+   ]
+  },
+  {
+   "id": "inco_cif",
+   "ko": "운임·보험료포함인도(CIF)",
+   "matched": "CIF",
+   "explain": "판매자가 도착항까지 운임과 해상보험료를 냅니다. 위험은 배에 실은 순간 구매자에게 넘어갑니다. 판매자 보험은 최소 보장(ICC(C) 수준)이라 부족하면 구매자가 더 가입합니다. 바닷길(해상) 운송에만 쓰는 조건입니다. 항공·특송에 쓰였다면 확인이 필요합니다.",
+   "category": "incoterms",
+   "tier": "core",
+   "paths": [
+    "trade.incoterms.rule"
+   ]
+  }
+ ],
+ "explanation": {
+  "text": "대만 Taichung의 FORMOSA RIDE COMPONENTS CO., LTD.가 대한민국 Busan의 Hanbit Bike Co., Ltd.에 보낸 송장입니다. 품목은 알루미늄 MTB 프레임 29인치, 매트 블랙 40개, 서스펜션 포크, 120mm 트래블 40개, 29인치 디스크 브레이크 휠셋 40세트 등입니다.\n\n운송비 1,250.00달러를 더하면 15,284.00달러인데, 문서에는 총액이 15,380.40달러로 적혀 있습니다.\n\n결제 기한이 문서에 없습니다.\n\n확인이 필요한 곳이 있습니다. 총액이 맞지 않아요: 품목·운송비·세금을 더하면 15,284.00 USD인데 문서에는 15,380.40 USD로 적혀 있어요. 송금하기 전에 거래처에 정확한 금액을 확인하세요. 결제 기한이 문서에 없어요: 결제 조건으로도 기한을 계산할 수 없어요. 거래처에 확인하세요.",
+  "term_spans": [
+   {
+    "start": 170,
+    "end": 172,
+    "term_id": "unit_set"
+   }
+  ]
+ },
+ "checklist": [
+  {
+   "dept": "finance",
+   "text": "거래처에 정확한 금액을 확인한 뒤 결제 기한까지 송금하기 (문서 총액 15,380.40 USD, 계산한 총액 15,284.00 USD)",
+   "due": null,
+   "important": true,
+   "needs_check": true,
+   "source_fields": [
+    "totals.total",
+    "due_date"
+   ],
+   "rule_id": null,
+   "type": "action"
+  },
+  {
+   "dept": "logistics",
+   "text": "부분 선적 요청하지 않기",
+   "due": null,
+   "important": false,
+   "needs_check": false,
+   "source_fields": [
+    "notes"
+   ],
+   "rule_id": null,
+   "source": "llm",
+   "evidence": "Partial shipment not allowed.",
+   "type": "action"
+  },
+  {
+   "dept": "logistics",
+   "text": "송장 번호 기재하여 송금하기",
+   "due": null,
+   "important": false,
+   "needs_check": false,
+   "source_fields": [
+    "notes"
+   ],
+   "rule_id": null,
+   "source": "llm",
+   "evidence": "Please quote invoice number on all remittances.",
+   "type": "action"
+  },
+  {
+   "dept": "finance",
+   "text": "품목 표에 합계 줄이 섞였는지 원본과 대조",
+   "due": null,
+   "important": true,
+   "needs_check": true,
+   "source_fields": [
+    "totals.total"
+   ],
+   "rule_id": "CHK-03",
+   "type": "check"
+  },
+  {
+   "dept": "finance",
+   "text": "이전 거래 계좌와 같은지 비교",
+   "due": null,
+   "important": false,
+   "needs_check": false,
+   "source_fields": [
+    "bank"
+   ],
+   "rule_id": "PAY-02",
+   "type": "check"
+  },
+  {
+   "dept": "logistics",
+   "text": "재선적 허용 여부 확인하기",
+   "due": null,
+   "important": false,
+   "needs_check": false,
+   "source_fields": [
+    "notes"
+   ],
+   "rule_id": null,
+   "source": "llm",
+   "evidence": "Transshipment allowed.",
+   "type": "check"
+  }
+ ],
+ "rules": [
+  {
+   "id": "CHK-03",
+   "title": "소계(또는 품목 합)+운송비+세금이 총액과 다름",
+   "level": "확인 필요",
+   "dept": [
+    "경리"
+   ]
+  },
+  {
+   "id": "PAY-02",
+   "title": "송금 계좌 확인",
+   "level": "주의",
+   "dept": [
+    "경리"
+   ]
+  },
+  {
+   "id": "PAY-03",
+   "title": "신용장(L/C) 결제",
+   "level": "참고",
+   "dept": [
+    "경리"
+   ]
+  },
+  {
+   "id": "INC-CIF",
+   "title": "운임·보험료포함인도(CIF)",
+   "level": "참고",
+   "dept": [
+    "물류"
+   ]
+  },
+  {
+   "id": "TRN-02",
+   "title": "분할 선적 불허",
+   "level": "참고",
+   "dept": [
+    "물류"
+   ]
+  },
+  {
+   "id": "TRN-07",
+   "title": "HS 코드",
+   "level": "참고",
+   "dept": [
+    "물류"
+   ]
+  }
+ ],
+ "flags": [
+  {
+   "rule": "R-19",
+   "path": "*",
+   "action": "review",
+   "reason": "인쇄 확인 불가 (텍스트 레이어 없음)"
+  },
+  {
+   "rule": "R-10",
+   "path": "totals.total",
+   "action": "error",
+   "reason": "소계+운송비+세금 = 15284.00, 문서 총액 = 15380.40"
+  }
+ ],
+ "unmatched": [
+  {
+   "path": "other_fields.shipping_marks",
+   "raw": "52 cartons, G.W. 1,684.0 kg, N.W. 1,512.5 kg, 9.8 CBM"
+  }
+ ]
+}
