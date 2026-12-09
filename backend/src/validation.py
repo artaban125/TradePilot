@@ -280,8 +280,10 @@ def validate(doc: dict, pdf_text: str | None, today: dt.date, repaired: str | No
     # 스캔에서 날짜를 통째로 빠뜨린다. 글자가 있는 PDF 는 문서에 정말 없는 것이므로 알리지 않는다)
     if d.get("doc_type") == "purchase_order" and not pdf_text and not d.get("delivery_date") \
             and not (d.get("trade") or {}).get("latest_shipment_date"):
-        issues.append({"id": "V-06:delivery_date", "rule": "V-06", "severity": "warning", "title": "선적일·납기일을 읽지 못했어요",
-                       "message": "스캔·사진에서 최종 선적일(Latest Shipment)이나 납기일을 읽지 못했을 수 있어요. 원본에서 날짜를 확인하세요.",
+        # 12-09 적절성 평가 n13·n14·n22: 원문에 날짜가 정말 없는 문서도 많다. '못 읽었다'고만 하면 해설이 '발주처는 날짜를
+        # 확인해 주세요'로 옮겨 헷갈렸다. 원본 확인과 발주처 문의를 한 줄로 (같은 뜻의 MIS-04 할 일은 checklist 에서 뺀다)
+        issues.append({"id": "V-06:delivery_date", "rule": "V-06", "severity": "warning", "title": "선적일·납기일을 찾지 못했어요",
+                       "message": "문서에서 최종 선적일(Latest Shipment)이나 납기일을 찾지 못했어요. 원본에 날짜가 없으면 발주처에 희망 납기를 확인하세요.",
                        "fields": ["delivery_date", "trade.latest_shipment_date"]})
     bad_text = guard.suspicious_paths(d)
     if bad_text:

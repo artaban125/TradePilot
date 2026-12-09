@@ -217,3 +217,35 @@ class MissingSay(unittest.TestCase):
         bad = "가가 나나에게 보낸 송장입니다.\n\n운송비는 명시되어 있지 않습니다.\n\n결제 기한을 거래처에 확인하세요."
         self.assertTrue([b for b in G.explanation_problems(bad, f) if "쓰면 안 되는 말" in b])
         self.assertTrue([b for b in G.explanation_problems(ok, {"문서": "송장"}) if "쓰면 안 되는 말" in b])
+
+
+class Review1209(unittest.TestCase):
+    """12-09 적절성 평가: 일람 후 N일 풀이, 발주서 은행 역할, V-06 과 MIS-04 중복"""
+
+    def test_sight_plain(self):
+        self.assertEqual(G.plain("취소불능신용장, 일람 후 60일 지급"), "취소불능신용장, 서류가 은행에 제시된 날(일람)부터 60일 뒤 지급")
+        self.assertIn("바로 지급", G.plain("일람불 신용장"))
+
+    def test_bank_label(self):
+        po = {"doc_type": "purchase_order", "bank": {"bank_name": "B"}, "payment_terms": "Irrevocable L/C at 60 days sight"}
+        self.assertTrue(G.bank_label(po).startswith("신용장 개설은행"))
+        po["bank"]["iban"] = "DE00"
+        self.assertTrue(G.bank_label(po).startswith("대금 받을 은행"))
+        self.assertEqual(G.bank_label({"doc_type": "purchase_order", "bank": {"bank_name": "B"}, "payment_terms": "Net 30"}), "발주서에 적힌 은행")
+        self.assertEqual(G.bank_label({"doc_type": "invoice", "bank": {"bank_name": "B"}}), "송금 은행")
+
+    def test_v06_drops_mis04(self):
+        po = copy.deepcopy(demo("po"))
+        po["delivery_date"] = None
+        po.setdefault("trade", {})["latest_shipment_date"] = None
+        v = validate(po, None, TODAY)
+        rag = R.retrieve(v["doc"], v["flags"], TODAY)
+        self.assertTrue(any(i["rule"] == "V-06" for i in v["issues"]))
+        self.assertTrue(any(r["id"] == "MIS-04" for r in rag["rules"]))
+        cl = G.checklist(v["doc"], rag["rules"], v["issues"], v["key_date"], None)
+        self.assertFalse([c for c in cl if c.get("rule_id") == "MIS-04"])
+
+    def test_ask_buyer(self):
+        t = "**발주처는 최종 선적일과 납기일을 확인해 주세요.** 발주처는 주문서에 서명해 달라고 요청했습니다."
+        self.assertEqual(G.ASK_BUYER.sub(r"발주처에 \1확인해 주세요", t),
+                         "**발주처에 최종 선적일과 납기일을 확인해 주세요.** 발주처는 주문서에 서명해 달라고 요청했습니다.")

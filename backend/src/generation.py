@@ -30,7 +30,7 @@ EXPLAIN_SYSTEM = """너는 무역 서류를 처음 보는 회사 직원에게 �
 규칙
 1. 3~4문단. 문단 사이는 빈 줄 하나. 문단 안에서는 줄을 바꾸지 않는다. 문단마다 1~3문장.
 2. 순서: ① 누가 누구에게 무엇을 보낸 어떤 문서인지 ② 금액 구성과 총액 ③ 언제까지 무엇을 하면 되는지(송장은 송금, 발주서는 선적·대금 받기) ④ 확인할 일.
-3. <사실>에 '확인 필요'가 있으면 ④를 마지막 문단 하나로 쓴다. 목록으로 나누지 말고 문장으로 이어 쓰며, 단정하지 말고 거래처에 확인하라고 쓴다. '확인 필요'가 없으면 비고나 요청 사항의 안내를 ④로 쓰고, 그것도 없으면 3문단으로 끝낸다.
+3. <사실>에 '확인 필요'가 있으면 ④를 마지막 문단 하나로 쓴다. 목록으로 나누지 말고 문장으로 이어 쓰며, 단정하지 말고 거래처에 확인하라고 쓴다. 확인하는 쪽은 우리 회사다. '발주처는 ~을 확인해 주세요', '발주처는 ~을 확인해 달라고 요청했습니다'로 쓰지 않고 '~을 발주처에 확인해 주세요'로 쓴다. '확인 필요'가 없으면 비고나 요청 사항의 안내를 ④로 쓰고, 그것도 없으면 3문단으로 끝낸다.
 4. <사실>에 없는 항목은 언급하지 않는다. "명시되지 않았습니다", "제공되지 않았습니다" 같은 말을 쓰지 않는다.
 5. 숫자·날짜·회사 이름은 <사실>에 적힌 그대로 쓴다. 새 숫자를 계산하거나 만들지 않는다. 금액은 '15,691.93파운드'처럼, 날짜는 '2024년 10월 21일'처럼 쓴다.
 6. 문체는 '~입니다', '~하면 됩니다'. 마크다운, 번호, 제목을 쓰지 않는다. 굵게(**)는 총액과 확인 요청 문장에만, 많아야 두 곳.
@@ -150,6 +150,9 @@ PLAIN_SUBS = [
     (r"(?i)\bNet\s*(\d+)\s*EOM(?![A-Za-z])", r"그 달 말일부터 \1일 이내 지급"),
     (r"(?i)\bNet\s*(\d+)(?!\d)", r"\1일 이내 지급"),                       # 'Net 30으로' (한글이 붙어 \b 가 안 맞음)
     (r"외상 지급 기한", "정해진 날수 안에 지급"),
+    # 12-09 적절성 평가 n12·n17: '일람 후 60일 지급'을 '물건을 받은 후 60일', '주문 후 60일'로 풀었다. 기준(서류 제시일)을 값에 넣는다
+    (r"일람\s*후\s*(\d+)\s*일\s*(?:지급)?", r"서류가 은행에 제시된 날(일람)부터 \1일 뒤 지급"),
+    (r"일람\s*(?:불|출급)", "서류가 은행에 제시되면 바로 지급"),
 ]
 
 
@@ -171,6 +174,20 @@ def plain_incoterms(doc: dict) -> str | None:
         return None
     place = inc.get("place")
     return (f"{place}에서 " if place else "") + INCO_PLAIN[rule]
+
+
+def bank_label(doc: dict) -> str:
+    """문서에 적힌 은행의 역할. 송장은 우리가 송금할 은행. 발주서에서 우리 회사는 대금을 받는 쪽이라 '송금 은행'이 아니다
+    (12-09 적절성 평가: n13·n29 우리 계좌 은행을 '송금할 은행', n12 신용장 개설은행(Opening Bank)을 '송금 은행'으로 씀).
+    발주서에 계좌가 없고 결제가 신용장이면 발주처가 신용장을 연 은행으로 본다."""
+    if doc.get("doc_type") != "purchase_order":
+        return "송금 은행"
+    b, tr = doc.get("bank") or {}, doc.get("trade") or {}
+    if any(b.get(k) for k in ("account_number", "iban", "account_name")):
+        return "대금 받을 은행(우리 회사 계좌)"
+    if tr.get("payment_method") == "L/C" or re.search(r"\bL/?C\b|documentary credit|letter of credit", str(doc.get("payment_terms") or ""), re.I):
+        return "신용장 개설은행(발주처 쪽 은행)"
+    return "발주서에 적힌 은행"
 
 
 def term_meanings(f: dict, terms: list | None) -> dict:
@@ -222,7 +239,7 @@ def facts(doc: dict, ko: dict, issues: list, kd: dict, cur_ko: str | None, terms
         "결제 방식": ko.get("trade.payment_method") or tr.get("payment_method"),
         "결제 상태": "이미 결제 완료 (문서에 결제했다고 적혀 있음)" if done else None,
         kd["label"]: None if done else when and (when + (f" (문서에 없어 결제 조건 {kd.get('basis')}으로 계산한 날짜)" if kd.get("estimated") else "")),
-        "송금 은행": (doc.get("bank") or {}).get("bank_name"),
+        bank_label(doc): (doc.get("bank") or {}).get("bank_name"),
         "인도 조건": inc or None,
         "선적항": tr.get("port_of_loading"), "도착항": tr.get("port_of_discharge"),
         "요청 사항": None if issues else ko.get("instructions") or doc.get("instructions"),
@@ -232,7 +249,7 @@ def facts(doc: dict, ko: dict, issues: list, kd: dict, cur_ko: str | None, terms
     f = {k: v for k, v in f.items() if v not in (None, "", [])}
     if f.get("인도 조건"):
         f["인도 조건"] = plain_incoterms(doc) or f["인도 조건"]
-    keep = {"문서", "통화", "품목", "송금 은행", "선적항", "도착항", "결제 상태"} | {k for k in f if "회사" in k}
+    keep = {"문서", "통화", "품목", "선적항", "도착항", "결제 상태"} | {k for k in f if "회사" in k or "은행" in k}
     f = {k: (v if k in keep else plain(v)) for k, v in f.items()}
     meanings = term_meanings(f, terms)
     return {**f, "용어 뜻": meanings} if meanings else f
@@ -281,6 +298,11 @@ def wrong_numbers(text: str, f: dict) -> list[str]:
     bad = [n for n in numbers(text) if n not in have]
     dates = lambda s: {(m, d) for m, d in re.findall(r"(\d{1,2})월\s*(\d{1,2})일", s)}  # noqa: E731
     return bad + [f"{m}월 {d}일" for m, d in dates(text) - dates(src)]
+
+
+# 12-09 적절성 평가 n13·n14·n22: 확인할 일을 '발주처는 선적일과 납기일을 확인해 주세요'처럼 발주처에게 시키는 말로 썼다.
+# 확인은 우리 회사가 발주처에 묻는 일이다. 프롬프트 규칙을 더해 봤지만 7B 모델은 그대로 쓰고 없던 확인 문장을 새로 만들어서, 고정 치환으로 고친다
+ASK_BUYER = re.compile(r"발주처는\s+([^.\n]*?)확인해\s*주(?:세요|시기 바랍니다|십시오)")
 
 
 def tidy(text: str) -> list[str]:
@@ -462,7 +484,10 @@ def generate(doc, ko, issues, kd, cur_ko, mock: dict | None, terms: list | None 
         text = llm.get().generate([again], MAX_NEW_TOKENS)[0]
         if explanation_problems(text, f):
             return _template(f, kd), "template", todos
-    return "\n\n".join(tidy(text)), "llm", todos
+    text = "\n\n".join(tidy(text))
+    if doc.get("doc_type") == "purchase_order":
+        text = ASK_BUYER.sub(r"발주처에 \1확인해 주세요", text)
+    return text, "llm", todos
 
 
 def explanation(doc, ko, issues, kd, cur_ko, mock: dict | None) -> tuple[str, str]:
@@ -544,6 +569,8 @@ def _checklist(doc, rules, issues, kd, todos, terms) -> list:
         # 참고 등급(FOB·선금 잔금 등 거래 조건의 일반 상식, 뜻은 해설에 있음)은 빼고, 규칙 하나당 1줄 (확인 문장이 있으면 그것, 없으면 첫 줄)
         if r.get("level") == "참고" or (done and r.get("id") in PAID_SKIP):
             continue
+        if r.get("id") == "MIS-04" and any(i.get("rule") == "V-06" for i in issues):
+            continue                                    # V-06 경고가 같은 일(발주처에 납기 확인)을 이미 말한다 (12-09 n13)
         cands = [(i, x) for i, x in enumerate(todo) if x not in seen]
         if not cands:
             continue
