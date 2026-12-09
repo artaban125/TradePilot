@@ -187,7 +187,7 @@ export default function Archive({ today, onOpen, onUpload, initFlt, look = "2" }
                 {g.map((t) => (
                   <div key={t.docId + t.key} className={"todo" + (t.done ? " checked" : "")}>
                     <input type="checkbox" className="cb" id={`ar-${t.docId}-${t.key}`} checked={t.done} onChange={(e) => toggle(t, e.target.checked)} aria-label={t.t} />
-                    <label htmlFor={`ar-${t.docId}-${t.key}`}><div className="tt">{t.t}</div></label>
+                    <label htmlFor={`ar-${t.docId}-${t.key}`}><div className="tt">{!t.act && <span className="tag" title="처리하기 전에 확인할 것">확인</span>} {t.t}</div></label>
                     <div className="right">{t.check && <span className="tag tag-warn">확인 필요</span>}
                       {t.due && <span className={"date-chip" + (t.dday != null && t.dday <= 7 ? " soon" : "")}>{t.dday != null ? `${dText(t.dday)} · ` : ""}{t.due}</span>}</div>
                     <span />
