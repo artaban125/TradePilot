@@ -254,3 +254,11 @@ class Review1209(unittest.TestCase):
         self.assertEqual(G.pay_base("45일 이내 지급"), "송장 날짜부터 45일 이내 지급")
         self.assertEqual(G.pay_base("송장 발행일부터 60일 이내 지급"), "송장 발행일부터 60일 이내 지급")
         self.assertEqual(G.pay_base("선하증권 발행 후 30일 이내 지급"), "선하증권 발행 후 30일 이내 지급")
+
+    def test_incoterms_place(self):
+        f = lambda r, p=None: G.plain_incoterms({"trade": {"incoterms": {"rule": r, "place": p}}})  # noqa: E731
+        self.assertEqual(f("CIF", "Chennai, India"), "판매자가 도착항(Chennai, India)까지 운임과 보험료를 내는 조건(CIF)")
+        self.assertEqual(f("FOB", "Busan"), "판매자가 선적항(Busan)에서 배에 물건을 실어 주면 끝나고, 그 뒤 운임·보험은 구매자가 맡는 조건(FOB)")
+        self.assertEqual(f("EXW", "Busan, Incoterms 2020"), "판매자의 공장·창고(Busan)에서 물건을 넘기면 판매자 책임이 끝나는 조건(EXW)")
+        self.assertNotIn("{p}", f("DAP"))
+        self.assertIsNone(f("DAF"))

@@ -105,9 +105,12 @@ class PlainWords(unittest.TestCase):
         ko = {"payment_terms": "전신환 송금(T/T), 30일 이내 지급 (Net 30)", "trade.incoterms.rule": "본선인도(FOB)"}
         f = facts(val["doc"], ko, val["issues"], val["key_date"], None)
         text = json.dumps(f, ensure_ascii=False)
-        for word in ("Net 30", "T/T", "전신환", "FOB", "본선인도"):
+        for word in ("Net 30", "T/T", "전신환", "본선인도"):
             self.assertNotIn(word, text)
         self.assertIn("배에 물건을 실어 주면", f["인도 조건"])
+        # 약자는 풀이 뒤 괄호 안에만 (12-09)
+        self.assertNotIn("FOB", text.replace("(FOB)", ""))
+        self.assertTrue(f["인도 조건"].endswith("조건(FOB)"))
 
     def test_meaning_for_unmapped_term(self):
         inv = demo("inv")
