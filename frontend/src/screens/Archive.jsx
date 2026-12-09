@@ -135,7 +135,7 @@ export default function Archive({ today, onOpen, onUpload, initFlt, look = "2" }
         <button className={"card ar-stat" + (soonN ? " warn" : "")} aria-pressed={mode === "docs" && flt === "soon"} onClick={() => pick("soon")}>
           <span className="k">기한 7일 이내</span><b className="num">{soonN}<small>개</small></b><span className="s">문서 {rows.filter(soonDoc).length}건 · 기한 지난 일 포함</span></button>
         <button className={"card ar-stat" + (issueDocs ? " danger" : "")} aria-pressed={mode === "docs" && flt === "issue"} onClick={() => pick("issue")}>
-          <span className="k">검산 오류·주의 문서</span><b className="num">{issueDocs}<small>건</small></b><span className="s">{docCauses || "금액·날짜 오류, 기한 없음 등"}</span></button>
+          <span className="k">검산 오류·주의 문서</span><b className="num">{issueDocs}<small>건</small></b><span className="s">{docCauses || "금액·날짜 오류, 기한 미표기 등"}</span></button>
       </div>
 
       <nav className="rnav ar-nav" role="tablist" aria-label="보관함 보기">
@@ -163,7 +163,7 @@ export default function Archive({ today, onOpen, onUpload, initFlt, look = "2" }
                   <div className="ar-m">
                     <span className={"num" + (r.totalBad ? " bad" : "")}>{money(r.total)} {r.currency}</span>
                     <span className="dot" />{r.keyLabel} <span className="num">{r.keyValue}</span>
-                    {r.keyEst ? <span className="pill pill-warn">추정</span> : r.dday != null && <span className={"pill " + (r.dday <= 7 ? "pill-warn" : "pill-mute")}>{dText(r.dday)}</span>}
+                    {r.dday != null && <span className={"pill " + (r.dday <= 7 ? "pill-warn" : "pill-mute")}>{dText(r.dday)}</span>}
                     <CausePills causes={r.causes} />
                   </div>
                 </div>

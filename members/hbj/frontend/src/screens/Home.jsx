@@ -59,7 +59,7 @@ function Status({ today, onOpen, onArchive, onUpload }) {
   const cards = [
     ["open", "남은 할 일", open.length, "개", `문서 ${rows.filter((r) => r.open).length}건`, ""],
     ["soon", "기한 7일 이내", soonN, "개", `문서 ${soonDocs.length}건 · 기한 지난 일 포함`, soonN ? "warn" : ""],
-    ["issue", "검산 오류·주의 문서", issueDocs.length, "건", causeText(causeList(rows.flatMap((r) => r.causes.map((c) => ({ cause: c.l, sev: c.sev })))), 2) || "금액·날짜 오류, 기한 없음 등", issueDocs.length ? "danger" : ""]
+    ["issue", "검산 오류·주의 문서", issueDocs.length, "건", causeText(causeList(rows.flatMap((r) => r.causes.map((c) => ({ cause: c.l, sev: c.sev })))), 2) || "금액·날짜 오류, 기한 미표기 등", issueDocs.length ? "danger" : ""]
   ];
 
   return (

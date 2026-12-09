@@ -13,7 +13,6 @@ const COPY = ["number", "bank.iban", "bank.swift", "bank.account_number", "bank.
 const money = (n) => (n == null ? "—" : n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 
 function DdayPill({ k }) {
-  if (k.estimated || k.conflict) return <span className="pill pill-warn"><Ic n="warn" />{k.conflict ? "기한 불일치 · 결제 조건과 다름" : "추정 기한 · 문서에 없음"}</span>;
   if (k.dday == null) return null;
   const txt = k.dday < 0 ? `${-k.dday}일 지남` : k.dday === 0 ? "오늘" : `D-${k.dday}`;
   return <span className={"pill " + (k.dday <= 7 ? "pill-warn" : "pill-mute")}>{txt}</span>;
@@ -43,7 +42,6 @@ function Prop({ r, iss, fixed }) {
         </> : <>
           {r.ai && <span className="ai" style={{ marginRight: 4 }}><Ic n="spark" /></span>}
           <span className={r.mono ? "mono" : undefined}><Segs segs={r.segs} text={r.v} /></span>
-          {r.est && <> <span className="pill pill-warn">추정</span></>}
           {r.dday != null && <> <span className={"date-chip" + (r.dday <= 7 ? " soon" : "")}>{r.dday < 0 ? `${-r.dday}일 지남` : `D-${r.dday}`}</span></>}
           {COPY.includes(r.f) && <CopyBtn v={plain} label={r.l} />}
         </>}

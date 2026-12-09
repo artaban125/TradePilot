@@ -157,14 +157,15 @@ export function fromResult(res, { today } = {}) {
     ? (x.payment_terms ? `결제 조건: ${termsKo}` : `품목 ${v.items.length}종`)
     : [`품목 ${v.items.length}종`, x.totals?.discount_total && Number(x.totals.discount_total) ? "할인" : null, x.totals?.freight ? "운송비" : null, x.totals?.tax_total ? "세금 포함" : null].filter(Boolean).join(" · ");
 
-  /* 핵심 기한 칸: D-day / 추정 표시 */
+  /* 핵심 기한 칸: D-day (계산한 기한도 D-day 로, '추정' 꼬리표는 12-09 뺌. 계산 근거는 칸 아래 글로) */
   // key_date.kind → 칸 경로. 발주서는 최종 선적일, 없으면 납기일(delivery_date)
   const KD_PATH = { due_date: "due_date", latest_shipment_date: "trade.latest_shipment_date", delivery_date: "delivery_date" };
   const dueRow = v.groups.flatMap((g) => g.rows).find((r) => r.f === (KD_PATH[kd.kind] || kd.kind || (isPO ? "trade.latest_shipment_date" : "due_date")));
   if (dueRow) {
     if (kd.estimated && dueRow.v == null) {
       dueRow.v = fmtDate(kd.value); dueRow.est = true; dueRow.r = `문서에 없음 · ${kd.basis}으로 계산`; dueRow.issue = "warning";
-    } else if (dueRow.v != null && v.summary.key.dday != null) dueRow.dday = v.summary.key.dday;
+    }
+    if (dueRow.v != null && v.summary.key.dday != null) dueRow.dday = v.summary.key.dday;
   }
 
   /* ---- 쉬운 해설: 문단 → [글 | 용어] 조각 ---- */
@@ -285,7 +286,7 @@ export function todoText(v, ck) {
 /* 검산 경고 → 원인 이름 (12-09). 규칙 번호는 backend validation.TITLES 와 같음 */
 const CAUSE = {
   "R-09": "금액 오류", "R-10": "금액 오류", "R-11": "금액 오류", "V-03": "금액 오류", "V-05": "금액 오류",
-  "R-12": "날짜 오류", "R-13": "기한 불일치", "V-01": "기한 없음", "V-06": "날짜 못 읽음",
+  "R-12": "날짜 오류", "R-13": "기한 불일치", "V-01": "기한 미표기", "V-06": "날짜 못 읽음",
   "R-14": "통화 오류", "R-24": "당사자 바뀜", "V-07": "이상한 문구", "V-04": "덜 읽힘"
 };
 export function causeOf(i) {
@@ -302,9 +303,9 @@ export function causeList(issues) {
   }
   return [...m.values()].sort((a, b) => (a.sev === "error" ? 0 : 1) - (b.sev === "error" ? 0 : 1));
 }
-/** 꼬리표 색: 오류 danger(빨강) · 주의 warn(주황) · '기한 없음'은 D-day 꼬리표처럼 mute(회색) (12-09) */
-export const causeTone = (c) => (c.l === "기한 없음" ? "mute" : c.sev === "error" ? "danger" : "warn");
-/** "금액 오류 2 · 기한 없음" (max 개 넘으면 "외 N") */
+/** 꼬리표 색: 오류 danger(빨강) · 주의 warn(주황) · '기한 미표기'는 D-day 꼬리표처럼 mute(회색) (12-09) */
+export const causeTone = (c) => (c.l === "기한 미표기" ? "mute" : c.sev === "error" ? "danger" : "warn");
+/** "금액 오류 2 · 기한 미표기" (max 개 넘으면 "외 N") */
 export function causeText(causes, max = 3) {
   const xs = (causes || []).slice(0, max).map((c) => c.l + (c.n > 1 ? ` ${c.n}` : ""));
   const rest = (causes || []).length - max;
