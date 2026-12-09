@@ -98,7 +98,7 @@ export function fromExtraction(x, { fileName = "" } = {}) {
         row("trade.incoterms", "인도 조건", incoText)
       ]};
 
-  const notes = { title: isPO ? "요청 사항" : "비고", rows: isPO
+  const notes = { title: "전달 사항", rows: isPO   // 12-09: 칸 이름(요청 사항·비고)과 겹치지 않게
     ? [row("instructions", "요청 사항", x.instructions), ...(nonEmpty(x.notes) ? [row("notes", "비고", x.notes)] : []), ...(nonEmpty(x.requested_by) ? [row("requested_by", "요청자", x.requested_by)] : [])]
     : [row("notes", "비고", x.notes)] };
 
