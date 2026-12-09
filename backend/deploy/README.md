@@ -4,7 +4,7 @@
 
 | 파일 | 내용 |
 |---|---|
-| `Dockerfile.backend` | pytorch 2.6.0 + CUDA 12.4 베이스, `requirements-model.txt` (서버 tp-serve 와 같은 버전), 실행에 필요한 코드만 복사 |
+| `Dockerfile.backend` | pytorch 2.6.0 + CUDA 12.4 베이스, `requirements-model.txt` (서버 tp-serve 와 같은 버전), `requirements-ocr.txt` (사진·스캔 원문 위치용 글자 인식, CPU), 실행에 필요한 코드만 복사 |
 | `Dockerfile.web` | `frontend/` 를 vite 로 빌드 → nginx 로 내보냄 (`frontend/` 파일은 고치지 않음) |
 | `nginx.conf` | `/api/…` → `backend:8000/…` (vite 개발 서버 proxy 와 같은 규칙) |
 | `docker-compose.yml` | 두 서비스, GPU 1장, 자동 재시작, 포트는 127.0.0.1 에만 (5173 화면, 8000 백엔드) |

@@ -1,0 +1,8 @@
+# 사진·스캔 원문 위치용 글자 인식 (backend/src/ocr.py, 12-09). CPU 만 씀.
+# rapidocr_onnxruntime 은 opencv-python(화면 라이브러리 libGL 필요)을 요구해서, 그 대신 headless 를 넣고 본체는 --no-deps 로 설치한다 (Dockerfile.backend)
+opencv-python-headless==5.1.0.95
+onnxruntime==1.32.0
+pyclipper==1.4.0
+shapely==2.2.0
+six==1.17.0
+tqdm

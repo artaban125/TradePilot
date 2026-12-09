@@ -5,6 +5,7 @@
  */
 import { useEffect, useState } from "react";
 import { Ic } from "../ui/icons.jsx";
+import { prefetchLines } from "../adapters/pdfBoxes.js";
 import { causeText } from "../adapters/fromResult.js";
 
 export const STEPS = [
@@ -26,11 +27,13 @@ const BANDS = [
 ];
 const CHIP_POS = [[8, 10], [52, 30], [14, 62], [50, 80]];
 
-export default function Processing({ fileName, st, stepTimes, view, pageSrc, onCancel }) {
+export default function Processing({ fileName, file, st, stepTimes, view, pageSrc, onCancel }) {
   const step = view ? 4 : Math.max(0, st?.step ?? 0);
   const queued = st?.stage === "queued" && (st?.queue ?? 0) > 0;
   const [now, setNow] = useState(Date.now());
   const [imgOk, setImgOk] = useState(false);
+  // 원문 그림이 뜨면 원문 글자(PDF 글자 층 또는 사진·스캔 OCR)를 미리 읽어 둔다 → 결과 화면에서 원문 위치가 바로 나온다 (12-09)
+  useEffect(() => { if (imgOk) prefetchLines(file, pageSrc); }, [imgOk, file, pageSrc]);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 100); return () => clearInterval(t); }, []);
   useEffect(() => { document.title = queued ? "차례 기다리는 중 · TradePilot" : step < 4 ? `${"①②③④"[step]} ${STEPS[step].t} 중 · TradePilot` : "정리 완료 · TradePilot"; }, [step, queued]);
 

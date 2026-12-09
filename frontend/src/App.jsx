@@ -224,7 +224,7 @@ export default function App() {
           </header>}
           <main className={"app-main scr-" + scr} aria-live="polite">
             {scr === "home" && <Home variant={homeVar} today={today} onUpload={openUpload} onArchive={goArchive} onOpen={openSaved} onHome={goHome} />}
-            {scr === "proc" && <Processing fileName={job?.fileName} st={st} stepTimes={stepTimes} view={view} pageSrc={pageSrc} onCancel={cancel} />}
+            {scr === "proc" && <Processing fileName={job?.fileName} file={file} st={st} stepTimes={stepTimes} view={view} pageSrc={pageSrc} onCancel={cancel} />}
             {scr === "result" && view && <Result key={job?.id || saved?.id || "demo-" + scn} v={view} pageSrc={pageSrc} file={file}
               checks={checksToCk(saved?.checks)} onCheck={onCheck} initialTab={saved?.tab} focusTodo={saved?.focus} archived={!!saved?.id} />}
             {scr === "archive" && <Archive key={arFlt || "all"} today={today} onOpen={openSaved} onUpload={openUpload} initFlt={arFlt} look={arLook} />}

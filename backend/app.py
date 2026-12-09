@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
 from contextlib import asynccontextmanager  # noqa: E402
 
-from fastapi import FastAPI, File, HTTPException, UploadFile  # noqa: E402
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.responses import FileResponse, JSONResponse  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
@@ -23,6 +23,7 @@ import archive  # noqa: E402
 import config  # noqa: E402
 import extraction  # noqa: E402
 import llm  # noqa: E402
+import ocr  # noqa: E402
 import pipeline  # noqa: E402
 from errors import PipelineError  # noqa: E402
 
@@ -101,6 +102,23 @@ def page(job_id: str):
     if not j.page_image or not Path(j.page_image).exists():
         raise HTTPException(404, "원문 이미지 없음")
     return FileResponse(j.page_image, media_type="image/png")
+
+
+@app.post("/ocr")
+async def ocr_page(request: Request):
+    """사진·스캔 원문 그림(PNG·JPG 바이트) → 글자 상자. 화면의 원문 위치 표시용 (API.md)"""
+    data = await request.body()
+    if not data:
+        raise HTTPException(400, "그림이 없어요")
+    if len(data) > config.MAX_MB * 1024 * 1024:
+        raise HTTPException(413, f"그림이 너무 커요 (최대 {config.MAX_MB:g}MB)")
+    from starlette.concurrency import run_in_threadpool
+    try:
+        return await run_in_threadpool(ocr.read, data)
+    except ocr.OcrUnavailable as e:
+        raise HTTPException(503, str(e)) from e
+    except Exception as e:  # noqa: BLE001  그림이 아니거나 깨진 파일
+        raise HTTPException(400, f"글자 인식 실패: {type(e).__name__}") from e
 
 
 @app.post("/cancel/{job_id}")

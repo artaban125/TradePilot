@@ -9,6 +9,9 @@ WORKDIR /app
 
 COPY backend/deploy/requirements-model.txt /tmp/requirements-model.txt
 RUN pip install -r /tmp/requirements-model.txt
+# 사진·스캔 원문 위치용 글자 인식 (CPU, POST /ocr)
+COPY backend/deploy/requirements-ocr.txt /tmp/requirements-ocr.txt
+RUN pip install -r /tmp/requirements-ocr.txt && pip install --no-deps rapidocr_onnxruntime==1.4.4
 
 # 실행에 필요한 코드만 (Dockerfile.backend.dockerignore 참고)
 COPY backend ./backend
