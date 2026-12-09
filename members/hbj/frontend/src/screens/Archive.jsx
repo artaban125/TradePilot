@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Ic } from "../ui/icons.jsx";
 import { toast } from "../ui/common.jsx";
-import { fromResult, causeList, causeText } from "../adapters/fromResult.js";
+import { fromResult, causeList, causeText, causeTone } from "../adapters/fromResult.js";
 import { listDocuments, deleteDocument, setChecked, onArchiveChange, clearArchive } from "../store/archive.js";
 
 const money = (n) => (n == null ? "—" : n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
@@ -29,8 +29,8 @@ const bucketOf = (t) => (t.docErr.length ? "err" : t.dday == null ? "none" : t.d
 /* 검산 원인 꼬리표: "금액 오류 2" (오류는 빨강, 주의는 노랑) */
 export function CausePills({ causes, max = 9 }) {
   const xs = causes.slice(0, max), rest = causes.length - xs.length;
-  return <>{xs.map((c) => <span key={c.l} className={"pill " + (c.sev === "error" ? "pill-danger" : "pill-warn")}>
-    <Ic n={c.sev === "error" ? "alert" : "warn"} />{c.l}{c.n > 1 ? ` ${c.n}` : ""}</span>)}
+  return <>{xs.map((c) => <span key={c.l} className={"pill pill-" + causeTone(c)}>
+    {causeTone(c) !== "mute" && <Ic n={c.sev === "error" ? "alert" : "warn"} />}{c.l}{c.n > 1 ? ` ${c.n}` : ""}</span>)}
     {rest > 0 && <span className="pill pill-mute">외 {rest}</span>}</>;
 }
 

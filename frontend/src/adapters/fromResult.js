@@ -302,6 +302,8 @@ export function causeList(issues) {
   }
   return [...m.values()].sort((a, b) => (a.sev === "error" ? 0 : 1) - (b.sev === "error" ? 0 : 1));
 }
+/** 꼬리표 색: 오류 danger(빨강) · 주의 warn(주황) · '기한 없음'은 D-day 꼬리표처럼 mute(회색) (12-09) */
+export const causeTone = (c) => (c.l === "기한 없음" ? "mute" : c.sev === "error" ? "danger" : "warn");
 /** "금액 오류 2 · 기한 없음" (max 개 넘으면 "외 N") */
 export function causeText(causes, max = 3) {
   const xs = (causes || []).slice(0, max).map((c) => c.l + (c.n > 1 ? ` ${c.n}` : ""));
