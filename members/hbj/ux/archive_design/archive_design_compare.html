@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>문서 보관함 디자인 시안 비교 (12-07)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<style>
+/* ── 공통: 지금 앱(M안 색 액자 창) 토큰 ───────────────────────────── */
+:root{
+  --frame:#c7d4ee; --bg:#f6f8fc; --surface:#fff; --surface-2:#f6f8fc; --sunken:#eef2f9;
+  --line:#e4e9f2; --line-strong:#cfd7e6; --ink:#0f172a; --ink-2:#475569; --ink-3:#7b8799;
+  --accent:#3f5bd9; --accent-soft:#eef2fb; --accent-line:#c9d4f4;
+  --ok:#157a4c; --ok-soft:#e7f5ee; --warn:#b05a06; --warn-soft:#fdf1e3; --danger:#cc2f2f; --danger-soft:#fdeeee;
+  --r-lg:14px; --r-md:10px; --r-sm:8px;
+  --font:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box} html,body{margin:0;height:100%}
+body{font:14px/1.5 var(--font);color:var(--ink);background:#e9edf5;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.num{font-variant-numeric:tabular-nums}
+
+/* 시안 고르기 막대 */
+.pick{position:sticky;top:0;z-index:20;display:flex;gap:8px;align-items:center;padding:10px 16px;background:#0f172a;color:#fff;flex-wrap:wrap}
+.pick b{margin-right:8px;font-weight:700}
+.pick button{padding:6px 12px;border-radius:999px;background:#1e293b;color:#cbd5e1;font-size:13px}
+.pick button[aria-pressed=true]{background:#fff;color:#0f172a;font-weight:700}
+.pick .hint{margin-left:auto;font-size:12px;color:#94a3b8}
+.about{max-width:1360px;margin:14px auto 0;padding:0 16px;display:grid;grid-template-columns:1.2fr 1fr;gap:12px}
+.about .box{background:#fff;border:1px solid #dfe5ef;border-radius:12px;padding:12px 16px;font-size:13px}
+.about h3{margin:0 0 4px;font-size:15px}
+.about ul{margin:4px 0 0;padding-left:18px} .about li{margin:2px 0}
+.about a{color:#3f5bd9}
+
+/* 앱 창 (M안: 바깥 색 액자 + 안쪽 흰 창) */
+.stage{max-width:1360px;margin:12px auto 40px;padding:0 16px}
+.frame{background:var(--frame);border-radius:20px;padding:10px}
+.win{background:var(--bg);border-radius:14px;overflow:hidden;min-height:760px}
+.top{display:flex;align-items:center;gap:10px;height:52px;padding:0 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.logo{font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+.logo i{width:22px;height:22px;border-radius:7px;background:var(--accent);display:inline-block}
+.top .sp{flex:1}
+.tbtn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--surface);font-size:13px;color:var(--ink-2)}
+.tbtn.on{border-color:var(--accent-line);background:var(--accent-soft);color:var(--accent);font-weight:600}
+.tbtn .c{min-width:18px;height:18px;border-radius:9px;background:var(--accent);color:#fff;font-size:11px;display:inline-grid;place-items:center;padding:0 5px}
+.tbtn.dim{opacity:.45}
+.secure{font-size:12px;color:var(--ink-3);margin-left:6px}
+
+.page{padding:24px 28px 40px;max-width:1180px;margin:0 auto}
+.ic{width:16px;height:16px;display:inline-block;vertical-align:-3px}
+.muted{color:var(--ink-3)}
+
+/* 공통 작은 부품 */
+.pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.p-acc{background:var(--accent-soft);color:var(--accent)}
+.p-warn{background:var(--warn-soft);color:var(--warn)}
+.p-dan{background:var(--danger-soft);color:var(--danger)}
+.p-ok{background:var(--ok-soft);color:var(--ok)}
+.p-mute{background:var(--sunken);color:var(--ink-2)}
+
+/* =====================================================================
+   A. Stripe형 — 상태 카드가 곧 거르기 탭, 촘촘한 업무 표
+   ===================================================================== */
+.vA .hd{display:flex;align-items:flex-end;gap:16px;margin-bottom:18px}
+.vA h1{margin:0;font-size:26px;letter-spacing:-.02em}
+.vA .sub{color:var(--ink-3);font-size:13px;margin-top:2px}
+.vA .srch{margin-left:auto;width:300px;height:34px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--ink-3);font-size:13px}
+.vA .tabs{display:flex;gap:20px;border-bottom:1px solid var(--line);margin-bottom:16px;font-size:14px}
+.vA .tabs span{padding:8px 0;color:var(--ink-2)} .vA .tabs .on{color:var(--accent);font-weight:700;box-shadow:inset 0 -2px var(--accent)}
+.vA .cards{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:16px}
+.vA .cards button{text-align:left;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);padding:10px 12px}
+.vA .cards button.on{border:2px solid var(--accent);padding:9px 11px}
+.vA .cards .k{font-size:12.5px;color:var(--ink-2)} .vA .cards .v{font-size:18px;font-weight:700;margin-top:2px}
+.vA .cards .on .k{color:var(--accent);font-weight:600}
+.vA table{width:100%;border-collapse:collapse;background:var(--surface);font-size:13px}
+.vA th{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);text-align:left;font-weight:700;padding:8px 10px;border-bottom:1px solid var(--line)}
+.vA td{padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.vA tr:hover td{background:#f8faff}
+.vA td.amt{font-weight:700;text-align:right} .vA td.amt small{color:var(--ink-3);font-weight:500;margin-left:4px}
+.vA td.f{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;color:var(--ink)}
+.vA .prog{display:inline-flex;align-items:center;gap:6px;color:var(--ink-2)}
+.vA .bar{width:56px;height:5px;border-radius:3px;background:var(--sunken);overflow:hidden}.vA .bar i{display:block;height:100%;background:var(--accent)}
+.vA .foot{display:flex;justify-content:space-between;color:var(--ink-3);font-size:12.5px;padding:10px 2px}
+.vA .tk{background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.vA .tk .g{padding:8px 12px;font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--ink-3);background:var(--surface-2);border-bottom:1px solid var(--line)}
+.vA .tk .r{display:grid;grid-template-columns:20px 1fr auto auto;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line);font-size:13px}
+.vA .cb{width:15px;height:15px;border:1.5px solid var(--line-strong);border-radius:4px}
+
+/* =====================================================================
+   B. Mercury형 — 조용한 원장. 넓은 여백, 날짜를 왼쪽에 한 번만, 머리글자 동그라미
+   ===================================================================== */
+.vB{--bg:#fbfbfd}
+.vB .page{max-width:1080px}
+.vB h1{font-size:34px;font-weight:500;letter-spacing:-.03em;margin:6px 0 4px}
+.vB .sub{color:var(--ink-3);font-size:14px}
+.vB .row1{display:flex;align-items:center;gap:12px;margin:22px 0 14px}
+.vB .chip{height:32px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:13px;color:var(--ink-2)}
+.vB .chip.on{background:#1c1f2e;color:#fff;border-color:#1c1f2e}
+.vB .row1 .r{margin-left:auto;color:var(--ink-3);font-size:13px}
+.vB .kp{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:24px 0 8px}
+.vB .kp div{padding:4px 0}
+.vB .kp .k{font-size:13px;color:var(--ink-3)} .vB .kp .v{font-size:30px;font-weight:400;letter-spacing:-.02em}
+.vB .kp .v small{font-size:15px;color:var(--ink-3);margin-left:3px}
+.vB .list{border-top:1px solid var(--line)}
+.vB .it{display:grid;grid-template-columns:80px 36px 1fr 240px 150px 120px;align-items:center;gap:12px;height:60px;border-bottom:1px solid var(--line);font-size:14px}
+.vB .it .d{color:var(--ink-3);font-size:13px}
+.vB .av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#5b6475;background:#eceff5}
+.vB .it .n b{font-weight:500} .vB .it .n .m{font-size:12.5px;color:var(--ink-3)}
+.vB .amt{text-align:right;font-size:15px} .vB .amt sup{font-size:10px;margin-left:1px;vertical-align:5px}
+.vB .tag{white-space:nowrap;font-size:12px;color:var(--ink-3);background:#f1f3f8;border-radius:6px;padding:2px 8px}
+.vB .tag.w{color:#9a5a12;background:#fbf1e4} .vB .tag.d{color:#b53a3a;background:#fbecec}
+.vB .tk .g{margin:26px 0 6px;font-size:13px;color:var(--ink-3)}
+.vB .tk .r{display:grid;grid-template-columns:24px 1fr 160px 110px;gap:12px;align-items:center;height:52px;border-bottom:1px solid var(--line)}
+.vB .cb{width:18px;height:18px;border-radius:50%;border:1.5px solid #c3c9d6}
+
+/* =====================================================================
+   C. Superlist·Things형 — 부드러운 둥근 카드, 할 일이 주인공, 오른쪽 상세
+   ===================================================================== */
+.vC{--bg:#f5f4fb;--accent:#5b5bd6;--accent-soft:#ecebfb}
+.vC .page{max-width:1180px;display:grid;grid-template-columns:1fr 340px;gap:20px}
+.vC h1{font-size:40px;font-weight:800;letter-spacing:-.035em;margin:0 0 12px}
+.vC .ask{display:flex;align-items:center;gap:10px;height:44px;padding:0 16px;border-radius:14px;background:#e9e7fa;color:#6b68b8;font-size:14px;margin-bottom:16px}
+.vC .seg{display:inline-flex;padding:3px;border-radius:12px;background:#ebe9f6;margin-bottom:14px}
+.vC .seg span{padding:6px 14px;border-radius:9px;font-size:13px;color:#6b6890}
+.vC .seg .on{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.vC .grp{margin:14px 0 6px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px}
+.vC .grp i{width:8px;height:8px;border-radius:50%}
+.vC .t{display:grid;grid-template-columns:22px 1fr auto;gap:12px;align-items:start;padding:11px 14px;border-radius:14px;background:#fff;margin-bottom:6px;box-shadow:0 1px 2px rgba(30,20,90,.04)}
+.vC .t.sel{outline:2px solid var(--accent)}
+.vC .cb{width:20px;height:20px;border-radius:50%;border:2px solid #c9c6e6;margin-top:1px}
+.vC .t .s{font-size:12.5px;color:#8a87a8;margin-top:2px;display:flex;gap:6px;align-items:center}
+.vC .t .s .doc{color:var(--accent)}
+.vC .due{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:#f1f0fa;color:#6b6890}
+.vC .due.soon{background:#fff1e2;color:#b25c0a} .vC .due.late{background:#ffe8e8;color:#c03535}
+.vC .side{background:#fff;border-radius:18px;padding:18px;align-self:start;box-shadow:0 1px 2px rgba(30,20,90,.05)}
+.vC .side h3{margin:0 0 2px;font-size:16px} .vC .side .m{color:#8a87a8;font-size:13px}
+.vC .paper{height:170px;border-radius:12px;background:#f7f6fd;margin:14px 0;display:grid;place-items:center}
+.vC .kv{display:grid;grid-template-columns:90px 1fr;gap:6px 10px;font-size:13px} .vC .kv span{color:#8a87a8}
+.vC .docs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vC .dc{background:#fff;border-radius:16px;padding:14px}
+.vC .dc b{display:block;font-size:14px} .vC .dc .m{font-size:12.5px;color:#8a87a8}
+.vC .ring{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12.5px;color:#6b6890}
+
+/* =====================================================================
+   D. Pitch·Drive형 — 원문 1쪽 미리보기 카드 갤러리
+   ===================================================================== */
+.vD{--bg:#f7f8fa}
+.vD .hd{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+.vD h1{margin:0;font-size:26px;letter-spacing:-.02em}
+.vD .srch{margin-left:auto;width:280px;height:36px;border-radius:10px;background:#eef1f6;display:flex;align-items:center;padding:0 12px;color:var(--ink-3);font-size:13px}
+.vD .qa{display:flex;gap:10px;margin:16px 0 18px}
+.vD .qa div{flex:1;display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px 14px}
+.vD .qa .ic2{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:800}
+.vD .qa b{display:block;font-size:14px}.vD .qa span{font-size:12.5px;color:var(--ink-3)}
+.vD .seg{display:inline-flex;gap:4px;padding:3px;background:#eef1f6;border-radius:10px;margin-bottom:14px}
+.vD .seg span{padding:5px 12px;border-radius:8px;font-size:13px;color:var(--ink-2)} .vD .seg .on{background:#fff;font-weight:700;color:var(--ink)}
+.vD .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.vD .card .th{position:relative;height:200px;border-radius:12px;background:#e8ecf3;overflow:hidden;display:flex;justify-content:center;align-items:flex-end;border:1px solid var(--line)}
+.vD .sheet{width:72%;height:88%;background:#fff;border-radius:3px 3px 0 0;box-shadow:0 2px 10px rgba(15,23,42,.10);padding:12px;display:flex;flex-direction:column;gap:5px}
+.vD .sheet i{display:block;height:5px;border-radius:2px;background:#e3e7ee}
+.vD .sheet i.h{height:9px;width:55%;background:#c8cfdb}
+.vD .sheet.scan{filter:grayscale(1) contrast(.9);transform:rotate(-1.4deg);background:#f4f2ec}
+.vD .th .badge{position:absolute;left:10px;top:10px}
+.vD .th .dday{position:absolute;right:10px;top:10px}
+.vD .card .t{margin-top:10px;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vD .card .m{font-size:12.5px;color:var(--ink-3);display:flex;gap:6px;align-items:center}
+.vD .card .pg{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2);margin-top:6px}
+.vD .bar{flex:1;height:4px;border-radius:2px;background:#e6e9ef;overflow:hidden}.vD .bar i{display:block;height:100%;background:var(--accent)}
+
+/* =====================================================================
+   E. Attio·Linear형 — 고밀도 데이터 그리드, 왼쪽 보기 목록
+   ===================================================================== */
+.vE{--bg:#fff;--line:#eceef2}
+.vE .page{max-width:none;padding:0;display:grid;grid-template-columns:220px 1fr;min-height:708px}
+.vE .nav{border-right:1px solid var(--line);padding:14px 10px;background:#fbfbfc;font-size:13px}
+.vE .nav .h{font-size:11px;color:var(--ink-3);font-weight:600;padding:10px 8px 4px}
+.vE .nav a{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;color:var(--ink-2)}
+.vE .nav a.on{background:#eef0f4;color:var(--ink);font-weight:600}
+.vE .nav a .c{margin-left:auto;color:var(--ink-3);font-size:12px}
+.vE .nav .sq{width:14px;height:14px;border-radius:4px}
+.vE .main{display:flex;flex-direction:column}
+.vE .bar1{display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-bottom:1px solid var(--line);font-size:13px}
+.vE .bar1 b{font-weight:600}
+.vE .btn{height:28px;padding:0 10px;border:1px solid var(--line);border-radius:7px;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-2);background:#fff}
+.vE .btn.p{background:var(--accent);color:#fff;border-color:var(--accent)}
+.vE .bar2{display:flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--ink-3)}
+.vE table{border-collapse:collapse;width:100%;font-size:13px}
+.vE th{height:34px;text-align:left;font-weight:500;color:var(--ink-3);font-size:12px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:0 10px;white-space:nowrap}
+.vE td{height:38px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:0 10px;white-space:nowrap}
+.vE tr:hover td{background:#fafbfc}
+.vE td.n{display:flex;align-items:center;gap:8px;height:38px}
+.vE .fi{width:18px;height:18px;border-radius:4px;display:inline-grid;place-items:center;font-size:9px;font-weight:800;color:#fff}
+.vE .amt{text-align:right}
+.vE .st{display:inline-flex;align-items:center;gap:6px}.vE .st i{width:8px;height:8px;border-radius:50%}
+.vE .ring{width:14px;height:14px;border-radius:50%;display:inline-block}
+.vE .cnt{padding:8px 14px;color:var(--ink-3);font-size:12px}
+</style>
+</head>
+<body>
+
+<div class="pick" role="toolbar" aria-label="시안 고르기">
+  <b>문서 보관함 디자인 시안</b>
+  <button data-v="A" aria-pressed="true">A · Stripe 상태 카드 표</button>
+  <button data-v="B" aria-pressed="false">B · Mercury 조용한 원장</button>
+  <button data-v="C" aria-pressed="false">C · Superlist·Things 할 일 카드</button>
+  <button data-v="D" aria-pressed="false">D · Pitch·Drive 미리보기 갤러리</button>
+  <button data-v="E" aria-pressed="false">E · Attio·Linear 데이터 그리드</button>
+  <span class="hint">숫자키 1~5로도 바꿔요 · 데이터는 예시</span>
+</div>
+
+<div class="about" id="about"></div>
+
+<div class="stage">
+  <div class="frame"><div class="win" id="win"></div></div>
+</div>
+
+<script>
+/* ── 예시 데이터 (시연 문서 6건) ── */
+const DOCS = [
+  {f:"INV-24-0917_AtlasCycles.pdf", kind:"inv", badge:"상업 송장", party:"Atlas Cycles Ltd.", num:"INV-24-0917", total:15691.93, cur:"GBP", keyL:"결제 기한", key:"2024.10.21", dd:7, err:1, warn:1, todo:9, done:3, at:"12.07 10:12", day:"12월 7일"},
+  {f:"PO-GBR-24-0457.pdf", kind:"po", badge:"발주서", party:"Greenway Bikes GmbH", num:"PO-GBR-24-0457", total:48210.00, cur:"EUR", keyL:"최종 선적일", key:"2024.10.30", dd:16, err:0, warn:1, todo:7, done:0, at:"12.07 09:58", day:"12월 7일"},
+  {f:"INV-24-0917_net15.pdf", kind:"inv", badge:"상업 송장", party:"Atlas Cycles Ltd.", num:"INV-24-0917", total:15691.93, cur:"GBP", keyL:"결제 기한", key:"2024.10.12", dd:-2, err:0, warn:0, todo:6, done:6, at:"12.06 17:40", day:"12월 6일"},
+  {f:"INV-24-0917_rev.pdf", kind:"inv", badge:"상업 송장", party:"Atlas Cycles Ltd.", num:"INV-24-0917-R1", total:15402.10, cur:"GBP", keyL:"결제 기한", key:"2024.10.18", dd:4, err:2, warn:0, todo:8, done:1, at:"12.06 16:05", day:"12월 6일"},
+  {f:"PO-GBR-24-0457_스캔.jpg", kind:"po", badge:"발주서", party:"Greenway Bikes GmbH", num:"PO-GBR-24-0457", total:48210.00, cur:"EUR", keyL:"납기일", key:"—", dd:null, est:true, err:0, warn:2, todo:5, done:0, at:"12.05 11:20", day:"12월 5일", scan:true},
+  {f:"INV-24-0917_AtlasCycles_사진.jpg", kind:"inv", badge:"상업 송장", party:"Atlas Cycles Ltd.", num:"INV-24-0917", total:15691.93, cur:"GBP", keyL:"결제 기한", key:"2024.10.21", dd:7, err:0, warn:1, todo:9, done:9, at:"12.05 10:02", day:"12월 5일", scan:true},
+];
+const TASKS = [
+  {t:"INV-24-0917-R1 금액 차이 확인 요청하기", doc:"INV-24-0917_rev.pdf", dd:-1, due:"10/13", imp:1, chk:1},
+  {t:"15,691.93 GBP를 NatWest 계좌로 송금하기", doc:"INV-24-0917_AtlasCycles.pdf", dd:7, due:"10/21", imp:1},
+  {t:"원산지 증명서(EUR.1) 받아 두기", doc:"INV-24-0917_AtlasCycles.pdf", dd:5, due:"10/19"},
+  {t:"수정 송장 세금 계산 다시 보기", doc:"INV-24-0917_rev.pdf", dd:4, due:"10/18", chk:1},
+  {t:"선적 전 포장 명세서 보내기", doc:"PO-GBR-24-0457.pdf", dd:16, due:"10/30"},
+  {t:"Incoterms FCA 인도 장소 확인", doc:"PO-GBR-24-0457.pdf", dd:null, chk:1},
+  {t:"스캔본 납기일이 안 보여요 — 원본 다시 받기", doc:"PO-GBR-24-0457_스캔.jpg", dd:null, imp:1},
+];
+const money = n => n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const dtx = d => d==null ? "" : d<0 ? `${-d}일 지남` : d===0 ? "오늘" : `D-${d}`;
+const ddPill = (r) => r.est ? `<span class="pill p-warn">추정</span>` : r.dd==null ? "" : `<span class="pill ${r.dd<0?'p-dan':r.dd<=7?'p-warn':'p-mute'}">${dtx(r.dd)}</span>`;
+const issuePill = r => (r.err+r.warn) ? `<span class="pill ${r.err?'p-dan':'p-warn'}">확인 필요 ${r.err+r.warn}</span>` : `<span class="pill p-ok">이상 없음</span>`;
+const openT = DOCS.reduce((s,r)=>s+r.todo-r.done,0);
+const soon = TASKS.filter(t=>t.dd!=null&&t.dd<=7).length;
+const issueDocs = DOCS.filter(r=>r.err+r.warn).length;
+const pct = r => Math.round(r.done/r.todo*100);
+const initials = s => s.split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase();
+const bucket = t => t.dd==null?"기한 없음":t.dd<0?"기한 지남":t.dd<=7?"7일 이내":"그 뒤";
+const groups = () => ["기한 지남","7일 이내","그 뒤","기한 없음"].map(g=>[g,TASKS.filter(t=>bucket(t)===g)]).filter(([,a])=>a.length);
+
+const TOP = `<div class="top"><span class="logo"><i></i>TradePilot</span><span class="sp"></span>
+  <span class="tbtn">⤒ 문서 불러오기</span><span class="tbtn on">▤ 문서 보관함 <span class="c">${openT}</span></span><span class="tbtn dim">⎙ 인쇄·PDF</span>
+  <span class="secure">🔒 사내 서버에서만 처리</span></div>`;
+
+/* ── 시안별 화면 ── */
+const V = {};
+
+V.A = { name:"A · Stripe형 상태 카드 표",
+ refs:[["Stripe Billing › Invoices","https://www.saasframe.io/examples/stripe-invoices-dashboard"],["Checkout.com Payments","https://www.saasframe.io/examples/checkout-com-payments-dashboard"],["Copperx Payment links","https://www.saasframe.io/examples/copperx-payment-links-table"]],
+ take:["요약 숫자 카드가 곧 거르기 버튼(누르면 테두리 강조) — 지금 '요약 카드 3개 + 칩 5개'를 한 줄로 합침","작은 대문자 열 머리, 금액 오른쪽 정렬·굵게, 통화는 흐리게","줄마다 상태 알약 한 개, 아래 '결과 n건'"],
+ feel:"업무 도구다운 단단함. 한 화면에 문서가 가장 많이 보임. 대신 차갑고 화면이 빽빽함.",
+ html:()=>`<div class="page vA">
+  <div class="hd"><div><h1>문서 보관함</h1><div class="sub">시연 문서만 서버에 저장돼요 · 분석한 문서 ${DOCS.length}건</div></div><div class="srch">🔍 파일 이름 · 번호 · 거래처 검색</div></div>
+  <div class="tabs"><span class="on">문서 ${DOCS.length}</span><span>남은 할 일 ${openT}</span></div>
+  <div class="cards">
+   <button class="on"><div class="k">전체</div><div class="v num">${DOCS.length}</div></button>
+   <button><div class="k">할 일 남음</div><div class="v num">${DOCS.filter(r=>r.todo>r.done).length}</div></button>
+   <button><div class="k">기한 7일 이내</div><div class="v num">${soon}</div></button>
+   <button><div class="k">확인 필요</div><div class="v num" style="color:var(--danger)">${issueDocs}</div></button>
+   <button><div class="k">모두 완료</div><div class="v num">${DOCS.filter(r=>r.todo===r.done).length}</div></button>
+  </div>
+  <table><thead><tr><th style="text-align:right">총액</th><th>상태</th><th>파일</th><th>종류</th><th>거래처</th><th>핵심 날짜</th><th>할 일</th><th>분석</th></tr></thead><tbody>
+  ${DOCS.map(r=>`<tr><td class="amt num">${money(r.total)}<small>${r.cur}</small></td><td>${issuePill(r)}</td><td class="f">${r.f}</td><td><span class="pill p-acc">${r.badge}</span></td><td>${r.party}</td>
+   <td><span class="num">${r.keyL} ${r.key}</span> ${ddPill(r)}</td><td><span class="prog"><span class="bar"><i style="width:${pct(r)}%"></i></span><span class="num">${r.done}/${r.todo}</span></span></td><td class="muted num">${r.at}</td></tr>`).join("")}
+  </tbody></table>
+  <div class="foot"><span>결과 ${DOCS.length}건</span><span>보관함 비우기</span></div>
+  <div class="tabs" style="margin-top:22px"><span class="on">남은 할 일 미리보기</span></div>
+  <div class="tk">${groups().slice(0,2).map(([g,a])=>`<div class="g">${g} · ${a.length}</div>${a.map(t=>`<div class="r"><span class="cb"></span><span>${t.t}</span><span class="muted">${t.doc}</span>${t.dd!=null?`<span class="pill ${t.dd<0?'p-dan':'p-warn'}">${dtx(t.dd)} · ${t.due}</span>`:"<span></span>"}</div>`).join("")}`).join("")}</div>
+ </div>`};
+
+V.B = { name:"B · Mercury형 조용한 원장",
+ refs:[["Mercury Transactions","https://www.saasframe.io/examples/mercury-transactions-dashboard"],["Mercury Dashboard","https://www.saasframe.io/examples/mercury-dashboard"],["Wise Home","https://www.saasframe.io/examples/wise-dashboard"]],
+ take:["큰 숫자 3개를 카드 없이 글자로만(테두리 없음)","날짜는 왼쪽에 하루 한 번만, 거래처는 머리글자 동그라미","금액 소수점 아래를 작게(15,691.<sup>93</sup>) — 금액 읽기가 쉬움","줄 높이 60px, 칸 사이 선 하나"],
+ feel:"차분하고 고급스러움(금융 앱 느낌). 지금 M안 색과 가장 잘 어울림. 대신 한 화면에 보이는 문서 수가 적음.",
+ html:()=>{let last="";return `<div class="page vB">
+  <div class="sub">시연 문서만 저장돼요</div><h1>문서 보관함</h1>
+  <div class="kp"><div><div class="k">남은 할 일</div><div class="v num">${openT}<small>개</small></div></div><div><div class="k">기한 7일 이내</div><div class="v num">${soon}<small>개</small></div></div><div><div class="k">확인 필요 문서</div><div class="v num">${issueDocs}<small>건</small></div></div></div>
+  <div class="row1"><button class="chip on">문서 ${DOCS.length}</button><button class="chip">남은 할 일 ${openT}</button><span style="width:12px"></span><button class="chip">＋ 거르기</button><span class="r">1–${DOCS.length} / ${DOCS.length}</span></div>
+  <div class="list">${DOCS.map(r=>{const d=r.day===last?"":r.day;last=r.day;const [i,f]=money(r.total).split(".");return `<div class="it"><span class="d">${d}</span><span class="av">${initials(r.party)}</span>
+   <span class="n"><b>${r.f}</b><div class="m">${r.badge} · ${r.party}</div></span>
+   <span class="muted" style="font-size:13px">${r.keyL} <span class="num" style="color:var(--ink)">${r.key}</span> ${r.est?'<span class="tag w">추정</span>':r.dd!=null?`<span class="tag ${r.dd<0?'d':r.dd<=7?'w':''}">${dtx(r.dd)}</span>`:""}</span>
+   <span class="amt num">${i}.<sup>${f}</sup> <span class="muted" style="font-size:12px">${r.cur}</span></span>
+   <span style="text-align:right">${(r.err+r.warn)?`<span class="tag ${r.err?'d':'w'}">확인 필요 ${r.err+r.warn}</span>`:`<span class="tag">할 일 ${r.done}/${r.todo}</span>`}</span></div>`}).join("")}</div>
+  <div class="tk">${groups().slice(0,2).map(([g,a])=>`<div class="g">${g}</div>${a.map(t=>`<div class="r"><span class="cb"></span><span>${t.t}</span><span class="muted" style="font-size:13px">${t.doc}</span><span class="num" style="text-align:right">${t.dd!=null?`${dtx(t.dd)} · ${t.due}`:""}</span></div>`).join("")}`).join("")}</div>
+ </div>`}};
+
+V.C = { name:"C · Superlist·Things형 할 일 카드",
+ refs:[["Superlist Inbox","https://www.saasframe.io/examples/superlist-inbox"],["Superlist Tasks","https://www.saasframe.io/examples/superlist-checklist"],["Things 3","https://culturedcode.com/things/"],["Height Tasks","https://www.saasframe.io/examples/height-tasks-list"]],
+ take:["아주 큰 제목 + 둥근 검색 상자(연보라)","할 일 한 줄 = 둥근 흰 카드, 동그란 체크, 아래 작은 글씨로 '문서 이름'","기한 묶음 이름 앞에 색 점","오른쪽에 고른 할 일의 문서 요약(원문 미리보기·핵심 칸)"],
+ feel:"친근하고 부드러움. '남은 할 일'이 화면의 주인공이 됨. 대신 보라 톤이 지금 M안(남색)과 살짝 다르고, 문서 목록은 카드 2열로 밀림.",
+ html:()=>`<div class="page vC"><div>
+  <h1>문서 보관함</h1>
+  <div class="ask">🔍 할 일 · 문서 이름 · 거래처로 찾기</div>
+  <div class="seg"><span class="on">남은 할 일 ${openT}</span><span>문서 ${DOCS.length}</span><span>완료한 일</span></div>
+  ${groups().map(([g,a])=>`<div class="grp"><i style="background:${g==='기한 지남'?'#e5484d':g==='7일 이내'?'#f5a524':g==='그 뒤'?'#5b5bd6':'#b9b6d3'}"></i>${g} <span class="muted">${a.length}</span></div>
+   ${a.map((t,i)=>`<div class="t${g==='7일 이내'&&i===0?' sel':''}"><span class="cb"></span><div><div>${t.t}</div><div class="s"><span class="doc">📄 ${t.doc}</span>${t.imp?'· 중요':''}${t.chk?' · 확인 필요':''}</div></div>${t.dd!=null?`<span class="due ${t.dd<0?'late':t.dd<=7?'soon':''}">${dtx(t.dd)} · ${t.due}</span>`:'<span></span>'}</div>`).join("")}`).join("")}
+  <div class="grp" style="margin-top:22px">문서 ${DOCS.length}</div>
+  <div class="docs">${DOCS.slice(0,4).map(r=>`<div class="dc"><b>${r.f}</b><div class="m">${r.badge} · ${r.party}</div><div class="ring"><svg width="18" height="18" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" fill="none" stroke="#ecebfb" stroke-width="5"/><circle cx="18" cy="18" r="15" fill="none" stroke="#5b5bd6" stroke-width="5" stroke-dasharray="${pct(r)*0.94} 100" transform="rotate(-90 18 18)"/></svg>할 일 ${r.done}/${r.todo} ${ddPill(r)}</div></div>`).join("")}</div>
+ </div>
+ <aside class="side"><h3>INV-24-0917_AtlasCycles.pdf</h3><div class="m">상업 송장 · Atlas Cycles Ltd.</div>
+  <div class="paper"><div style="width:58%;height:82%;background:#fff;border-radius:4px;box-shadow:0 2px 8px rgba(30,20,90,.10)"></div></div>
+  <div class="kv"><span>총액</span><b class="num">15,691.93 GBP</b><span>결제 기한</span><b class="num">2024.10.21 · D-7</b><span>확인 필요</span><b style="color:#c03535">2건</b><span>할 일</span><b>3 / 9 완료</b></div>
+  <button style="margin-top:14px;width:100%;height:38px;border-radius:12px;background:var(--accent);color:#fff;font-weight:700">결과 화면 열기</button></aside>
+ </div>`};
+
+V.D = { name:"D · Pitch·Drive형 미리보기 갤러리",
+ refs:[["Pitch Recents","https://www.saasframe.io/examples/pitch-dashboard"],["Hygraph(GraphCMS) 자산 격자","https://www.saasframe.io/examples/graphcms-media-asset-library-grid"],["Google Drive·Dropbox 최근 파일","https://drive.google.com"]],
+ take:["문서마다 원문 1쪽 미리보기 카드(서버에 저장하는 page.png를 그대로 씀)","미리보기 위 왼쪽에 종류 배지, 오른쪽에 D-day","카드 아래 파일 이름 · 거래처 · 할 일 진행 막대","위쪽 '바로 하기' 큰 버튼 3개(Pitch 'Start new' 줄)"],
+ feel:"가장 시각적이고 '보관함' 느낌이 강함. 스캔·사진 문서가 기울어진 종이로 바로 구분됨. 대신 금액·기한 비교는 표보다 느림.",
+ html:()=>`<div class="page vD">
+  <div class="hd"><h1>문서 보관함</h1><span class="muted" style="font-size:13px">시연 문서 ${DOCS.length}건 · 남은 할 일 ${openT}개</span><div class="srch">🔍 파일 이름 · 번호 · 거래처</div></div>
+  <div class="qa">
+   <div><span class="ic2" style="background:#eef2fb;color:#3f5bd9">${openT}</span><span><b>남은 할 일 보기</b><span>문서 ${DOCS.filter(r=>r.todo>r.done).length}건에 걸쳐 있어요</span></span></div>
+   <div><span class="ic2" style="background:#fdf1e3;color:#b05a06">${soon}</span><span><b>기한 7일 이내</b><span>기한 지난 일 1개 포함</span></span></div>
+   <div><span class="ic2" style="background:#fdeeee;color:#cc2f2f">${issueDocs}</span><span><b>확인 필요 문서</b><span>금액·기한 경고</span></span></div>
+  </div>
+  <div class="seg"><span class="on">전체</span><span>할 일 남음</span><span>확인 필요</span><span>송장</span><span>발주서</span></div>
+  <div class="grid">${DOCS.map(r=>`<div class="card"><div class="th"><span class="pill p-acc badge">${r.badge}</span><span class="dday">${ddPill(r)}</span>
+   <div class="sheet${r.scan?' scan':''}"><i class="h"></i><i style="width:40%"></i><i></i><i></i><i style="width:80%"></i><i></i><i style="width:65%"></i><i></i><i style="width:50%"></i></div></div>
+   <div class="t">${r.f}</div><div class="m">${r.party} · <span class="num">${money(r.total)} ${r.cur}</span></div>
+   <div class="pg"><span class="bar"><i style="width:${pct(r)}%"></i></span><span class="num">${r.done}/${r.todo}</span>${(r.err+r.warn)?`<span class="pill ${r.err?'p-dan':'p-warn'}" style="height:18px">확인 ${r.err+r.warn}</span>`:''}</div></div>`).join("")}</div>
+ </div>`};
+
+V.E = { name:"E · Attio·Linear형 데이터 그리드",
+ refs:[["Attio Companies 표","https://www.saasframe.io/examples/attio-companies-table"],["Linear My issues","https://linear.app"],["Latent 검토 대기열","https://www.saasframe.io/examples/latent-review-queue"]],
+ take:["왼쪽에 '보기' 목록(전체·할 일 남음·확인 필요·송장·발주서·남은 할 일)과 개수","칸마다 세로선이 있는 스프레드시트형 표, 열 머리 아이콘","파일 종류 작은 색 아이콘, 상태는 색 점 + 글자","위 막대: 정렬 기준·거르기·보기 설정, 아래 '6 count'"],
+ feel:"정보량 최고, 전문가용. 문서가 수십 건으로 늘어도 버팀. 대신 시연에서 처음 보는 사람에게는 딱딱하고, 지금 앱의 3단 배치와 성격이 다름.",
+ html:()=>`<div class="page vE">
+  <nav class="nav"><div class="h">문서 보관함</div>
+   <a class="on"><span class="sq" style="background:#3f5bd9"></span>전체 문서<span class="c">${DOCS.length}</span></a>
+   <a><span class="sq" style="background:#8b5cf6"></span>할 일 남음<span class="c">${DOCS.filter(r=>r.todo>r.done).length}</span></a>
+   <a><span class="sq" style="background:#e5484d"></span>확인 필요<span class="c">${issueDocs}</span></a>
+   <div class="h">종류</div><a>📄 상업 송장<span class="c">${DOCS.filter(r=>r.kind==='inv').length}</span></a><a>📋 발주서<span class="c">${DOCS.filter(r=>r.kind==='po').length}</span></a>
+   <div class="h">할 일</div><a>☐ 남은 할 일<span class="c">${openT}</span></a><a>⏰ 기한 7일 이내<span class="c">${soon}</span></a></nav>
+  <div class="main">
+   <div class="bar1"><b>전체 문서</b><span class="muted">▾</span><span style="flex:1"></span><span class="btn">⇅ 최근 분석순</span><span class="btn">⚲ 거르기</span><span class="btn">⚙ 보기 설정</span><span class="btn p">⤒ 문서 불러오기</span></div>
+   <div class="bar2">🔍 파일 이름 · 번호 · 거래처 검색</div>
+   <table><thead><tr><th>파일</th><th>종류</th><th>거래처</th><th>번호</th><th style="text-align:right">총액</th><th>핵심 날짜</th><th>상태</th><th>할 일</th><th>분석</th></tr></thead><tbody>
+   ${DOCS.map(r=>`<tr><td class="n"><span class="fi" style="background:${r.scan?'#64748b':r.kind==='inv'?'#3f5bd9':'#0e9f6e'}">${r.scan?'IMG':'PDF'}</span>${r.f}</td><td>${r.badge}</td><td>${r.party}</td><td class="num muted">${r.num}</td><td class="amt num">${money(r.total)} <span class="muted">${r.cur}</span></td>
+    <td class="num">${r.key} <span class="muted">${r.est?'추정':dtx(r.dd)}</span></td>
+    <td><span class="st"><i style="background:${r.err?'#e5484d':r.warn?'#f5a524':'#30a46c'}"></i>${r.err?'오류':r.warn?'확인 필요':'정상'}</span></td>
+    <td><span class="ring" style="background:conic-gradient(#3f5bd9 ${pct(r)}%,#e6e9ef 0)"></span> <span class="num">${r.done}/${r.todo}</span></td><td class="muted num">${r.at}</td></tr>`).join("")}
+   </tbody></table><div class="cnt">${DOCS.length} count</div></div>
+ </div>`};
+
+/* ── 바꾸기 ── */
+const win = document.getElementById("win"), about = document.getElementById("about");
+function show(k){
+  const v=V[k];
+  document.querySelectorAll(".pick button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===k));
+  win.className="win v"+k; win.innerHTML=TOP+v.html();
+  win.classList.add("v"+k);
+  about.innerHTML=`<div class="box"><h3>${v.name}</h3><div>${v.feel}</div><div style="margin-top:6px"><b>참고 화면</b> · ${v.refs.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join(" · ")}</div></div>
+   <div class="box"><b>가져온 것</b><ul>${v.take.map(x=>`<li>${x}</li>`).join("")}</ul></div>`;
+  history.replaceState(null,"","#"+k);
+}
+document.querySelectorAll(".pick button").forEach(b=>b.onclick=()=>show(b.dataset.v));
+addEventListener("keydown",e=>{const k="ABCDE"["12345".indexOf(e.key)];if(k)show(k)});
+show((location.hash||"#A").slice(1).toUpperCase().replace(/[^A-E]/,"A")||"A");
+</script>
+</body>
+</html>
