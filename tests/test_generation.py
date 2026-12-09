@@ -249,3 +249,8 @@ class Review1209(unittest.TestCase):
         t = "**발주처는 최종 선적일과 납기일을 확인해 주세요.** 발주처는 주문서에 서명해 달라고 요청했습니다."
         self.assertEqual(G.ASK_BUYER.sub(r"발주처에 \1확인해 주세요", t),
                          "**발주처에 최종 선적일과 납기일을 확인해 주세요.** 발주처는 주문서에 서명해 달라고 요청했습니다.")
+
+    def test_pay_base(self):
+        self.assertEqual(G.pay_base("45일 이내 지급"), "송장 날짜부터 45일 이내 지급")
+        self.assertEqual(G.pay_base("송장 발행일부터 60일 이내 지급"), "송장 발행일부터 60일 이내 지급")
+        self.assertEqual(G.pay_base("선하증권 발행 후 30일 이내 지급"), "선하증권 발행 후 30일 이내 지급")

@@ -156,6 +156,14 @@ PLAIN_SUBS = [
 ]
 
 
+def pay_base(s):
+    """12-09 적절성 평가 d15~d18·d27·n15: 'Net 45'(번역 '45일 이내 지급')를 해설이 '주문 후 45일'로 풀었다.
+    Net N 은 송장 날짜부터 센다. 기준(부터·후·뒤)이 이미 있으면 그대로 둔다."""
+    if not isinstance(s, str) or re.search(r"부터|후|뒤|기준", s):
+        return s
+    return re.sub(r"(?<![\d,])(\d+)\s*일\s*이내\s*지급", r"송장 날짜부터 \1일 이내 지급", s, count=1)
+
+
 def plain(s):
     """사실값 하나를 쉬운 말로 (문자열·목록)."""
     if isinstance(s, list):
@@ -251,6 +259,8 @@ def facts(doc: dict, ko: dict, issues: list, kd: dict, cur_ko: str | None, terms
         f["인도 조건"] = plain_incoterms(doc) or f["인도 조건"]
     keep = {"문서", "통화", "품목", "선적항", "도착항", "결제 상태"} | {k for k in f if "회사" in k or "은행" in k}
     f = {k: (v if k in keep else plain(v)) for k, v in f.items()}
+    if f.get("결제 조건"):
+        f["결제 조건"] = pay_base(f["결제 조건"])
     meanings = term_meanings(f, terms)
     return {**f, "용어 뜻": meanings} if meanings else f
 
