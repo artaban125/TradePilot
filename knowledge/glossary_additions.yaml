@@ -19,6 +19,12 @@ terms:
 - {id: add_consignment_ledger, category: trade_document, keys: ["consignment ledger"], fields: [notes, instructions, payment_terms, payment_instructions, other_text], ko: 위탁 재고 장부, explain: "판매자가 구매자 쪽에 맡겨 둔 물건이 얼마나 팔리고 남았는지 적는 장부입니다."}
 - {id: add_consignment_stock, category: trade_document, keys: ["consignment stock", "consignment inventory"], fields: [notes, instructions, payment_terms, payment_instructions, other_text], ko: 위탁 재고, explain: "판매자가 구매자 쪽에 맡겨 두고, 팔리거나 쓴 만큼만 대금을 받는 재고입니다. 정산 전까지 소유권은 판매자에게 있습니다."}
 - {id: add_on_consignment, category: trade_payment, keys: ["on consignment", "consignment basis", "consignment sale", "consignment sales"], fields: [notes, instructions, payment_terms, payment_instructions, other_text], ko: 위탁 판매, explain: "판매자가 물건을 먼저 보내고, 받는 쪽이 팔린 만큼만 대금을 보내는 거래입니다."}
+# ── 에스크로 (12-09 김종호, TC-05b: 미등록으로 남던 결제 방식) ──
+# 참고 용어집 motie_0151 이 'Escrow Account'를 '역외계정'으로 잡으므로 같은 키를 핵심 쪽에 둬서 덮는다 (길이가 같으면 핵심 우선)
+# 'Escrow L/C'(구상무역의 기탁 신용장)는 다른 뜻이라 긴 표현으로 따로 둔다
+# AI Hub 회사 이름에 'Escrow'가 있어(예: 'Houndation Escrow Co., Ltd.') 회사 이름이 섞이는 other_text·other_fields·parties 에는 걸지 않는다
+- {id: add_escrow, category: trade_payment, keys: ["escrow", "escrow account", "escrow payment"], fields: [payment_terms, payment_instructions, "trade.*", notes, instructions], ko: 에스크로(제3자 예치), explain: "구매자가 낸 돈을 은행 같은 제3자가 맡아 두었다가, 정한 조건이 채워지면 판매자에게 넘겨주는 결제 방식입니다."}
+- {id: add_escrow_lc, category: trade_payment, keys: ["escrow L/C", "escrow credit", "escrow letter of credit"], fields: [payment_terms, payment_instructions, "trade.*", notes, instructions], ko: 에스크로 신용장(기탁 신용장), explain: "수출 대금을 바로 주지 않고 정해진 계정에 넣어 두었다가, 그 돈으로 상대 나라 물건을 사는 데 쓰게 하는 신용장입니다."}
 # ── 컨테이너 인도 조건 ──
 - {id: add_cy_cy, category: transport, keys: ["CY/CY", "CY-CY"], fields: [other_fields, notes, other_text], ko: "컨테이너 야적장 간 운송(CY/CY)", explain: "출발항 컨테이너 야적장에서 도착항 컨테이너 야적장까지 컨테이너째로 운송하는 조건입니다."}
 - {id: add_cy_cfs, category: transport, keys: ["CY/CFS", "CY-CFS"], fields: [other_fields, notes, other_text], ko: "컨테이너 야적장→화물 집하장 운송(CY/CFS)", explain: "컨테이너째로 실어 보내고, 도착지 화물 집하장(CFS)에서 화물을 꺼내 나누어 주는 조건입니다."}

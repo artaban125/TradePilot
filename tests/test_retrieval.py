@@ -206,5 +206,23 @@ class Server(unittest.TestCase):
         self.assertEqual(f["ko"], "전신환 송금(T/T) 30% 선지급, 잔금 선하증권(B/L) 사본을 받고 지급")
 
 
+class EscrowConsignment(unittest.TestCase):
+    """12-09 TC-05b: 에스크로·위탁 거래 표현. 화물 뜻의 consignment, 회사 이름의 Escrow 에는 걸리지 않음"""
+
+    def ids(self, text, path):
+        return [t["id"] for t in R.find_terms(text, path, "invoice")]
+
+    def test_hits(self):
+        self.assertIn("add_escrow", self.ids("Payment via escrow, released upon delivery", "payment_terms"))
+        self.assertIn("add_escrow_lc", self.ids("Escrow L/C at sight", "payment_terms"))
+        self.assertIn("add_consignment_ledger", self.ids("Seller retains title until the consignment ledger is reconciled.", "notes"))
+        self.assertIn("add_on_consignment", self.ids("Goods are sent on consignment basis.", "notes"))
+
+    def test_no_hits(self):
+        self.assertFalse([i for i in self.ids("This consignment is shipped by sea.", "notes") if "consign" in i])
+        self.assertEqual(self.ids("Houndation Escrow Co., Ltd.", "other_text[]"), [])
+        self.assertEqual(self.ids("Houndation Escrow", "other_fields.signatory_company"), [])
+
+
 if __name__ == "__main__":
     unittest.main()

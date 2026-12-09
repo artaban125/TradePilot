@@ -71,6 +71,7 @@ FREE_TEXT_OK = {
     "usance", "consignee", "refund", "refunds", "warranty", "perishable", "perishables", "overdue",
     "refrigerated", "returnable", "beneficiary", "forwarder", "prepayment", "instalment", "installment",
     "unopened", "consignor", "subtotal", "sub-total", "dispatch", "guarantee", "defects",
+    "escrow",                                                     # 12-09 TC-05b: 다른 뜻이 없는 결제 용어
 }
 # 코드표의 공식 명칭 대신 흔히 쓰는 이름, 코드표에 없는 영문 표기
 COUNTRY_KO = {"미합중국": "미국"}
