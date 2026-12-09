@@ -118,11 +118,11 @@ export function fromResult(res, { today } = {}) {
     return [child ? child.f : k || p, name];
   };
 
-  /* ---- 확인 필요 ---- */
+  /* ---- 검산 결과 (오류·주의). 화면에는 '확인 필요' 대신 원인 이름(금액 오류 등)을 쓴다 (12-09) ---- */
   const cur = v.currency || "";
   v.issues = (res.issues || []).map((i) => {
     const f = rowKey(i.fields?.[0], keys) || i.fields?.[0];
-    const out = { id: i.id, sev: i.severity === "error" ? "error" : "warning", f, fields: (i.fields || []).map((p) => rowKey(p, keys) || p), title: i.title, msg: i.message, detail: i.detail };
+    const out = { id: i.id, sev: i.severity === "error" ? "error" : "warning", f, fields: (i.fields || []).map((p) => rowKey(p, keys) || p), title: i.title, msg: i.message, detail: i.detail, cause: causeOf(i) };
     if (i.values) {
       const c = Number(i.values.computed), d = Number(i.values.document);
       const what = f === "totals.total" ? "총액" : "값";
@@ -133,6 +133,7 @@ export function fromResult(res, { today } = {}) {
   const issueMap = {};
   v.issues.forEach((i) => i.fields.forEach((f) => { if (issueMap[f] !== "error") issueMap[f] = i.sev; }));
   v.issueMap = issueMap;
+  v.causes = causeList(v.issues);
 
   /* ---- 요약: 금액·핵심 기한 ---- */
   const kd = res.key_date || {};
@@ -273,10 +274,37 @@ export function basisOf(c) {
 /* 복사·내보내기용 글자 */
 export function todoText(v, ck) {
   const out = [`[${v.docBadge}] ${v.file} · 할 일과 확인할 것`];
-  const line = (x) => `${ck[x.key] ? "☑" : "☐"} ${x.t}${x.due ? ` (기한 ${x.due})` : ""}${x.check ? " [확인 필요]" : ""}`;
+  const line = (x) => `${ck[x.key] ? "☑" : "☐"} ${x.t}${x.due ? ` (기한 ${x.due})` : ""}`;
   for (const [name, act] of [["할 일", true], ["확인할 것", false]]) {
     const xs = v.checklist.filter((x) => x.act === act);
     if (xs.length) out.push("", `■ ${name}`, ...xs.map(line));
   }
   return out.join("\n");
+}
+
+/* 검산 경고 → 원인 이름 (12-09). 규칙 번호는 backend validation.TITLES 와 같음 */
+const CAUSE = {
+  "R-09": "금액 오류", "R-10": "금액 오류", "R-11": "금액 오류", "V-03": "금액 오류", "V-05": "금액 오류",
+  "R-12": "날짜 오류", "R-13": "기한 불일치", "V-01": "기한 없음", "V-06": "날짜 못 읽음",
+  "R-14": "통화 오류", "R-24": "당사자 바뀜", "V-07": "이상한 문구", "V-04": "덜 읽힘"
+};
+export function causeOf(i) {
+  const rule = i.rule || String(i.id || "").split(":")[0];
+  return CAUSE[rule] || (i.severity === "error" ? "값 오류" : "기타 주의");
+}
+/** 경고 목록 → [{ l: 원인 이름, sev: error|warning, n: 건수 }] (오류 먼저) */
+export function causeList(issues) {
+  const m = new Map();
+  for (const i of issues || []) {
+    const c = m.get(i.cause) || { l: i.cause, sev: "warning", n: 0 };
+    c.n += 1; if (i.sev === "error") c.sev = "error";
+    m.set(i.cause, c);
+  }
+  return [...m.values()].sort((a, b) => (a.sev === "error" ? 0 : 1) - (b.sev === "error" ? 0 : 1));
+}
+/** "금액 오류 2 · 기한 없음" (max 개 넘으면 "외 N") */
+export function causeText(causes, max = 3) {
+  const xs = (causes || []).slice(0, max).map((c) => c.l + (c.n > 1 ? ` ${c.n}` : ""));
+  const rest = (causes || []).length - max;
+  return xs.join(" · ") + (rest > 0 ? ` 외 ${rest}` : "");
 }

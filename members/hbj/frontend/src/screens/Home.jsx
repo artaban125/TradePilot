@@ -10,6 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Ic } from "../ui/icons.jsx";
 import { listDocuments, onArchiveChange } from "../store/archive.js";
 import { summarize } from "./Archive.jsx";
+import { causeList, causeText } from "../adapters/fromResult.js";
 import Brand from "../ui/Brand.jsx";
 
 const money = (n) => (n == null ? "—" : n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
@@ -58,7 +59,7 @@ function Status({ today, onOpen, onArchive, onUpload }) {
   const cards = [
     ["open", "남은 할 일", open.length, "개", `문서 ${rows.filter((r) => r.open).length}건`, ""],
     ["soon", "기한 7일 이내", soonN, "개", `문서 ${soonDocs.length}건 · 기한 지난 일 포함`, soonN ? "warn" : ""],
-    ["issue", "확인 필요 문서", issueDocs.length, "건", "금액·기한 경고가 있는 문서", issueDocs.length ? "danger" : ""]
+    ["issue", "검산 오류·주의 문서", issueDocs.length, "건", causeText(causeList(rows.flatMap((r) => r.causes.map((c) => ({ cause: c.l, sev: c.sev })))), 2) || "금액·날짜 오류, 기한 없음 등", issueDocs.length ? "danger" : ""]
   ];
 
   return (
@@ -77,7 +78,7 @@ function Status({ today, onOpen, onArchive, onUpload }) {
             <span className="ic"><Ic n="doc" /></span>
             <span className="t"><b>{r.fileName}</b><span className="m">{r.party || r.badge} · <span className="num">{money(r.total)} {r.currency}</span></span></span>
             <span className="pill pill-accent">{r.badge}</span>
-            {r.issueN > 0 ? <span className={"pill " + (r.errN ? "pill-danger" : "pill-warn")}>확인 필요 {r.issueN}</span>
+            {r.issueN > 0 ? <span className={"pill " + (r.errN ? "pill-danger" : "pill-warn")}>{r.causes[0].l}{r.causes.length > 1 ? ` 외 ${r.causes.length - 1}` : ""}</span>
               : r.dday != null ? <span className={"pill " + (r.dday <= 7 ? "pill-warn" : "pill-mute")}>{dText(r.dday)}</span> : <span />}
             <span className="go"><Ic n="arrow" /></span>
           </button>))

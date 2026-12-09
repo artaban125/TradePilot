@@ -6,14 +6,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Ic } from "../ui/icons.jsx";
 import { CopyBtn, Segs, copyText, setTerms } from "../ui/common.jsx";
-import { todoText } from "../adapters/fromResult.js";
+import { todoText, causeText } from "../adapters/fromResult.js";
 import { locateFields } from "../adapters/pdfBoxes.js";
 
 const COPY = ["number", "bank.iban", "bank.swift", "bank.account_number", "bank.routing_number", "totals.total", "issue_date", "due_date", "trade.latest_shipment_date"];
 const money = (n) => (n == null ? "—" : n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 
 function DdayPill({ k }) {
-  if (k.estimated || k.conflict) return <span className="pill pill-warn"><Ic n="warn" />{k.conflict ? "조건과 다름" : "추정"} · 확인 필요</span>;
+  if (k.estimated || k.conflict) return <span className="pill pill-warn"><Ic n="warn" />{k.conflict ? "기한 불일치 · 결제 조건과 다름" : "추정 기한 · 문서에 없음"}</span>;
   if (k.dday == null) return null;
   const txt = k.dday < 0 ? `${-k.dday}일 지남` : k.dday === 0 ? "오늘" : `D-${k.dday}`;
   return <span className={"pill " + (k.dday <= 7 ? "pill-warn" : "pill-mute")}>{txt}</span>;
@@ -32,7 +32,7 @@ function Prop({ r, iss, fixed }) {
   const st = iss === "error" ? "alert" : iss === "warning" ? "warn" : missing ? "dash" : null;
   const plain = String(r.v || "");
   const span = fixed ? "" : r.ai || plain.length > 40 ? " full" : plain.length > 18 ? " wide" : "";
-  const tip = iss === "error" ? "계산과 다름" : iss === "warning" ? "확인 필요" : "문서에 없음";
+  const tip = iss === "error" ? "계산과 다름" : iss === "warning" ? "주의" : "문서에 없음";
   return (
     <div className={"prop" + span + (iss ? " issue-" + iss : "") + (missing ? " is-missing" : "")} data-link={r.f} id={"row-" + r.f}>
       <span className="pl">{r.l}{st && <span className="ps" title={tip}><Ic n={st} /></span>}</span>
@@ -67,7 +67,7 @@ function Todo({ x, on, id, onToggle, onGo }) {
     <div className={"todo" + (on ? " checked" : "")}>
       <input type="checkbox" className="cb" id={id} checked={!!on} onChange={(e) => onToggle(e.target.checked)} aria-label={x.t} />
       <label htmlFor={id}><div className="tt">{x.t}{x.ai && <span className="ai ai-item" title="AI가 뽑은 항목"><Ic n="spark" /></span>}</div></label>
-      <div className="right">{x.basis && <span className={"tag basis b-" + x.basis.k} title={x.basis.tip}>{x.basis.l}</span>}{x.check && <span className="tag tag-warn">확인 필요</span>}{chip}</div>
+      <div className="right">{x.basis && <span className={"tag basis b-" + x.basis.k} title={x.basis.tip}>{x.basis.l}</span>}{chip}</div>
       <span />
       {x.src.length > 0 && <div className="src">근거: {x.src.map(([f, l], i) => <span key={f}>{i > 0 && " · "}<button onClick={() => onGo(f)}>{l}</button></span>)}</div>}
     </div>
@@ -78,7 +78,6 @@ export default function Result({ v, pageSrc, file, checks, onCheck, initialTab, 
   const [rtab, setRtab] = useState(initialTab || "explain");
   const [zoom, setZoom] = useState(null);         // null = 폭에 맞춤
   const [leftW, setLeftW] = useState(() => Number(localStorage.getItem("tp.leftW")) || null);  // 원문 칸 폭(px), null = 반반
-  const [filter, setFilter] = useState("all");
   const [ck, setCk] = useState(() => checks || {});   // 체크 상태. 바꿀 때마다 onCheck 로 보관함에 저장
   const [canvasW, setCanvasW] = useState(300);
   const canvas = useRef(null);
@@ -170,8 +169,8 @@ export default function Result({ v, pageSrc, file, checks, onCheck, initialTab, 
   };
 
   const issuesBox = v.issues.length > 0 && (
-    <section className="issues" aria-label="확인 필요">
-      <div className="issues-head"><Ic n="alert" />확인이 필요한 곳이 {v.issues.length}건 있어요<span className="cnt">오류 {v.issues.filter((x) => x.sev === "error").length} · 주의 {v.issues.filter((x) => x.sev === "warning").length}</span></div>
+    <section className="issues" aria-label="검산 결과">
+      <div className="issues-head"><Ic n="alert" />검산에서 {v.issues.length}건을 찾았어요<span className="cnt">{causeText(v.causes, 4)}</span></div>
       {v.issues.map((x) => (
         <div key={x.id} className={"issue " + x.sev}><span className="ic"><Ic n={x.sev === "error" ? "alert" : "warn"} /></span>
           <div><b>{x.title}</b><p>{x.msg}</p>
@@ -209,7 +208,7 @@ export default function Result({ v, pageSrc, file, checks, onCheck, initialTab, 
   const firstReview = v.items.find((it) => it.src === "needs_review")?.f || allRows.find((r) => r.review)?.f;
 
   const allTodos = v.checklist;
-  const todoList = filter === "check" ? allTodos.filter((x) => x.check) : allTodos;   // 중요·기한 있음 거르기는 12-07 뺌
+  const todoList = allTodos;   // 12-09: 할 일의 확인 필요 꼬리표·거르기 뺌 (경고는 맨 위 배너와 보관함 문서 목록에 있음)
   const doneN = allTodos.filter((x) => ck[x.key]).length;
   const fitZ = Math.max(0.3, (canvasW - 40) / 600);
   const z = zoom ?? fitZ;
@@ -262,7 +261,7 @@ export default function Result({ v, pageSrc, file, checks, onCheck, initialTab, 
             <div className="sec-head"><h3>거래정보</h3></div>
             <div className="info-stat">
               <span className="st ok"><Ic n="checkCircle" />문서에서 읽은 칸 <b>{allRows.length - missRows.length}</b></span>
-              {issueRows.length > 0 && <button className="st warn" onClick={() => jumpTo(issueRows[0].f)}><Ic n="warn" />확인 필요 <b>{issueRows.length}</b></button>}
+              {issueRows.length > 0 && <button className="st warn" onClick={() => jumpTo(issueRows[0].f)}><Ic n="warn" />{causeText(v.causes, 2)}</button>}
               {missRows.length > 0 && <button className="st mute" onClick={() => jumpTo(missRows[0].f)}><Ic n="dash" />문서에 없음 <b>{missRows.length}</b></button>}
               <span className="st ai"><Ic n="spark" />AI 번역 <b>{aiN}</b></span>
               {reviewN > 0 && <button className="st warn" onClick={() => jumpTo(firstReview)}>번역 확인 필요 <b>{reviewN}</b></button>}
@@ -297,8 +296,7 @@ export default function Result({ v, pageSrc, file, checks, onCheck, initialTab, 
             <div className="sec-head"><h3>할 일과 확인할 것</h3><span className="aside"><span className="tag" title="대응 규칙(knowledge/rules.yaml)에 적어 둔 문장이에요. AI가 지어내지 않아요">규칙 기반</span>
               {allTodos.some((x) => x.ai) && <span className="ai"><Ic n="spark" />AI 작성 {allTodos.filter((x) => x.ai).length}개</span>}· 금액·날짜는 문서 값
               <button className="btn btn-ghost btn-xs" onClick={() => copyText(todoText(v, ck), "할 일과 확인할 것")}><Ic n="copy" />글로 복사</button></span></div>
-            <div className="cl-top"><div className="cl-prog"><span className="t"><b>{allTodos.length}개 중 {doneN}개</b> 완료</span><div className="bar"><i style={{ width: `${allTodos.length ? (doneN / allTodos.length) * 100 : 0}%` }} /></div></div>
-              <span className="seg">{[["all", "전체"], ["check", "확인 필요"]].map(([f, l]) => <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>{l}</button>)}</span></div>
+            <div className="cl-top"><div className="cl-prog"><span className="t"><b>{allTodos.length}개 중 {doneN}개</b> 완료</span><div className="bar"><i style={{ width: `${allTodos.length ? (doneN / allTodos.length) * 100 : 0}%` }} /></div></div></div>
             <div className="cl-list">
               {todoList.length ? [["할 일", "실제로 처리할 일", true], ["확인할 것", "처리하기 전에 원본·거래처와 확인할 것", false]].map(([name, hint, act]) => {
                 const xs = todoList.filter((x) => x.act === act);

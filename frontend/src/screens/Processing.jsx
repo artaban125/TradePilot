@@ -5,12 +5,13 @@
  */
 import { useEffect, useState } from "react";
 import { Ic } from "../ui/icons.jsx";
+import { causeText } from "../adapters/fromResult.js";
 
 export const STEPS = [
   { t: "문서 읽기", d: "글자와 표를 인식해 항목을 찾고 있어요",
     dn: (v) => `항목 ${v.groups.reduce((a, g) => a + g.rows.filter((r) => r.v != null).length, 0)}개와 품목 ${v.items.length}줄을 찾았어요` },
   { t: "금액 검산", d: "품목 합계·세금·총액을 계산해 맞춰 보고 있어요",
-    dn: (v) => (v.issues.length ? `확인이 필요한 곳을 ${v.issues.length}건 찾았어요` : "모든 금액이 맞아요") },
+    dn: (v) => (v.issues.length ? `찾은 것: ${causeText(v.causes, 3)}` : "모든 금액이 맞아요") },
   { t: "용어 확인 · 번역", d: "무역 용어집에서 용어를 찾아 한국어로 옮기고 있어요",
     dn: (v) => `무역 용어 ${Object.keys(v.terms).length}개를 찾아 정해진 번역으로 옮겼어요` },
   { t: "해설 · 할 일 작성", d: "쉬운 해설과 체크리스트를 쓰고 있어요",

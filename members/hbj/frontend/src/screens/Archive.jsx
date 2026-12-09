@@ -4,13 +4,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { Ic } from "../ui/icons.jsx";
 import { toast } from "../ui/common.jsx";
-import { fromResult } from "../adapters/fromResult.js";
+import { fromResult, causeList, causeText } from "../adapters/fromResult.js";
 import { listDocuments, deleteDocument, setChecked, onArchiveChange, clearArchive } from "../store/archive.js";
 
 const money = (n) => (n == null ? "—" : n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const when = (iso) => { const d = new Date(iso); const p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
 const dText = (dd) => (dd == null ? null : dd < 0 ? `${-dd}일 지남` : dd === 0 ? "오늘" : `D-${dd}`);
-const BUCKETS = [["late", "기한 지남"], ["soon", "7일 이내"], ["later", "그 뒤"], ["none", "기한 미표기"]];
+const BUCKETS = [["err", "검산 오류"], ["late", "기한 지남"], ["soon", "7일 이내"], ["later", "기한 명시 작업"], ["none", "기한 미표기"]];
 const PER = 8;    // 한 쪽에 보이는 수(할 일 묶음마다, 문서 목록도 같게)
 
 /* < 1/n > 쪽 넘기기 (할 일 묶음·문서 목록 공용) */
@@ -24,20 +24,29 @@ function Pager({ cur, pages, onGo, label }) {
     </span>
   );
 }
-const bucketOf = (t) => (t.dday == null ? "none" : t.dday < 0 ? "late" : t.dday <= 7 ? "soon" : "later");
+const bucketOf = (t) => (t.docErr.length ? "err" : t.dday == null ? "none" : t.dday < 0 ? "late" : t.dday <= 7 ? "soon" : "later");
+
+/* 검산 원인 꼬리표: "금액 오류 2" (오류는 빨강, 주의는 노랑) */
+export function CausePills({ causes, max = 9 }) {
+  const xs = causes.slice(0, max), rest = causes.length - xs.length;
+  return <>{xs.map((c) => <span key={c.l} className={"pill " + (c.sev === "error" ? "pill-danger" : "pill-warn")}>
+    <Ic n={c.sev === "error" ? "alert" : "warn"} />{c.l}{c.n > 1 ? ` ${c.n}` : ""}</span>)}
+    {rest > 0 && <span className="pill pill-mute">외 {rest}</span>}</>;
+}
 
 /** 저장된 문서 → 목록 한 줄과 할 일들 */
 export function summarize(doc, today) {
   const v = fromResult(doc.result, { today });
   const done = (k) => !!doc.checks?.[k.replace(/^c/, "")]?.done;
-  const todos = v.checklist.map((x) => ({ ...x, done: done(x.key), seq: x.key.replace(/^c/, ""), docId: doc.id, fileName: doc.fileName, docBadge: v.docBadge }));
+  const docErr = v.causes.filter((c) => c.sev === "error");     // 검산 오류가 있는 문서의 할 일은 '검산 오류' 묶음으로
+  const todos = v.checklist.map((x) => ({ ...x, done: done(x.key), seq: x.key.replace(/^c/, ""), docId: doc.id, fileName: doc.fileName, docBadge: v.docBadge, docErr }));
   const k = v.summary.key;
   return {
     id: doc.id, fileName: doc.fileName, analyzedAt: doc.analyzedAt, kind: v.kind, badge: v.docBadge,
     number: v.groups.flatMap((g) => g.rows).find((r) => r.f === "number")?.v || "",
     party: v.summary.from?.name || "", total: v.summary.total, currency: v.currency, totalBad: !!v.summary.totalBad,
     keyLabel: k.label, keyValue: k.value, dday: k.dday, keyEst: !!(k.estimated || k.conflict),
-    errN: v.issues.filter((x) => x.sev === "error").length, issueN: v.issues.length,
+    errN: v.issues.filter((x) => x.sev === "error").length, issueN: v.issues.length, causes: v.causes,
     todos, open: todos.filter((t) => !t.done).length
   };
 }
@@ -49,7 +58,6 @@ export default function Archive({ today, onOpen, onUpload, initFlt, look = "2" }
   const [q, setQ] = useState("");
   const [flt, setFlt] = useState(initFlt || "all");             // 문서: all | open | soon | issue (위 요약 카드로 고름)
   const [sort, setSort] = useState(initFlt === "soon" ? "due" : "recent");        // recent | due
-  const [tflt, setTflt] = useState("all");           // 할 일: all | check (중요·기한 있음 거르기는 12-07 뺌)
   const [showDone, setShowDone] = useState(false);
   const [pg, setPg] = useState({});                  // 묶음별 쪽 번호 { late: 0, ... }
   const [dpg, setDpg] = useState(0);                 // 문서 목록 쪽 번호
@@ -61,7 +69,7 @@ export default function Archive({ today, onOpen, onUpload, initFlt, look = "2" }
     return onArchiveChange(load);
   }, []);
 
-  useEffect(() => setPg({}), [tflt, q, showDone]);   // 거르기가 바뀌면 첫 쪽부터
+  useEffect(() => setPg({}), [q, showDone]);   // 거르기가 바뀌면 첫 쪽부터
   useEffect(() => setDpg(0), [flt, q, sort]);
 
   const rows = useMemo(() => (docs || []).map((d) => { try { return summarize(d, today); } catch { return null; } }).filter(Boolean), [docs, today]);
@@ -72,10 +80,11 @@ export default function Archive({ today, onOpen, onUpload, initFlt, look = "2" }
   const openTodos = allTodos.filter((t) => !t.done);
   const soonN = openTodos.filter((t) => t.dday != null && t.dday <= 7).length;
   const issueDocs = rows.filter((r) => r.issueN > 0).length;
+  const docCauses = causeText(causeList(rows.flatMap((r) => r.causes.map((c) => ({ cause: c.l, sev: c.sev })))), 2);   // 원인별 문서 수
   const openDocs = rows.filter((r) => r.open > 0).length;
 
   const soonDoc = (r) => r.todos.some((t) => !t.done && t.dday != null && t.dday <= 7);
-  const FLT = { open: ["남은 할 일이 있는 문서", (r) => r.open > 0], soon: ["기한 7일 이내 문서", soonDoc], issue: ["확인 필요 문서", (r) => r.issueN > 0] };
+  const FLT = { open: ["남은 할 일이 있는 문서", (r) => r.open > 0], soon: ["기한 7일 이내 문서", soonDoc], issue: ["검산 오류·주의 문서", (r) => r.issueN > 0] };
   const pick = (f) => { setMode("docs"); setFlt((cur) => (cur === f ? "all" : f)); if (f === "soon") setSort("due"); };
 
   let list = rows.filter(match).filter((r) => flt === "all" || FLT[flt][1](r));
@@ -85,7 +94,6 @@ export default function Archive({ today, onOpen, onUpload, initFlt, look = "2" }
 
   const tasks = (showDone ? allTodos : openTodos)
     .filter((t) => !ql || [t.t, t.fileName].some((s) => s.toLowerCase().includes(ql)))
-    .filter((t) => tflt === "all" || (tflt === "check" && t.check))
     .sort((a, b) => (a.dday ?? 1e9) - (b.dday ?? 1e9));
 
   const toggle = async (t, on) => {
@@ -127,7 +135,7 @@ export default function Archive({ today, onOpen, onUpload, initFlt, look = "2" }
         <button className={"card ar-stat" + (soonN ? " warn" : "")} aria-pressed={mode === "docs" && flt === "soon"} onClick={() => pick("soon")}>
           <span className="k">기한 7일 이내</span><b className="num">{soonN}<small>개</small></b><span className="s">문서 {rows.filter(soonDoc).length}건 · 기한 지난 일 포함</span></button>
         <button className={"card ar-stat" + (issueDocs ? " danger" : "")} aria-pressed={mode === "docs" && flt === "issue"} onClick={() => pick("issue")}>
-          <span className="k">확인 필요 문서</span><b className="num">{issueDocs}<small>건</small></b><span className="s">금액·기한 경고가 있는 문서</span></button>
+          <span className="k">검산 오류·주의 문서</span><b className="num">{issueDocs}<small>건</small></b><span className="s">{docCauses || "금액·날짜 오류, 기한 없음 등"}</span></button>
       </div>
 
       <nav className="rnav ar-nav" role="tablist" aria-label="보관함 보기">
@@ -156,7 +164,7 @@ export default function Archive({ today, onOpen, onUpload, initFlt, look = "2" }
                     <span className={"num" + (r.totalBad ? " bad" : "")}>{money(r.total)} {r.currency}</span>
                     <span className="dot" />{r.keyLabel} <span className="num">{r.keyValue}</span>
                     {r.keyEst ? <span className="pill pill-warn">추정</span> : r.dday != null && <span className={"pill " + (r.dday <= 7 ? "pill-warn" : "pill-mute")}>{dText(r.dday)}</span>}
-                    {r.issueN > 0 && <span className={"pill " + (r.errN ? "pill-danger" : "pill-warn")}><Ic n={r.errN ? "alert" : "warn"} />확인 필요 {r.issueN}</span>}
+                    <CausePills causes={r.causes} />
                   </div>
                 </div>
                 <div className="ar-prog" title={`할 일 ${r.todos.length}개 중 ${r.todos.length - r.open}개 완료`}>
@@ -172,7 +180,6 @@ export default function Archive({ today, onOpen, onUpload, initFlt, look = "2" }
       ) : (
         <section className="card ar-list" id="sec-todo">
           <div className="ar-tools">
-            <span className="seg">{[["all", "전체"], ["check", "확인 필요"]].map(([f, l]) => <button key={f} aria-pressed={tflt === f} onClick={() => setTflt(f)}>{l}</button>)}</span>
             <label className="ar-done"><input type="checkbox" className="cb" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} />완료한 일도 보기</label>
           </div>
           {tasks.length ? BUCKETS.map(([b, name]) => {
@@ -191,7 +198,7 @@ export default function Archive({ today, onOpen, onUpload, initFlt, look = "2" }
                     onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onOpen(t.docId, "todo", t.key); } }}>
                     <input type="checkbox" className="cb" id={`ar-${t.docId}-${t.key}`} checked={t.done} onClick={(e) => e.stopPropagation()} onChange={(e) => toggle(t, e.target.checked)} aria-label={t.t} />
                     <div><div className="tt">{!t.act && <span className="tag" title="처리하기 전에 확인할 것">확인</span>} {t.t}</div></div>
-                    <div className="right">{t.check && <span className="tag tag-warn">확인 필요</span>}
+                    <div className="right">{b === "err" && <CausePills causes={t.docErr} />}
                       {t.due && <span className={"date-chip" + (t.dday != null && t.dday <= 7 ? " soon" : "")}>{t.dday != null ? `${dText(t.dday)} · ` : ""}{t.due}</span>}</div>
                     <span />
                     <div className="src">문서: <button onClick={(e) => { e.stopPropagation(); onOpen(t.docId, "todo", t.key); }}>{t.fileName}</button></div>
