@@ -60,7 +60,9 @@ function ItemExtra({ it }) {
   return x.length ? <span className="raw">{x.join(" · ")}</span> : null;
 }
 function Todo({ x, on, id, onToggle, onGo }) {
-  const chip = x.due ? <span className={"date-chip" + (x.dday != null && x.dday <= 7 ? " soon" : "")}>{x.dday != null ? `D-${x.dday} · ` : ""}{x.due}</span> : null;
+  /* 12-10: 결과 화면 할 일은 디데이만 (날짜는 마우스를 올리면). 디데이를 못 구하면 날짜·기한 글 그대로. 보관함은 디데이 · 연.월.일 */
+  const dd = x.dday == null ? null : x.dday < 0 ? `${-x.dday}일 지남` : x.dday === 0 ? "오늘" : `D-${x.dday}`;
+  const chip = x.due ? <span className={"date-chip" + (x.dday != null && x.dday <= 7 ? " soon" : "")} title={dd ? `기한 ${x.due}` : undefined}>{dd || x.due}</span> : null;
   return (
     <div className={"todo" + (on ? " checked" : "")}>
       <input type="checkbox" className="cb" id={id} checked={!!on} onChange={(e) => onToggle(e.target.checked)} aria-label={x.t} />

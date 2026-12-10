@@ -20,7 +20,6 @@ const dayDiff = (iso, today) => {
   const a = Date.parse(iso + "T00:00:00Z"), b = Date.parse(today + "T00:00:00Z");
   return Number.isFinite(a) && Number.isFinite(b) ? Math.round((a - b) / 86400000) : null;
 };
-const md = (iso) => { const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(iso || ""); return m ? `${+m[1]}/${+m[2]}` : null; };
 /* 칸 경로 → 화면 칸 이름 (issues·checklist 의 경로가 칸보다 자세할 때 가장 가까운 칸으로) */
 export function rowKey(path, keys) {
   if (!path) return null;
@@ -204,7 +203,7 @@ export function fromResult(res, { today } = {}) {
     act: isAction(c),
     basis: basisOf(c),                                   // 출처 꼬리표 (12-08): 문서 요청 / 거래 조건 / 문서 점검 / 청구 금액
     t: (c.text || "").replaceAll("**", ""), imp: !!c.important, check: !!c.needs_check,
-    due: c.due ? md(c.due) : c.due_text || null, dday: c.due ? dayDiff(c.due, today) ?? (c.due === kd.value ? kd.d_day : null) : null,
+    due: c.due ? fmtDate(c.due) : c.due_text || null, dday: c.due ? dayDiff(c.due, today) ?? (c.due === kd.value ? kd.d_day : null) : null,
     src: [...new Map((c.source_fields || []).map((p) => label(p)).filter((p) => p[0]).map((p) => [p[0], p])).values()]
   })).filter((x) => x.act);
 
