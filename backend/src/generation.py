@@ -20,7 +20,6 @@ import guard
 import llm
 from translation import numbers, sentences, word_numbers
 
-DEPT = {"경리": "finance", "재무": "finance", "구매": "purchasing", "생산": "production", "물류": "logistics"}
 MAX_NEW_TOKENS = 700
 CUR_WORD = {"GBP": "파운드", "EUR": "유로", "USD": "달러", "KRW": "원", "JPY": "엔", "CNY": "위안", "CHF": "스위스 프랑",
             "CAD": "캐나다 달러", "AUD": "호주 달러", "HKD": "홍콩 달러", "SGD": "싱가포르 달러", "INR": "루피", "AED": "디르함", "VND": "동"}
@@ -511,8 +510,7 @@ def explanation(doc, ko, issues, kd, cur_ko, mock: dict | None) -> tuple[str, st
 
 
 # ---------------------------------------------------------------- 체크리스트
-AMOUNT_RULES = {"R-09", "R-10", "R-11", "V-03"}
-PAID_SKIP = {"PAY-01", "PAY-02", "PAY-14", "MIS-06"}   # 이미 결제된 송장에는 송금 계좌·카드 대조 규칙이 필요 없음 (첫 줄이 대신함)      # 품목 금액·소계·총액·세금·할인 전 합계 검산
+AMOUNT_RULES = {"R-09", "R-10", "R-11", "V-03"}   # 품목 금액·소계·총액·세금·할인 전 합계 검산
 
 
 def pay_text(doc: dict, issues: list) -> str:
@@ -544,27 +542,23 @@ def with_types(items: list) -> list:
 
 def checklist(doc: dict, rules: list, issues: list, kd: dict, mock: dict | None,
               todos: list | None = None, terms: list | None = None) -> list:
-    """todos: generate() 가 비고·요청 사항에서 뽑은 할 일. terms: 키워드 RAG 가 찾은 용어 (용어로 걸린 규칙의 근거 칸).
-    항목마다 type: action(할 일) | check(확인). 화면은 이 값으로 두 칸에 나눠 보여 준다."""
+    """todos: generate() 가 비고·요청 사항에서 뽑은 할 일. rules·terms 는 받기만 한다 (12-10 아래 참고).
+    12-10 사용자 결정: 체크리스트에는 실제로 처리할 일(할 일)만 낸다. '확인·대조·비교·유의'처럼 실무자가 당연히 하는
+    확인 문장(규칙에서 나온 것 전부 + AI가 뽑은 확인 문장)은 핵심 업무를 가려서 내지 않는다. 항목마다 type 은 action."""
     if mock is not None and mock.get("checklist"):
-        return with_types(mock["checklist"])
-    return with_types(_checklist(doc, rules, issues, kd, todos, terms))
+        return [x for x in with_types(mock["checklist"]) if x["type"] == "action"]
+    return [x for x in with_types(_checklist(doc, issues, kd, todos)) if x["type"] == "action"]
 
 
-def _checklist(doc, rules, issues, kd, todos, terms) -> list:
+def _checklist(doc, issues, kd, todos) -> list:
     out, seen = [], set()
     flagged = {p for i in issues for p in i["fields"]}
-    term_path = {}
-    for t in terms or []:
-        for k in (t["id"], *t.get("same_as", [])):
-            term_path.setdefault(k, t["path"])
     is_inv = doc.get("doc_type") == "invoice"
     t = doc.get("totals") or {}
-    done = is_inv and guard.paid(doc)
-    if done and t.get("total"):                         # 이미 결제된 송장 (12-08 적절성 평가 d05 등): 송금 대신 이중 지급 확인
+    if is_inv and guard.paid(doc) and t.get("total"):   # 이미 결제된 송장 (12-08 적절성 평가 d05 등): 송금 대신 이중 지급을 막는 일
         out.append({"dept": "finance", "text": f"이미 결제된 송장이라 송금하지 않기 — 카드·결제 내역에 {_money(t['total'])} {doc.get('currency') or ''} 결제가 있는지 확인",
                     "due": None, "important": False, "needs_check": False, "source_fields": ["payment_terms", "totals.total"],
-                    "rule_id": None, "type": "check"})
+                    "rule_id": None, "type": "action"})
     elif is_inv and t.get("total"):
         out.append({"dept": "finance", "text": pay_text(doc, issues),
                     "due": kd["value"], "important": True, "needs_check": bool(flagged & {"totals.total", "due_date"}),
@@ -573,28 +567,4 @@ def _checklist(doc, rules, issues, kd, todos, terms) -> list:
         if x["text"] not in seen:
             seen.add(x["text"])
             out.append(x)
-    for r in rules:
-        todo = r.get("todo") or []
-        depts = [DEPT.get(d, "finance") for d in (r.get("dept") or ["경리"])]
-        ev = [e.get("path") for e in r.get("evidence") or [] if e.get("path") and e.get("path") != "*"]
-        ev += [term_path[e["term"]] for e in r.get("evidence") or [] if e.get("term") in term_path]   # 용어로 걸린 규칙 (13번)
-        ev = list(dict.fromkeys(ev))
-        # 12-08 팀 결정: 규칙에서 나온 것은 문서가 요청한 일이 아니므로 모두 '확인할 것'.
-        # 참고 등급(FOB·선금 잔금 등 거래 조건의 일반 상식, 뜻은 해설에 있음)은 빼고, 규칙 하나당 1줄 (확인 문장이 있으면 그것, 없으면 첫 줄)
-        if r.get("level") == "참고" or (done and r.get("id") in PAID_SKIP):
-            continue
-        if r.get("id") == "MIS-04" and any(i.get("rule") == "V-06" for i in issues):
-            continue                                    # V-06 경고가 같은 일(발주처에 납기 확인)을 이미 말한다 (12-09 n13)
-        cands = [(i, x) for i, x in enumerate(todo) if x not in seen]
-        if not cands:
-            continue
-        i, txt = next(((i, x) for i, x in cands if item_type(x) == "check"), cands[0])
-        seen.add(txt)
-        out.append({"dept": depts[min(i, len(depts) - 1)] if depts else "finance", "text": txt, "due": None,
-                    "important": r.get("level") == "확인 필요", "needs_check": bool(set(ev) & flagged),
-                    "source_fields": ev, "rule_id": r.get("id"), "type": "check"})
-    # 확인할 것은 확인 필요(경고와 연결) → 주의 → AI가 뽑은 것 순. 할 일은 나온 순서 그대로
-    acts = [x for x in with_types(out) if x["type"] == "action"]
-    checks = [x for x in with_types(out) if x["type"] == "check"]
-    checks.sort(key=lambda x: 2 if x.get("source") == "llm" else 0 if x.get("important") else 1)
-    return acts + checks
+    return out

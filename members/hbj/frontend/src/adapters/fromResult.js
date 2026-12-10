@@ -194,19 +194,19 @@ export function fromResult(res, { today } = {}) {
   if (para.length) v.explain.push(para);
   v.explainSource = res.meta?.explain_source || null;
 
-  /* ---- 체크리스트: 백엔드의 dept 는 쓰지 않고 한 목록으로 (나온 순서 그대로) ---- */
+  /* ---- 체크리스트: 백엔드의 dept 는 쓰지 않고 한 목록으로 (나온 순서 그대로) ----
+     12-10 결정: 할 일만 보여 준다. 확인·대조·비교·유의 같은 '확인할 것'은 핵심 업무를 가려서 뺀다
+     (12-10 전 결과·보관함 문서에도 남아 있어 여기서 거른다. key 는 원래 순번 그대로 — 체크 기록이 seq 로 이어짐) */
   v.checklist = (res.checklist || []).map((c, i) => ({
     key: "c" + i,
     ai: LLM_SRC.has(c.source) || LLM_SRC.has(c.origin),   // 기본은 대응 규칙 문장. LLM이 뽑은 항목에만 ✦ (12.03 통합화면 9번)
     rule: c.rule_id || null,
-    // 할 일(action) = 송장 송금 + 문서가 요청한 일 / 확인할 것(check) = 규칙에서 나온 것 전부 (12-08 팀 결정).
-    // 12-08 전 결과는 type 이 없어 같은 기준으로 나눔 (규칙이면 확인, AI 항목은 글로)
-    act: (c.type || (c.rule_id ? "check" : itemType(c.text))) === "action",
+    act: isAction(c),
     basis: basisOf(c),                                   // 출처 꼬리표 (12-08): 문서 요청 / 거래 조건 / 문서 점검 / 청구 금액
     t: (c.text || "").replaceAll("**", ""), imp: !!c.important, check: !!c.needs_check,
     due: c.due ? md(c.due) : c.due_text || null, dday: c.due ? dayDiff(c.due, today) ?? (c.due === kd.value ? kd.d_day : null) : null,
     src: [...new Map((c.source_fields || []).map((p) => label(p)).filter((p) => p[0]).map((p) => [p[0], p])).values()]
-  }));
+  })).filter((x) => x.act);
 
   /* 칸 글에서 용어 위치 찾기 (해설의 term_spans 와 같은 방식) */
   for (const r of [...v.groups.flatMap((g) => g.rows), ...v.totals]) {
@@ -261,6 +261,12 @@ export function itemType(text) {
   const t = String(text || "").trim();
   return CHECK_END.test(t) || IF_THEN.test(t) ? "check" : "action";
 }
+/** 할 일(action) = 송장 송금 + 문서가 요청한 일. 12-08 전 결과는 type 이 없어 같은 기준으로 (규칙이면 확인, AI 항목은 글로).
+ *  12-10 전 결과의 '이미 결제된 송장이라 송금하지 않기 …' 줄은 check 로 저장됐지만 할 일로 본다 */
+export function isAction(c) {
+  if (!c.rule_id && /송금하지 않기/.test(c.text || "")) return true;
+  return (c.type || (c.rule_id ? "check" : itemType(c.text))) === "action";
+}
 
 /** 할 일이 어디서 나왔는지. LLM 이 비고·요청 문장에서 뽑음 → 문서 요청, 결제·인도·운송 규칙(PAY·INC·TRN) → 거래 조건
  *  (문서에 적힌 조건에서 따라오는 일반적인 일), 검산·빠진 칸·기한 규칙(CHK·MIS·DDY) → 문서 점검, 규칙 없음 → 송장 청구 금액 */
@@ -274,13 +280,8 @@ export function basisOf(c) {
 
 /* 복사·내보내기용 글자 */
 export function todoText(v, ck) {
-  const out = [`[${v.docBadge}] ${v.file} · 할 일과 확인할 것`];
   const line = (x) => `${ck[x.key] ? "☑" : "☐"} ${x.t}${x.due ? ` (기한 ${x.due})` : ""}`;
-  for (const [name, act] of [["할 일", true], ["확인할 것", false]]) {
-    const xs = v.checklist.filter((x) => x.act === act);
-    if (xs.length) out.push("", `■ ${name}`, ...xs.map(line));
-  }
-  return out.join("\n");
+  return [`[${v.docBadge}] ${v.file} · 할 일`, "", ...v.checklist.map(line)].join("\n");
 }
 
 /* 검산 경고 → 원인 이름 (12-09). 규칙 번호는 backend validation.TITLES 와 같음 */

@@ -177,12 +177,12 @@ class RuleEvidence(unittest.TestCase):
         self.assertIn(("R-19", "*"), [(f["rule"], f["path"]) for f in v["flags"]])
         self.assertNotIn("CHK-08", [r["id"] for r in rag["rules"]])
 
-    def test_term_rules_get_field(self):                       # 13번: 용어로 걸린 규칙도 근거 칸이 있어야 함
+    def test_rules_not_in_checklist(self):                     # 12-10: 규칙에서 나온 확인 문장은 체크리스트에 내지 않음
         v, rag, ko = prepared("inv")
+        self.assertTrue(rag["rules"])
         cl = G.checklist(v["doc"], rag["rules"], v["issues"], v["key_date"], None, [], rag["terms"])
-        by = {c["rule_id"]: c["source_fields"] for c in cl if c["rule_id"]}
-        self.assertTrue(by, cl)
-        self.assertTrue(all(by.values()), by)
+        self.assertEqual([c["rule_id"] for c in cl if c["rule_id"]], [], cl)
+        self.assertTrue(cl and all(c["type"] == "action" and c["source_fields"] for c in cl), cl)
 
 
 if __name__ == "__main__":

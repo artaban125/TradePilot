@@ -136,22 +136,19 @@ class ItemType(unittest.TestCase):
             self.assertEqual(generation.item_type(t), "check", t)
         self.assertEqual(generation.item_type("확인 전에는 둘 중 이른 날짜로 송금 일정 잡기"), "action")   # 일정은 실제로 잡는 일
 
-    def test_rules_are_checks(self):
-        """12-08 팀 결정: 할 일 = 송장 송금 + 문서가 요청한 일(LLM), 규칙에서 나온 것은 모두 확인할 것.
-        참고 등급 규칙은 뺌, 규칙 하나당 1줄(확인 문장 우선). 확인 필요 → 주의 → AI 순"""
+    def test_only_actions(self):
+        """12-10 사용자 결정: 체크리스트에는 할 일만. 규칙에서 나온 확인 문장과 AI가 뽑은 확인 문장은 내지 않는다"""
         doc = {"doc_type": "invoice", "currency": "USD", "totals": {"total": 100}}
         rules = [{"id": "CHK-03", "level": "확인 필요", "todo": ["원본에서 총액을 확인", "다르면 거래처에 수정 송장 요청"]},
-                 {"id": "MIS-04", "level": "주의", "todo": ["우리 생산·출하 가능일을 회신", "고객에게 희망 납기 확인"]},
                  {"id": "TRN-02", "level": "주의", "todo": ["전량을 한 번에 실을 수 있게 생산 일정 맞추기"]},
-                 {"id": "PAY-01", "level": "참고", "todo": ["송금 전 계좌·SWIFT 코드 재확인", "송금 수수료 부담 주체 확인"]},
-                 {"id": "INC-FOB", "level": "참고", "todo": ["수출 통관", "선적 일정을 고객 쪽 선사와 맞추기"]}]
-        llm = [{"text": "반품 수수료 유의하기", "source": "llm"}, {"text": "발주서에 서명해 돌려보내기", "source": "llm"}]
+                 {"id": "PAY-02", "level": "주의", "todo": ["이전 거래 계좌와 같은지 비교"]}]
+        llm = [{"text": "반품 수수료 유의하기", "source": "llm"}, {"text": "배송 조회 번호 이메일 확인하기", "source": "llm"},
+               {"text": "발주서에 서명해 돌려보내기", "source": "llm"}]
         cl = generation.checklist(doc, rules, [], {"value": "2027-01-10"}, None, llm)
-        self.assertEqual([x["text"] for x in cl if x["type"] == "action"], ["100.00 USD를 결제 기한까지 송금하기", "발주서에 서명해 돌려보내기"])
-        self.assertEqual([x["text"] for x in cl if x["type"] == "check"],
-                         ["원본에서 총액을 확인", "고객에게 희망 납기 확인", "전량을 한 번에 실을 수 있게 생산 일정 맞추기", "반품 수수료 유의하기"])
+        self.assertEqual([x["text"] for x in cl], ["100.00 USD를 결제 기한까지 송금하기", "발주서에 서명해 돌려보내기"])
+        self.assertEqual({x["type"] for x in cl}, {"action"})
         mock = generation.checklist(doc, [], [], {"value": None}, {"checklist": [{"text": "수량 대조"}, {"text": "x", "type": "action"}]})
-        self.assertEqual([x["type"] for x in mock], ["check", "action"])
+        self.assertEqual([x["text"] for x in mock], ["x"])
 
 
 class PaidAndPO(unittest.TestCase):
@@ -175,7 +172,7 @@ class PaidAndPO(unittest.TestCase):
                  {"id": "PAY-02", "level": "주의", "todo": ["이전 거래 계좌와 같은지 비교"]}]
         cl = generation.checklist(val["doc"], rules, val["issues"], val["key_date"], None, [])
         self.assertEqual(len(cl), 1)
-        self.assertEqual(cl[0]["type"], "check")
+        self.assertEqual(cl[0]["type"], "action")
         self.assertIn("송금하지 않기", cl[0]["text"])
         self.assertTrue(generation.explanation_problems("가.\n\n나.\n\n2027년 1월 3일까지 송금하면 됩니다.", f))
         self.assertIn("송금할 필요가 없습니다", generation._template(f, val["key_date"]))

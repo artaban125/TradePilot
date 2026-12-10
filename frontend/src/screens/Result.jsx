@@ -241,7 +241,7 @@ export default function Result({ v, pageSrc, file, checks, onCheck, initialTab, 
           {keyline}
           {issuesBox}
           <nav className="rnav" role="tablist" aria-label="결과 영역">
-            {[["explain", "쉬운 해설"], ["info", "거래정보"], ["todo", "할 일·확인"]].map(([id, name], i, arr) => (
+            {[["explain", "쉬운 해설"], ["info", "거래정보"], ["todo", "할 일"]].map(([id, name], i, arr) => (
               <button key={id} role="tab" id={"tab-" + id} aria-controls={"sec-" + id} aria-selected={rtab === id} tabIndex={rtab === id ? 0 : -1}
                 onClick={() => showTab(id)}
                 onKeyDown={(e) => { const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (!d) return; e.preventDefault(); const n = arr[(i + d + arr.length) % arr.length][0]; showTab(n); document.getElementById("tab-" + n)?.focus(); }}>
@@ -291,12 +291,12 @@ export default function Result({ v, pageSrc, file, checks, onCheck, initialTab, 
             </div></div>
           </section>
           <section className="card sec" id="sec-todo" role="tabpanel" aria-labelledby="tab-todo" hidden={rtab !== "todo"}>
-            <div className="sec-head"><h3>할 일과 확인할 것</h3><span className="aside"><span className="tag" title="대응 규칙(knowledge/rules.yaml)에 적어 둔 문장이에요. AI가 지어내지 않아요">규칙 기반</span>
+            <div className="sec-head"><h3>할 일</h3><span className="aside">
               {allTodos.some((x) => x.ai) && <span className="ai"><Ic n="spark" />AI 작성 {allTodos.filter((x) => x.ai).length}개</span>}· 금액·날짜는 문서 값
-              <button className="btn btn-ghost btn-xs" onClick={() => copyText(todoText(v, ck), "할 일과 확인할 것")}><Ic n="copy" />글로 복사</button></span></div>
+              <button className="btn btn-ghost btn-xs" onClick={() => copyText(todoText(v, ck), "할 일")}><Ic n="copy" />글로 복사</button></span></div>
             <div className="cl-top"><div className="cl-prog"><span className="t"><b>{allTodos.length}개 중 {doneN}개</b> 완료</span><div className="bar"><i style={{ width: `${allTodos.length ? (doneN / allTodos.length) * 100 : 0}%` }} /></div></div></div>
             <div className="cl-list">
-              {todoList.length ? [["할 일", "실제로 처리할 일", true], ["확인할 것", "처리하기 전에 원본·거래처와 확인할 것", false]].map(([name, hint, act]) => {
+              {todoList.length ? [["할 일", "실제로 처리할 일", true]].map(([name, hint, act]) => {
                 const xs = todoList.filter((x) => x.act === act);
                 if (!xs.length) return null;
                 return (

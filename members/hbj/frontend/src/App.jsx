@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import * as api from "./api/client.js";
-import { fromResult } from "./adapters/fromResult.js";
+import { fromResult, isAction } from "./adapters/fromResult.js";
 import { Ic } from "./ui/icons.jsx";
 import { HelpDialog, Tip, Toasts, toast } from "./ui/common.jsx";
 import Upload, { checkFile } from "./screens/Upload.jsx";
@@ -56,7 +56,7 @@ export default function App() {
 
   /* 상단 버튼 숫자: 보관함이 바뀔 때마다 다시 센다 */
   useEffect(() => {
-    const count = () => listDocuments().then((ds) => setOpenN(ds.reduce((a, d) => a + (d.result?.checklist || []).filter((_, i) => !d.checks?.[i]?.done).length, 0))).catch(() => {});
+    const count = () => listDocuments().then((ds) => setOpenN(ds.reduce((a, d) => a + (d.result?.checklist || []).filter((c, i) => isAction(c) && !d.checks?.[i]?.done).length, 0))).catch(() => {});
     count();
     return onArchiveChange(count);
   }, []);

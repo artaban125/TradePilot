@@ -197,7 +197,7 @@ export default function Archive({ today, onOpen, onUpload, initFlt, look = "2" }
                     title="이 할 일이 있는 결과 보기" onClick={() => onOpen(t.docId, "todo", t.key)}
                     onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onOpen(t.docId, "todo", t.key); } }}>
                     <input type="checkbox" className="cb" id={`ar-${t.docId}-${t.key}`} checked={t.done} onClick={(e) => e.stopPropagation()} onChange={(e) => toggle(t, e.target.checked)} aria-label={t.t} />
-                    <div><div className="tt">{!t.act && <span className="tag" title="처리하기 전에 확인할 것">확인</span>} {t.t}</div></div>
+                    <div><div className="tt">{t.t}</div></div>
                     <div className="right">{b === "err" && <CausePills causes={t.docErr} />}
                       {t.due && <span className={"date-chip" + (t.dday != null && t.dday <= 7 ? " soon" : "")}>{t.dday != null ? `${dText(t.dday)} · ` : ""}{t.due}</span>}</div>
                     <span />

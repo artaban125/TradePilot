@@ -15,7 +15,7 @@ React(Vite) 사용자 화면입니다. 담당: **한병준**
 | --- | --- |
 | `src/api/client.js` | API 호출. 백엔드 단계 → 화면 단계 `STAGES`, 오류 코드 → 화면 오류 `ERROR_MAP` |
 | `src/adapters/fromExtraction.js` | 추출 JSON(스키마 v0.2) → 칸 배치. 칸 이름은 스키마 경로 (`totals.total`, `bank.iban` …) |
-| `src/adapters/fromResult.js` | 결과 JSON → 화면 데이터: 칸마다 한국어 값·✦ AI 번역·번역 확인 필요, 확인 필요, 용어 밑줄, 해설, 체크리스트(할 일 / 확인할 것 두 묶음 — 백엔드 `type` 칸, 없으면 문장 끝말로 나눔. 항목마다 출처 꼬리표) |
+| `src/adapters/fromResult.js` | 결과 JSON → 화면 데이터: 칸마다 한국어 값·✦ AI 번역·번역 확인 필요, 확인 필요, 용어 밑줄, 해설, 체크리스트(12-10부터 할 일만 — 백엔드 `type`이 check인 확인 문장은 예전 결과에서도 거름. 항목마다 출처 꼬리표) |
 | `src/adapters/pdfBoxes.js` | 원문 위 칸 위치: 올린 PDF의 글자 위치를 브라우저에서 pdf.js(`pdfjs-dist`)로 읽어 추출 값과 맞춘다. 이미지·스캔 PDF는 지원 안 함 |
 | `src/screens/Archive.jsx` · `src/store/archive.js` | 문서 보관함(12-07): 문서 목록·남은 할 일. **저장은 백엔드**(SQLite, `backend/API.md` '문서 보관함')가 하고 시연 문서만 저장한다. 화면은 API만 부른다 |
 | `src/ui/` | 아이콘, 용어 설명 카드, 복사, 알림, 도움말, `AdminConsole.jsx`(오른쪽 아래 투명 버튼을 누르면 나오는 시연용 관리자 콘솔) |
