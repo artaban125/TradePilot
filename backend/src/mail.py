@@ -39,6 +39,16 @@ def transport() -> str:
 # ---------------------------------------------------------------- 결과 찾기
 def load_result(job_id: str) -> tuple[dict, bool]:
     """(결과 JSON, 시연 문서인가). 처리 중인 작업이 없으면 보관함(시연 문서만 저장)에서 찾는다."""
+    res, demo, _ = _find(job_id)
+    return res, demo
+
+
+def page_image(job_id: str) -> str | None:
+    """메일 본문에 넣을 원문 1쪽 이미지 (작업 폴더 → 보관함 순서)."""
+    return _find(job_id)[2]
+
+
+def _find(job_id: str) -> tuple[dict, bool, str | None]:
     j = pipeline.get(job_id)
     if j and j.stage == "done" and j.result_file.exists():
         res = json.loads(j.result_file.read_text(encoding="utf-8"))
@@ -46,11 +56,13 @@ def load_result(job_id: str) -> tuple[dict, bool]:
             demo = archive.is_demo(archive.sha256_file(j.path))
         except OSError:
             demo = False
-        return res, demo
+        img = str(j.page_image) if j.page_image and Path(j.page_image).exists() else None
+        return res, demo, img
     doc_id = archive.find_by_job(job_id)
     d = archive.get_document(doc_id) if doc_id else None
     if d and d.get("result"):
-        return d["result"], True
+        f = archive.file_path(doc_id, "page_image")
+        return d["result"], True, (str(f[0]) if f else None)
     raise MailError("NOT_FOUND", "문서 결과를 찾을 수 없어요", 404)
 
 
@@ -117,6 +129,7 @@ async def call_many(calls: list[tuple[str, dict]]) -> list:
 
     env = {k: v for k, v in os.environ.items() if k in ENV_KEYS or k in ("PATH", "HOME", "SYSTEMROOT", "TEMP", "TMP", "LANG")}
     env["TP_MAIL_DB"] = str(MAIL_DB)
+    env["TP_MAIL_FILE_ROOTS"] = os.pathsep.join(str(p) for p in (config.DATA_DIR, config.ARCHIVE_DIR))
     env["PYTHONIOENCODING"] = "utf-8"
     params = StdioServerParameters(command=sys.executable, args=[str(SERVER)], env=env)
     outs = []
@@ -144,7 +157,7 @@ def _parse(out):
 
 
 def _public(m: dict) -> dict:
-    keep = ("draft_id", "seq", "dept", "dept_label", "to", "subject", "body", "status", "transport", "created_at", "sent_at")
+    keep = ("draft_id", "seq", "dept", "dept_label", "to", "subject", "body", "status", "transport", "created_at", "sent_at", "has_image")
     return {k: m.get(k) for k in keep}
 
 
@@ -154,7 +167,9 @@ async def draft(job_id: str, seq: int) -> dict:
     if tr == "gmail" and not demo:
         raise MailError("MAIL_DEMO_ONLY", "실제 메일은 시연 문서만 보낼 수 있어요 (회사 문서는 밖으로 보내지 않아요)", 403)
     d = build_draft(res, seq)
-    m, ms = await call_many([("draft_email", {"job_id": job_id, "seq": seq, "dept": d["dept"], "subject": d["subject"], "body": d["body"]}),
+    img = page_image(job_id)
+    m, ms = await call_many([("draft_email", {"job_id": job_id, "seq": seq, "dept": d["dept"], "subject": d["subject"], "body": d["body"],
+                                              "image_path": img}),
                              ("list_mail", {"job_id": job_id})])
     sent = [x for x in ms if x["seq"] == seq and x["status"] == "sent"]
     return {**_public(m), "warnings": d["warnings"], "todo": d["todo"], "transport": tr,

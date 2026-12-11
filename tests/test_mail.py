@@ -128,6 +128,40 @@ class MailApi(unittest.TestCase):
         self.assertIsNotNone(self.c.post("/mail/draft", json={"job_id": jid, "seq": seq}).json()["already_sent"])
 
 
+class PageImage(unittest.TestCase):
+    """12-11: 본문에 원문 1쪽 이미지 (HTML + 인라인 JPEG). 허용 폴더 밖 경로는 거부."""
+
+    def test_draft_has_image_and_message_inlines_it(self):
+        with TestClient(app) as c:
+            for _ in range(100):
+                if c.get("/health").json()["ready"]:
+                    break
+                time.sleep(0.1)
+            name = "INV-26-1204_AtlasCycles.pdf"
+            jid = c.post("/analyze", files={"file": (name, (DOCS / name).read_bytes(), "application/pdf")}).json()["id"]
+            for _ in range(300):
+                if c.get(f"/status/{jid}").json()["done"]:
+                    break
+                time.sleep(0.05)
+            seq = [i for i, x in enumerate(c.get(f"/result/{jid}").json()["checklist"]) if x.get("kind") == "remit"][0]
+            d = c.post("/mail/draft", json={"job_id": jid, "seq": seq}).json()
+        self.assertTrue(d["has_image"])
+        import mail_server
+        msg = mail_server.build_message("to@example.com", "제목", "첫 줄\n둘째 줄", mail.page_image(jid))
+        kinds = [p.get_content_type() for p in msg.walk()]
+        self.assertIn("text/plain", kinds)
+        self.assertIn("text/html", kinds)
+        self.assertIn("image/jpeg", kinds)
+        jpg = next(p for p in msg.walk() if p.get_content_type() == "image/jpeg").get_payload(decode=True)
+        self.assertLess(len(jpg), 1_500_000)
+
+    def test_image_outside_roots_refused(self):
+        with self.assertRaises(mail.MailError) as e:
+            asyncio.run(mail.call("draft_email", {"job_id": "t", "seq": 0, "dept": "finance", "subject": "s", "body": "b",
+                                                  "image_path": str(ROOT / "README.md")}))
+        self.assertIn("허용되지 않은 위치", e.exception.detail)
+
+
 class GmailGuards(unittest.TestCase):
     def setUp(self):
         self.old = {k: os.environ.get(k) for k in ("TP_MAIL_TRANSPORT", "TP_MAIL_USER", "TP_MAIL_APP_PASSWORD", "TP_MAIL_ALLOW", "TP_MAIL_TO_FINANCE")}

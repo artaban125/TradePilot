@@ -59,6 +59,7 @@ export default function MailDialog({ req, onClose, onSent }) {
           <label className="mail-f"><span>받는 사람</span><input value={`${d.dept_label} <${d.to}>`} readOnly /></label>
           <label className="mail-f"><span>제목</span><input value={subject} onChange={(e) => setSubject(e.target.value)} disabled={busy} /></label>
           <label className="mail-f"><span>본문</span><textarea rows={14} value={body} onChange={(e) => setBody(e.target.value)} disabled={busy} /></label>
+          {d.has_image && <p className="mail-hint mail-img"><Ic n="checkCircle" />본문 아래에 원문 1쪽 이미지가 함께 들어가요.</p>}
           <p className="mail-hint">{d.transport === "gmail" ? "[전송]을 누르면 시연용 Gmail로 실제로 보내요." : "지금은 실제로 보내지 않고 보낸 메일함에만 기록해요."} 금액·계좌·기한은 문서에서 읽은 값이에요. 원문과 맞는지 확인하세요.</p>
         </>}
         {err && <div className="mail-note err"><Ic n="alert" />{err}</div>}
