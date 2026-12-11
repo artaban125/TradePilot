@@ -1254,3 +1254,18 @@ dialog.mail-dlg { width: min(640px, calc(100vw - 32px)); }
 @media print { .mail-btn { display: none !important; } }
 .mail-img { display: flex; align-items: center; gap: 6px; color: var(--ok); }
 .mail-img svg { width: 14px; height: 14px; }
+/* 메일 창: 보낼 내용 미리보기 (12-11) */
+dialog.mail-dlg { width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 40px); }
+.mail-mode { display: inline-flex; gap: 2px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 3px; justify-self: start; }
+.mail-mode button { border: 0; background: none; padding: 5px 12px; border-radius: 7px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.mail-mode button.on { background: var(--surface); color: var(--accent); box-shadow: var(--shadow-1); }
+.mail-preview { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); max-height: min(56vh, 560px); overflow: auto; }
+.mp-head { padding: 12px 16px; border-bottom: 1px solid var(--line); display: grid; gap: 4px; font-size: 13px; background: var(--surface-2); position: sticky; top: 0; }
+.mp-head div { display: grid; grid-template-columns: 76px 1fr; gap: 8px; }
+.mp-head span { color: var(--ink-3); }
+.mp-head b { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.mp-head .mp-subj { font-weight: 700; }
+.mp-body { padding: 14px 16px 6px; white-space: pre-wrap; font-size: 13.5px; line-height: 1.65; color: var(--ink); font-family: var(--font-ko, inherit); }
+.mp-img { padding: 6px 16px 16px; }
+.mp-img p { margin: 8px 0 6px; font-weight: 700; font-size: 13.5px; }
+.mp-img img { display: block; width: 100%; max-width: 560px; border: 1px solid var(--line-strong); border-radius: 6px; }

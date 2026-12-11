@@ -162,10 +162,8 @@ def _public(m: dict) -> dict:
 
 
 async def draft(job_id: str, seq: int) -> dict:
-    res, demo = load_result(job_id)
-    tr = transport()
-    if tr == "gmail" and not demo:
-        raise MailError("MAIL_DEMO_ONLY", "실제 메일은 시연 문서만 보낼 수 있어요 (회사 문서는 밖으로 보내지 않아요)", 403)
+    res, _ = load_result(job_id)
+    tr = transport()     # 12-11 사용자 결정: 시연 문서만 보내던 제한을 없앰 (모든 문서). 받는 주소 허용 목록·사람의 [전송]은 그대로
     d = build_draft(res, seq)
     img = page_image(job_id)
     m, ms = await call_many([("draft_email", {"job_id": job_id, "seq": seq, "dept": d["dept"], "subject": d["subject"], "body": d["body"],

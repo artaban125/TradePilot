@@ -332,7 +332,7 @@ export default function Result({ v, pageSrc, file, checks, onCheck, initialTab, 
             : "올린 문서는 사내 서버에서 처리하고 시연 후 삭제해요. 시연 문서가 아니면 문서 보관함에 저장하지 않아요."}</span></p>
         </div>
       </div>
-      <MailDialog req={mailReq} onClose={() => setMailReq(null)} onSent={(seq, m) => setSentMail((s) => ({ ...s, [seq]: m }))} />
+      <MailDialog req={mailReq} pageSrc={pageSrc} onClose={() => setMailReq(null)} onSent={(seq, m) => setSentMail((s) => ({ ...s, [seq]: m }))} />
     </div>
   );
 }

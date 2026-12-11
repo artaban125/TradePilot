@@ -4,7 +4,7 @@
 - 송금 할 일 표시(kind='remit'): 정상 송장만. 금액 오류 송장·이미 결제된 송장·발주서는 없음
 - 초안: 금액·계좌·기한이 추출 값 그대로인가, 조건 모순은 경고로 나오는가
 - MCP 왕복(outbox): 초안 → 사람이 고친 본문으로 전송 → 두 번 전송 막기 → 보낸 목록
-- gmail 모드 안전장치: 허용 목록 밖 주소 거부(네트워크 전에), 시연 문서가 아니면 초안부터 거부
+- gmail 모드 안전장치: 허용 목록 밖 주소 거부(네트워크 전에). 12-11부터 시연 문서가 아니어도 초안을 만든다
 """
 import asyncio
 import os
@@ -179,16 +179,18 @@ class GmailGuards(unittest.TestCase):
             asyncio.run(mail.call("send_email", {"draft_id": d["draft_id"]}))
         self.assertIn("허용 목록", e.exception.detail)
 
-    def test_non_demo_refused_in_gmail_mode(self):
-        os.environ.update({"TP_MAIL_TRANSPORT": "gmail"})
-        orig = mail.load_result
-        mail.load_result = lambda job_id: ({"checklist": [{"kind": "remit", "dept": "finance"}]}, False)
+    def test_non_demo_allowed_in_gmail_mode(self):
+        """12-11 사용자 결정: 시연 문서가 아니어도 초안을 만든다 (보내기는 여전히 허용 목록 주소만)."""
+        os.environ.update({"TP_MAIL_TRANSPORT": "gmail", "TP_MAIL_ALLOW": "allowed@example.com", "TP_MAIL_TO_FINANCE": ""})
+        res = {"checklist": [{"kind": "remit", "dept": "finance", "text": "송금하기"}],
+               "extraction": {"number": "X-1", "currency": "USD", "totals": {"total": "10"}}, "meta": {}}
+        orig_l, orig_p = mail.load_result, mail.page_image
+        mail.load_result, mail.page_image = (lambda job_id: (res, False)), (lambda job_id: None)
         try:
-            with self.assertRaises(mail.MailError) as e:
-                asyncio.run(mail.draft("x", 0))
-            self.assertEqual(e.exception.code, "MAIL_DEMO_ONLY")
+            d = asyncio.run(mail.draft("x", 0))
+            self.assertEqual((d["status"], d["to"], d["transport"]), ("draft", "allowed@example.com", "gmail"))
         finally:
-            mail.load_result = orig
+            mail.load_result, mail.page_image = orig_l, orig_p
 
 
 if __name__ == "__main__":

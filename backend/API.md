@@ -113,7 +113,8 @@ LLM 은 도구를 부르지 않고, 금액·계좌·기한은 결과 JSON 에서
 | `GET /mail/sent/{job_id}` | `{transport, sent:[…]}` (화면의 '보냄 · 시각' 표시용) |
 
 - `transport`: `gmail`(Gmail SMTP 앱 비밀번호로 실제 발송) / `outbox`(보낸 메일함 SQLite `<보관함 폴더>/mail.db` 에만 기록). 설정은 `deploy/.env.example` 의 `TP_MAIL_*`.
-- 안전장치: 받는 주소는 `TP_MAIL_ALLOW` 안에서만(화면에서 못 바꿈), gmail 모드에서는 **시연 문서만** 초안을 만든다(그 밖은 403 `MAIL_DEMO_ONLY`, 회사 문서는 밖으로 보내지 않음).
+- 안전장치: 받는 주소는 `TP_MAIL_ALLOW` 안에서만(화면에서 못 바꿈), 보내기는 사람이 [전송]을 눌렀을 때만. 12-11 사용자 결정으로 **모든 문서**(시연 문서가 아닌 것도) 보낼 수 있다 — gmail 모드에서는 회사 문서도 외부 메일로 나간다.
+- 메일 본문에는 원문 1쪽 이미지가 함께 들어간다 (HTML 본문, `has_image`). 이미지는 실행 기록·보관함 폴더 안의 파일만.
 - 오류: 400 `MAIL_NOT_ALLOWED`(송금 할 일이 아님) · 404 `NOT_FOUND` · 400/502 `MAIL_TOOL_ERROR`(`detail`: 이미 보낸 초안 · 허용 목록에 없는 받는 주소 · 메일 서버 전송 실패 …).
 
 ## 오류 코드
