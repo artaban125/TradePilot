@@ -8,6 +8,8 @@ import { Ic } from "../ui/icons.jsx";
 import { CopyBtn, Segs, copyText, setTerms } from "../ui/common.jsx";
 import { todoText, causeText } from "../adapters/fromResult.js";
 import { locateFields } from "../adapters/pdfBoxes.js";
+import MailDialog from "../ui/MailDialog.jsx";
+import { mailSent } from "../api/client.js";
 
 const COPY = ["number", "bank.iban", "bank.swift", "bank.account_number", "bank.routing_number", "totals.total", "issue_date", "due_date", "trade.latest_shipment_date"];
 const money = (n) => (n == null ? "—" : n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
@@ -59,7 +61,9 @@ function ItemExtra({ it }) {
   const x = [it.details, it.hs && `HS ${it.hs}`, it.origin && `원산지 ${it.origin}`, it.tax && `세율 ${it.tax}`].filter(Boolean);
   return x.length ? <span className="raw">{x.join(" · ")}</span> : null;
 }
-function Todo({ x, on, id, onToggle, onGo }) {
+const hhmm = (t) => new Date(t * 1000).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
+
+function Todo({ x, on, id, onToggle, onGo, sent, onMail }) {
   /* 12-10: 결과 화면 할 일은 디데이만 (날짜는 마우스를 올리면). 디데이를 못 구하면 날짜·기한 글 그대로. 보관함은 디데이 · 연.월.일 */
   const dd = x.dday == null ? null : x.dday < 0 ? `${-x.dday}일 지남` : x.dday === 0 ? "오늘" : `D-${x.dday}`;
   const chip = x.due ? <span className={"date-chip" + (x.dday != null && x.dday <= 7 ? " soon" : "")} title={dd ? `기한 ${x.due}` : undefined}>{dd || x.due}</span> : null;
@@ -67,7 +71,10 @@ function Todo({ x, on, id, onToggle, onGo }) {
     <div className={"todo" + (on ? " checked" : "")}>
       <input type="checkbox" className="cb" id={id} checked={!!on} onChange={(e) => onToggle(e.target.checked)} aria-label={x.t} />
       <label htmlFor={id}><div className="tt">{x.t}{x.ai && <span className="ai ai-item" title="AI가 뽑은 항목"><Ic n="spark" /></span>}</div></label>
-      <div className="right">{x.basis && <span className={"tag basis b-" + x.basis.k} title={x.basis.tip}>{x.basis.l}</span>}{chip}</div>
+      <div className="right">{x.basis && <span className={"tag basis b-" + x.basis.k} title={x.basis.tip}>{x.basis.l}</span>}{chip}
+        {x.mail && onMail && <button className={"btn btn-xs mail-btn" + (sent ? " sent" : "")} onClick={() => onMail(x)}
+          title={sent ? `${hhmm(sent.sent_at)}에 ${sent.dept_label}에 보냄 · 누르면 다시 보낼 수 있어요` : "경영지원실에 보낼 송금 요청 메일을 만들어요 (보내기 전에 확인)"}>
+          <Ic n={sent ? "check" : "mail"} />{sent ? `보냄 · ${hhmm(sent.sent_at)}` : "송금 요청 메일"}</button>}</div>
       <span />
       {x.src.length > 0 && <div className="src">근거: {x.src.map(([f, l], i) => <span key={f}>{i > 0 && " · "}<button onClick={() => onGo(f)}>{l}</button></span>)}</div>}
     </div>
@@ -83,6 +90,14 @@ export default function Result({ v, pageSrc, file, checks, onCheck, initialTab, 
   const canvas = useRef(null);
   const col = useRef(null);
   const split = useRef(null);
+  const [mailReq, setMailReq] = useState(null);    // 메일 창에 넘길 할 일 { jobId, seq, text }
+  const [sentMail, setSentMail] = useState({});    // 할 일 순번 → 보낸 메일 (12-11)
+  useEffect(() => {
+    if (!v.jobId || !v.checklist.some((x) => x.mail)) return;
+    let live = true;
+    mailSent(v.jobId).then((r) => { if (live) setSentMail(Object.fromEntries((r.sent || []).map((m) => [m.seq, m]))); }).catch(() => {});
+    return () => { live = false; };
+  }, [v.jobId]);
   const [boxes, setBoxes] = useState(undefined);   // 원문 위 칸 상자 { 칸경로: [상자] }. undefined 찾는 중, null 지원 안 함
   setTerms(v.terms);
 
@@ -304,7 +319,8 @@ export default function Result({ v, pageSrc, file, checks, onCheck, initialTab, 
                 return (
                   <div key={name} className="cl-group">
                     <div className="cl-gh"><b>{name}</b><span className="n">{xs.length}</span><span className="hint">{hint}</span></div>
-                    {xs.map((x) => <Todo key={x.key} x={x} on={ck[x.key]} id={`cb-${v.jobId}-${x.key}`} onToggle={(on) => { setCk((c) => ({ ...c, [x.key]: on })); onCheck?.(x.key, on); }} onGo={jumpTo} />)}
+                    {xs.map((x) => <Todo key={x.key} x={x} on={ck[x.key]} id={`cb-${v.jobId}-${x.key}`} onToggle={(on) => { setCk((c) => ({ ...c, [x.key]: on })); onCheck?.(x.key, on); }} onGo={jumpTo}
+                      sent={sentMail[x.seq]} onMail={v.jobId ? (t) => setMailReq({ jobId: v.jobId, seq: t.seq, text: t.t }) : null} />)}
                   </div>
                 );
               })
@@ -316,6 +332,7 @@ export default function Result({ v, pageSrc, file, checks, onCheck, initialTab, 
             : "올린 문서는 사내 서버에서 처리하고 시연 후 삭제해요. 시연 문서가 아니면 문서 보관함에 저장하지 않아요."}</span></p>
         </div>
       </div>
+      <MailDialog req={mailReq} onClose={() => setMailReq(null)} onSent={(seq, m) => setSentMail((s) => ({ ...s, [seq]: m }))} />
     </div>
   );
 }

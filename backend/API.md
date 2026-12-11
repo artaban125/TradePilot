@@ -101,6 +101,21 @@ OCR 패키지가 없는 환경(mock 등)은 503 → 화면은 원문 위치 표�
 
 할 일 출처(`origin`): 결과 `checklist`의 `source`가 있으면 그 값(`llm`), 없으면 `rule_id`가 있으면 `rule`, 둘 다 없으면 `system`(송금 할 일).
 
+### 할 일 → 담당 부서 메일 (12-11)
+백엔드가 MCP 클라이언트가 되어 메일 MCP 서버(`src/mail_server.py`, stdio)의 도구 `draft_email`·`send_email`·`list_mail`을 부른다 (`src/mail.py`).
+LLM 은 도구를 부르지 않고, 금액·계좌·기한은 결과 JSON 에서 코드가 채운다. **보내기는 사람이 화면에서 [전송]을 눌렀을 때만.**
+지금은 송금 할 일(`checklist[].kind == "remit"`)만: 송장 · 총액 있음 · 이미 결제된 송장 아님 · 금액 검산 문제(R-09·R-10·R-11·V-03) 없음일 때 붙는다 (`generation.mark_remit`). 금액이 맞지 않는 송장은 아직 버튼이 없다.
+
+| 요청 | 응답 |
+| --- | --- |
+| `POST /mail/draft` `{"job_id", "seq"}` | 초안 `{draft_id, seq, dept, dept_label, to, subject, body, status:"draft", transport, warnings[], todo, already_sent}` |
+| `POST /mail/send` `{"draft_id", "subject"?, "body"?}` | 보낸 메일 `{…, status:"sent", sent_at}`. 사람이 고친 제목·본문으로 보낸다. 같은 초안 두 번은 400 `이미 보낸 초안` |
+| `GET /mail/sent/{job_id}` | `{transport, sent:[…]}` (화면의 '보냄 · 시각' 표시용) |
+
+- `transport`: `gmail`(Gmail SMTP 앱 비밀번호로 실제 발송) / `outbox`(보낸 메일함 SQLite `<보관함 폴더>/mail.db` 에만 기록). 설정은 `deploy/.env.example` 의 `TP_MAIL_*`.
+- 안전장치: 받는 주소는 `TP_MAIL_ALLOW` 안에서만(화면에서 못 바꿈), gmail 모드에서는 **시연 문서만** 초안을 만든다(그 밖은 403 `MAIL_DEMO_ONLY`, 회사 문서는 밖으로 보내지 않음).
+- 오류: 400 `MAIL_NOT_ALLOWED`(송금 할 일이 아님) · 404 `NOT_FOUND` · 400/502 `MAIL_TOOL_ERROR`(`detail`: 이미 보낸 초안 · 허용 목록에 없는 받는 주소 · 메일 서버 전송 실패 …).
+
 ## 오류 코드
 
 | code | 언제 | 화면 문구 (frontend `ERROR_MAP`) |

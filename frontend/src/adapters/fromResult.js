@@ -198,6 +198,8 @@ export function fromResult(res, { today } = {}) {
      (12-10 전 결과·보관함 문서에도 남아 있어 여기서 거른다. key 는 원래 순번 그대로 — 체크 기록이 seq 로 이어짐) */
   v.checklist = (res.checklist || []).map((c, i) => ({
     key: "c" + i,
+    seq: i,
+    mail: c.kind === "remit",                            // 12-11: 송금 할 일에만 '송금 요청 메일' 버튼 (백엔드 generation.mark_remit)
     ai: LLM_SRC.has(c.source) || LLM_SRC.has(c.origin),   // 기본은 대응 규칙 문장. LLM이 뽑은 항목에만 ✦ (12.03 통합화면 9번)
     rule: c.rule_id || null,
     act: isAction(c),

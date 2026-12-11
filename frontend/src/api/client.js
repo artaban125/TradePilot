@@ -63,3 +63,9 @@ export const result = (id) => http(`/result/${id}`);
 export const pageUrl = (id) => `${BASE}/page/${id}`;
 export const cancel = (id) => http(`/cancel/${id}`, { method: "POST" }).catch(() => null);
 export const remove = (id) => http(`/jobs/${id}`, { method: "DELETE" }).catch(() => null);
+
+/* ---- 할 일 → 담당 부서 메일 (12-11). 백엔드가 메일 MCP 서버를 부른다. 보내기는 사람이 [전송]을 눌렀을 때만 ---- */
+const jsonPost = (path, body) => http(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+export const mailDraft = (jobId, seq) => jsonPost("/mail/draft", { job_id: jobId, seq });
+export const mailSend = (draftId, subject, body) => jsonPost("/mail/send", { draft_id: draftId, subject, body });
+export const mailSent = (jobId) => http(`/mail/sent/${jobId}`);

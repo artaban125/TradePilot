@@ -23,6 +23,7 @@ import archive  # noqa: E402
 import config  # noqa: E402
 import extraction  # noqa: E402
 import llm  # noqa: E402
+import mail  # noqa: E402
 import ocr  # noqa: E402
 import pipeline  # noqa: E402
 from errors import PipelineError  # noqa: E402
@@ -202,3 +203,45 @@ def documents_clear():
 @app.get("/tasks")
 def tasks():
     return archive.open_tasks()
+
+
+# ---------- 할 일 → 담당 부서 메일 (12-11, MCP: backend/src/mail.py · mail_server.py) ----------
+
+class DraftBody(BaseModel):
+    job_id: str
+    seq: int
+
+
+class SendBody(BaseModel):
+    draft_id: int
+    subject: str | None = None
+    body: str | None = None
+
+
+def _mail_err(e):
+    return JSONResponse({"code": e.code, "detail": e.detail}, status_code=e.status)
+
+
+@app.post("/mail/draft")
+async def mail_draft(b: DraftBody):
+    """송금 할 일의 메일 초안을 만든다 (보내지 않음). 사람이 화면에서 확인한 뒤 /mail/send."""
+    try:
+        return await mail.draft(b.job_id, b.seq)
+    except mail.MailError as e:
+        return _mail_err(e)
+
+
+@app.post("/mail/send")
+async def mail_send(b: SendBody):
+    try:
+        return await mail.send(b.draft_id, b.subject, b.body)
+    except mail.MailError as e:
+        return _mail_err(e)
+
+
+@app.get("/mail/sent/{job_id}")
+async def mail_sent(job_id: str):
+    try:
+        return {"transport": mail.transport(), "sent": await mail.sent(job_id)}
+    except mail.MailError as e:
+        return _mail_err(e)

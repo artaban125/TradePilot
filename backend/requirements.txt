@@ -5,5 +5,6 @@ python-multipart>=0.0.9
 pymupdf>=1.24
 pyyaml>=6.0
 pillow>=10.0
+mcp==2.3.0        # 메일 MCP 서버·클라이언트 (12-11, mail.py). 2.x 는 1.x 와 API 가 다르다
 # model 모드 (ws157): 설계서 6장 버전 기준. 서버의 기존 conda 환경(vlm-ft 등)을 쓰면 따로 설치하지 않아도 됨
 # torch==2.6.*  transformers  peft  bitsandbytes  accelerate

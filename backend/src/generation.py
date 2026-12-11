@@ -546,8 +546,27 @@ def checklist(doc: dict, rules: list, issues: list, kd: dict, mock: dict | None,
     12-10 사용자 결정: 체크리스트에는 실제로 처리할 일(할 일)만 낸다. '확인·대조·비교·유의'처럼 실무자가 당연히 하는
     확인 문장(규칙에서 나온 것 전부 + AI가 뽑은 확인 문장)은 핵심 업무를 가려서 내지 않는다. 항목마다 type 은 action."""
     if mock is not None and mock.get("checklist"):
-        return [x for x in with_types(mock["checklist"]) if x["type"] == "action"]
-    return [x for x in with_types(_checklist(doc, issues, kd, todos)) if x["type"] == "action"]
+        return mark_remit(doc, issues, [x for x in with_types(mock["checklist"]) if x["type"] == "action"])
+    return mark_remit(doc, issues, [x for x in with_types(_checklist(doc, issues, kd, todos)) if x["type"] == "action"])
+
+
+def remit_ok(doc: dict, issues: list) -> bool:
+    """송금 요청 메일을 낼 수 있는 송장인가 (12-11): 송장 · 총액 있음 · 이미 결제된 송장 아님 · 금액 검산 문제 없음.
+    금액이 맞지 않는 송장(송금 보류 알림)은 아직 범위 밖이라 버튼을 내지 않는다."""
+    return (doc.get("doc_type") == "invoice" and bool((doc.get("totals") or {}).get("total")) and not guard.paid(doc)
+            and not any(i.get("rule") in AMOUNT_RULES for i in issues))
+
+
+def mark_remit(doc: dict, issues: list, items: list) -> list:
+    """송금 할 일 한 줄에 kind='remit' 을 붙인다. 화면은 이 표시가 있는 줄에만 '송금 요청 메일' 버튼을 낸다.
+    목업 결과에는 rule_id·source 가 없어 화면의 '청구 금액' 꼬리표가 모든 줄에 붙으므로 꼬리표로 고르지 않는다."""
+    if not remit_ok(doc, issues):
+        return items
+    for i, x in enumerate(items):
+        t = x.get("text") or ""
+        if x.get("dept") == "finance" and "totals.total" in (x.get("source_fields") or []) and "송금" in t and "송금하지" not in t:
+            return items[:i] + [{**x, "kind": "remit"}] + items[i + 1:]
+    return items
 
 
 def _checklist(doc, issues, kd, todos) -> list:

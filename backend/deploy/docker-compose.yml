@@ -16,6 +16,12 @@ services:
       TP_DATA_DIR: /var/tp/runs
       TP_ARCHIVE_DIR: /var/tp/archive
       TP_TODAY: ${TP_TODAY:-}
+      # 할 일 → 담당 부서 메일 (12-11, backend/src/mail_server.py). 값은 .env 에만 (git 제외)
+      TP_MAIL_TRANSPORT: ${TP_MAIL_TRANSPORT:-auto}
+      TP_MAIL_USER: ${TP_MAIL_USER:-}
+      TP_MAIL_APP_PASSWORD: ${TP_MAIL_APP_PASSWORD:-}
+      TP_MAIL_ALLOW: ${TP_MAIL_ALLOW:-}
+      TP_MAIL_TO_FINANCE: ${TP_MAIL_TO_FINANCE:-}
     volumes:
       - ${MODELS_DIR}:/models:ro
       - ${RUNS_DIR}:/var/tp/runs

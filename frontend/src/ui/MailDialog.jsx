@@ -1,0 +1,72 @@
+/* 할 일 → 담당 부서 메일 창 (12-11). 열리면 백엔드가 초안을 만들고(MCP draft_email), 사람이 확인·수정한 뒤 [전송]을 눌러야 보낸다.
+   받는 사람은 백엔드 허용 목록에서 정해져 화면에서 바꿀 수 없다. 금액·계좌·기한은 백엔드가 추출 값으로 채운다. */
+import { useEffect, useRef, useState } from "react";
+import { Ic } from "./icons.jsx";
+import { toast } from "./common.jsx";
+import { mailDraft, mailSend } from "../api/client.js";
+
+const hhmm = (t) => (t ? new Date(t * 1000).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }) : "");
+const ERR = {
+  MAIL_DEMO_ONLY: "실제 메일은 시연 문서만 보낼 수 있어요. 회사 문서는 밖으로 보내지 않아요.",
+  MAIL_NOT_ALLOWED: "이 할 일은 메일로 보낼 수 없어요.",
+  NOT_FOUND: "문서 결과를 찾을 수 없어요. 문서를 다시 올려 주세요.",
+  NETWORK: "서버에 연결할 수 없어요.",
+};
+
+export default function MailDialog({ req, onClose, onSent }) {
+  const ref = useRef(null);
+  const [d, setD] = useState(null);         // 초안
+  const [err, setErr] = useState(null);
+  const [subject, setSubject] = useState("");
+  const [body, setBody] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!req) return;
+    setD(null); setErr(null); setBusy(false);
+    ref.current?.showModal();
+    let live = true;
+    mailDraft(req.jobId, req.seq)
+      .then((x) => { if (!live) return; setD(x); setSubject(x.subject); setBody(x.body); })
+      .catch((e) => live && setErr(ERR[e.code] || e.detail || "초안을 만들지 못했어요."));
+    return () => { live = false; };
+  }, [req]);
+
+  const close = () => { ref.current?.close(); onClose(); };
+  const send = async () => {
+    setBusy(true); setErr(null);
+    try {
+      const r = await mailSend(d.draft_id, subject, body);
+      toast(r.transport === "gmail" ? `${r.dept_label}에 메일을 보냈어요` : `${r.dept_label} 메일을 보낸 메일함에 기록했어요 (실제 발송 안 함)`);
+      onSent(req.seq, r);
+      close();
+    } catch (e) {
+      setErr(ERR[e.code] || e.detail || "보내지 못했어요. 잠시 후 다시 눌러 주세요.");
+      setBusy(false);
+    }
+  };
+
+  return (
+    <dialog className="help mail-dlg" ref={ref} aria-labelledby="mail-t" onCancel={(e) => { e.preventDefault(); if (!busy) close(); }}>
+      <div className="help-head"><h2 id="mail-t"><Ic n="mail" />송금 요청 메일</h2>
+        <button className="btn btn-text btn-sm" onClick={close} disabled={busy} aria-label="닫기">닫기</button></div>
+      <div className="mail-body">
+        {req && <p className="mail-todo">할 일: {req.text}</p>}
+        {!d && !err && <p className="mail-wait">초안을 만드는 중…</p>}
+        {d && <>
+          {d.already_sent && <div className="mail-note warn"><Ic n="warn" />이 할 일은 {hhmm(d.already_sent.sent_at)}에 이미 보냈어요. 다시 보내면 한 통 더 가요.</div>}
+          {d.warnings?.length > 0 && <div className="mail-note warn"><Ic n="warn" /><div><b>보내기 전에 확인하세요</b>{d.warnings.map((w) => <div key={w}>· {w}</div>)}</div></div>}
+          <label className="mail-f"><span>받는 사람</span><input value={`${d.dept_label} <${d.to}>`} readOnly /></label>
+          <label className="mail-f"><span>제목</span><input value={subject} onChange={(e) => setSubject(e.target.value)} disabled={busy} /></label>
+          <label className="mail-f"><span>본문</span><textarea rows={14} value={body} onChange={(e) => setBody(e.target.value)} disabled={busy} /></label>
+          <p className="mail-hint">{d.transport === "gmail" ? "[전송]을 누르면 시연용 Gmail로 실제로 보내요." : "지금은 실제로 보내지 않고 보낸 메일함에만 기록해요."} 금액·계좌·기한은 문서에서 읽은 값이에요. 원문과 맞는지 확인하세요.</p>
+        </>}
+        {err && <div className="mail-note err"><Ic n="alert" />{err}</div>}
+      </div>
+      <div className="mail-foot">
+        <button className="btn btn-ghost" onClick={close} disabled={busy}>취소</button>
+        <button className="btn btn-primary" onClick={send} disabled={!d || busy || !subject.trim() || !body.trim()}><Ic n="mail" />{busy ? "보내는 중…" : "전송"}</button>
+      </div>
+    </dialog>
+  );
+}
